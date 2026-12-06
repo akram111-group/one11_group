@@ -1,0 +1,37 @@
+{
+  "@@locale": "en",
+  "app_name": "One11 Group",
+  "welcome_message": "Welcome to One11 Group",
+  "field_required_message": "This field is required",
+  "invalid_email_message": "Enter a valid email address",
+  "invalid_value_message": "Enter a valid value",
+  "no_items_message": "Nothing to show yet",
+  "no_internet_message": "Check your internet connection and try again.",
+  "request_timeout_message": "The request timed out. Please try again.",
+  "session_expired_message": "Please sign in to continue.",
+  "access_denied_message": "You do not have access to this content.",
+  "request_cancelled_message": "The request was cancelled.",
+  "something_went_wrong_message": "Something went wrong. Please try again.",
+  "retry_action": "Try again",
+  "show_password_action": "Show password",
+  "hide_password_action": "Hide password",
+  "choose_file_action": "Choose file",
+  "remove_action": "Remove",
+  "file_too_large_message": "The selected file exceeds the allowed upload size.",
+  "password_pattern_message": "Use at least {minLength} characters with letters and numbers.",
+  "invalid_url_message": "Enter a valid website address.",
+  "settings_title": "Settings",
+  "language_title": "Language",
+  "theme_title": "Appearance",
+  "theme_light": "Light",
+  "theme_dark": "Dark",
+  "theme_system": "Use device setting",
+  "@password_pattern_message": {
+    "placeholders": {
+      "minLength": {
+        "type": "int"
+      }
+    }
+  },
+  "values_must_match_message": "The values must match."
+}

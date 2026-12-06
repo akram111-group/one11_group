@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "503631575209",
+    "project_id": "divine-tempo-442206-d6",
+    "storage_bucket": "divine-tempo-442206-d6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:503631575209:android:d09c7797d1b8b9942cd1b8",
+        "android_client_info": {
+          "package_name": "com.mutanttech.one11group.dev"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyClOpYskGAkUH27BY63hJNOBS1K-w9YIgA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:503631575209:android:9d16d8c23192e3112cd1b8",
+        "android_client_info": {
+          "package_name": "com.mutanttech.one11group.stg"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyClOpYskGAkUH27BY63hJNOBS1K-w9YIgA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

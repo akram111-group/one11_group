@@ -1,0 +1,96 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:reactive_forms/reactive_forms.dart';
+
+import '../core/data/utils/app_settings.dart';
+import '../core/presentation/routes/app_router.dart';
+import '../core/presentation/routes/navigation_service.dart';
+import '../core/utils/forms/validators/max_platform_file_size_validator.dart';
+import '../core/utils/forms/validators/password_pattern_validator.dart';
+import '../core/utils/forms/validators/url_validator.dart';
+import '../core/theme/app_theme.dart';
+import '../core/utils/ext/build_context_ext.dart';
+import '../gen/localizations_generated/l10n.dart';
+import '../injection.dart';
+
+class App extends StatefulWidget {
+  const App({super.key});
+
+  @override
+  State<App> createState() => _AppState();
+}
+
+class _AppState extends State<App> {
+  final _router = getIt<AppRouter>();
+  late final _routerConfig = _router.config();
+  final _settings = getIt<AppSettings>();
+
+  @override
+  Widget build(BuildContext context) => ScreenUtilInit(
+    designSize: const Size(393, 852),
+    minTextAdapt: true,
+    splitScreenMode: true,
+    builder: (context, child) => ListenableBuilder(
+      listenable: _settings,
+      builder: (context, child) => MaterialApp.router(
+        scaffoldMessengerKey: getIt<NavigationService>().messengerKey,
+        onGenerateTitle: (context) => context.l10n.app_name,
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.provideThemeData(
+          language: _settings.language,
+          brightness: Brightness.light,
+        ),
+        darkTheme: AppTheme.provideThemeData(
+          language: _settings.language,
+          brightness: Brightness.dark,
+        ),
+        themeMode: _settings.themeMode,
+        locale: _settings.language.asLocale,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.delegate.supportedLocales,
+        routerConfig: _routerConfig,
+        builder: (context, child) => ReactiveFormConfig(
+          validationMessages: {
+            MaxPlatformFileSizeValidator.validationKey: (_) =>
+                context.l10n.file_too_large_message,
+            PasswordPatternValidator.validationKey: (error) => context.l10n
+                .password_pattern_message((error as Map)['minLength'] as int),
+            UrlValidator.validationKey: (_) => context.l10n.invalid_url_message,
+            ValidationMessage.required: (_) =>
+                context.l10n.field_required_message,
+            ValidationMessage.email: (_) => context.l10n.invalid_email_message,
+            ValidationMessage.minLength: (_) =>
+                context.l10n.invalid_value_message,
+            ValidationMessage.maxLength: (_) =>
+                context.l10n.invalid_value_message,
+            ValidationMessage.min: (_) => context.l10n.invalid_value_message,
+            ValidationMessage.max: (_) => context.l10n.invalid_value_message,
+            ValidationMessage.pattern: (_) =>
+                context.l10n.invalid_value_message,
+            ValidationMessage.requiredTrue: (_) =>
+                context.l10n.field_required_message,
+            ValidationMessage.mustMatch: (_) =>
+                context.l10n.values_must_match_message,
+            ValidationMessage.number: (_) => context.l10n.invalid_value_message,
+          },
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+            child: ScrollConfiguration(
+              behavior: const ScrollBehavior().copyWith(
+                physics: const BouncingScrollPhysics(),
+              ),
+              child: child ?? const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}

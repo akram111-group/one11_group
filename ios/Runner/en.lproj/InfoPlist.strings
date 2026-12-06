@@ -1,0 +1,3 @@
+"NSCameraUsageDescription" = "One11 Group uses the camera when you choose to take a photo for an upload.";
+"NSPhotoLibraryUsageDescription" = "One11 Group accesses your photos when you choose an image to upload.";
+"NSFaceIDUsageDescription" = "One11 Group uses Face ID when you choose to unlock protected app content.";

@@ -1,0 +1,37 @@
+{
+  "@@locale": "ar",
+  "app_name": "ون إليفن جروب",
+  "welcome_message": "مرحباً بكم في ون إليفن جروب",
+  "field_required_message": "هذا الحقل مطلوب",
+  "invalid_email_message": "أدخل عنوان بريد إلكتروني صالحاً",
+  "invalid_value_message": "أدخل قيمة صالحة",
+  "no_items_message": "لا توجد عناصر لعرضها بعد",
+  "no_internet_message": "تحقق من اتصالك بالإنترنت وحاول مرة أخرى.",
+  "request_timeout_message": "انتهت مهلة الطلب. يرجى المحاولة مرة أخرى.",
+  "session_expired_message": "يرجى تسجيل الدخول للمتابعة.",
+  "access_denied_message": "ليس لديك صلاحية الوصول إلى هذا المحتوى.",
+  "request_cancelled_message": "تم إلغاء الطلب.",
+  "something_went_wrong_message": "حدث خطأ. يرجى المحاولة مرة أخرى.",
+  "retry_action": "حاول مرة أخرى",
+  "show_password_action": "إظهار كلمة المرور",
+  "hide_password_action": "إخفاء كلمة المرور",
+  "choose_file_action": "اختر ملفاً",
+  "remove_action": "إزالة",
+  "file_too_large_message": "حجم الملف المحدد يتجاوز الحجم المسموح به.",
+  "password_pattern_message": "استخدم {minLength} أحرف على الأقل مع حروف وأرقام.",
+  "invalid_url_message": "أدخل عنوان موقع صالحاً.",
+  "settings_title": "الإعدادات",
+  "language_title": "اللغة",
+  "theme_title": "المظهر",
+  "theme_light": "فاتح",
+  "theme_dark": "داكن",
+  "theme_system": "استخدام إعداد الجهاز",
+  "@password_pattern_message": {
+    "placeholders": {
+      "minLength": {
+        "type": "int"
+      }
+    }
+  },
+  "values_must_match_message": "يجب أن تتطابق القيم."
+}

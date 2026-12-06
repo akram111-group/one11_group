@@ -1,0 +1,22 @@
+import 'package:flutter/material.dart';
+
+import '../../../utils/assets_generated/fonts.gen.dart';
+
+enum LanguageEnum {
+  english('en'),
+  arabic('ar', isRtl: true);
+
+  const LanguageEnum(this.code, {this.isRtl = false});
+  final String code;
+  final bool isRtl;
+  Locale get asLocale => Locale(code);
+  bool get isArabic => this == arabic;
+  bool get isEnglish => this == english;
+  LanguageEnum get opposite => isArabic ? english : arabic;
+  String get translate => isArabic ? 'العربية' : 'English';
+  // Nunito matches the reference; Arabic uses the platform glyph fallback.
+  String get fontFamily => FontFamily.nunito;
+
+  static LanguageEnum fromCode(String? code) =>
+      values.where((language) => language.code == code).firstOrNull ?? english;
+}
