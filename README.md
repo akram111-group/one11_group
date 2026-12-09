@@ -82,6 +82,31 @@ flutter analyze
 flutter test
 ```
 
+Device foundation checks use the real Firebase configuration, platform storage,
+and Settings UI. Run them on a connected Android device or an iOS simulator:
+
+```sh
+flutter test integration_test/app_foundation_test.dart --flavor dev \
+  --dart-define=FIREBASE_ENABLED=true --dart-define=EXPECTED_FLAVOR=dev \
+  -d <device-id>
+```
+
+The device check restores language/theme preferences and deletes its temporary
+secure-storage key. It reads notification and biometric availability without
+requesting permissions or starting biometric authentication. Add
+`--dart-define=SEND_CRASHLYTICS_TEST=true` only when intentionally sending a
+nonfatal Crashlytics test report from the dev flavor.
+
+The host tests cover session handling, environment selection, request state,
+pagination, responsive English/Arabic layouts and local HTTP transport failures.
+Local transport tests do not verify a deployed backend; replace the placeholder
+API URLs before testing real API contracts. Native build checks should use the
+normal `flutter build` dependency refresh when switching debug/release modes so
+test-only plugin registrations are regenerated correctly.
+
+See [foundation validation](docs/foundation_validation.md) for the latest tested
+scope, environment build results, and remaining backend/device/signing checks.
+
 ## Language, fonts, and theme
 
 English and light mode are the defaults, matching the reference app.

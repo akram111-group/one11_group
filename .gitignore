@@ -51,6 +51,9 @@ app.*.map.json
 env/*.env
 !env/example.env
 scripts/firebase.env
+# Local diagnostic scripts, renders, and raw test evidence
+/tmp/
+/output/foundation-tests/
 # Generated Dart sources
 *.g.dart
 *.freezed.dart
