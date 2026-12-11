@@ -4,11 +4,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'core/data/utils/flavor_settings.dart';
+import 'core/utils/font_licenses.dart';
 import 'injection.dart';
 import 'src/app.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerFontLicenses();
   final settings = getFlavorSettings();
   const firebaseEnabled = bool.fromEnvironment('FIREBASE_ENABLED');
   if (firebaseEnabled) {

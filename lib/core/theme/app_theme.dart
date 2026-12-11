@@ -23,12 +23,7 @@ abstract final class AppTheme {
     required LanguageEnum language,
     required Brightness brightness,
   }) {
-    final colors = ColorScheme.fromSeed(
-      seedColor: AppColors.navy900,
-      brightness: brightness,
-      secondary: AppColors.gold500,
-      surface: brightness == Brightness.light ? AppColors.gray50 : null,
-    );
+    final colors = AppColors.getAppColors(brightness: brightness);
     final base = ThemeData(
       useMaterial3: true,
       brightness: brightness,
@@ -40,16 +35,18 @@ abstract final class AppTheme {
       base.textTheme,
       colors.onSurface,
     );
+    final dimensions = AppDimens.getDimensions();
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppRadius.ml.r),
+      borderRadius: BorderRadius.circular(AppRadius.card.r),
     );
     final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.ml.r),
+      borderRadius: BorderRadius.circular(AppRadius.field.r),
       borderSide: BorderSide(color: colors.outline),
     );
     final inputTheme = InputDecorationTheme(
+      constraints: BoxConstraints(minHeight: AppDimens.fieldMinHeight.h),
       filled: true,
-      fillColor: colors.surfaceContainerLowest,
+      fillColor: colors.surfaceContainer,
       border: border,
       enabledBorder: border,
       focusedBorder: border.copyWith(
@@ -60,10 +57,10 @@ abstract final class AppTheme {
         borderSide: BorderSide(color: colors.error, width: 2),
       ),
       contentPadding: EdgeInsetsDirectional.symmetric(
-        horizontal: 16.w,
-        vertical: 14.h,
+        horizontal: dimensions.fieldInset.w,
+        vertical: dimensions.spacing14.h,
       ),
-      hintStyle: styles.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
+      hintStyle: styles.input.copyWith(color: colors.muted),
       errorMaxLines: 4,
     );
     return base.copyWith(
@@ -82,6 +79,7 @@ abstract final class AppTheme {
       ),
       cardTheme: CardThemeData(
         elevation: 0,
+        color: colors.surfaceContainerLow,
         shape: shape,
         clipBehavior: Clip.antiAlias,
       ),
@@ -95,14 +93,17 @@ abstract final class AppTheme {
           backgroundColor: colors.primary,
           foregroundColor: colors.onPrimary,
           minimumSize: Size(0, 58.h),
-          padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 16.h),
+          padding: EdgeInsets.symmetric(
+            horizontal: dimensions.spacing24.w,
+            vertical: dimensions.spacing16.h,
+          ),
           shape: const StadiumBorder(),
           textStyle: styles.labelLarge,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: colors.primary,
+          foregroundColor: colors.onSurface,
           minimumSize: Size(0, 58.h),
           side: BorderSide(color: colors.primary),
           shape: const StadiumBorder(),
@@ -111,14 +112,14 @@ abstract final class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: colors.primary,
+          foregroundColor: colors.onSurface,
           textStyle: styles.labelLarge,
         ),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: colors.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.lg.r),
+          borderRadius: BorderRadius.circular(AppRadius.dialog.r),
         ),
         titleTextStyle: styles.titleLarge,
         contentTextStyle: styles.bodyLarge,
@@ -141,7 +142,7 @@ abstract final class AppTheme {
         selectedColor: colors.primary,
       ),
       tabBarTheme: TabBarThemeData(
-        labelColor: colors.primary,
+        labelColor: colors.onSurface,
         unselectedLabelColor: colors.onSurfaceVariant,
         labelStyle: styles.labelMedium,
         indicatorColor: colors.primary,
@@ -150,7 +151,7 @@ abstract final class AppTheme {
         backgroundColor: colors.surface,
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
-        selectedItemColor: colors.primary,
+        selectedItemColor: colors.onSurface,
         unselectedItemColor: colors.onSurfaceVariant,
         backgroundColor: colors.surface,
         type: BottomNavigationBarType.fixed,
@@ -170,5 +171,5 @@ extension ThemeExtensions on ThemeData {
   AppStyles get textStyles => textTheme is AppStyles
       ? textTheme as AppStyles
       : AppStyles.fromTextTheme(textTheme: textTheme);
-  ColorScheme get colors => colorScheme;
+  AppColors get colors => AppColors.fromColorScheme(colorScheme);
 }

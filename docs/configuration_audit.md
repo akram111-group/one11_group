@@ -9,7 +9,7 @@ Compared against `/Users/macbookpro/Desktop/MutantProjects/mutant_biometrics` on
 | Environments | Existing dev/stg/prod native flavors and Envied files retained |
 | Firebase | Existing One11 registrations retained; opt-in initialization, Crashlytics, lazy messaging and remote-config adapters |
 | Language | English default, Arabic RTL, generated ARBs, saved selection, current EN/AR request headers |
-| Fonts/theme | Bundled Nunito, reference typography/spacing/radii, One11 navy/gold palette, shared component themes, light/dark/system selection |
+| Fonts/theme | Figma Poppins/Inter fonts (Nunito retained for Arabic/legacy use), shared typography/spacing/radii, audited One11 gold/white/charcoal light/dark palette, shared component themes, light/dark/system selection |
 | Settings | Routed screen linked from home, generated form input, saved language and appearance |
 | Networking | 30-second connect/send/receive timeouts, scoped Bearer auth, status/error mapping, request cancellation support via Dio |
 | Session | Secure storage, ordered mutations, restore/sign-in/sign-out, stale-401 protection, protected-route guard |
@@ -52,3 +52,5 @@ generation; generated application code compiles under the aligned 3.12 language
 baseline. Only intl_utils-generated translation implementations are excluded from
 lint analysis because they emit untyped interpolation parameters; application
 localization usage is analyzed and exercised by widget tests.
+
+The color roles and exact Figma paint inventory are documented in [colors.md](colors.md).

@@ -173,3 +173,123 @@ class SpacerW6 extends StatelessWidget {
     return SizedBox(width: 6.wMin);
   }
 }
+
+class SpacerH14 extends StatelessWidget {
+  const SpacerH14({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox(height: context.dimens.spacing14.hMax);
+}
+
+class SpacerH28 extends StatelessWidget {
+  const SpacerH28({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox(height: context.dimens.spacing28.hMax);
+}
+
+class SpacerH36 extends StatelessWidget {
+  const SpacerH36({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox(height: context.dimens.spacing36.hMax);
+}
+
+class SpacerH44 extends StatelessWidget {
+  const SpacerH44({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox(height: context.dimens.spacing44.hMax);
+}
+
+class SpacerH48 extends StatelessWidget {
+  const SpacerH48({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox(height: context.dimens.spacing48.hMax);
+}
+
+class SpacerH64 extends StatelessWidget {
+  const SpacerH64({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox(height: context.dimens.spacing64.hMax);
+}
+
+class SpacerW10 extends StatelessWidget {
+  const SpacerW10({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox(width: context.dimens.spacing10.wMin);
+}
+
+class SpacerW14 extends StatelessWidget {
+  const SpacerW14({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox(width: context.dimens.spacing14.wMin);
+}
+
+class SpacerW18 extends StatelessWidget {
+  const SpacerW18({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox(width: context.dimens.spacing18.wMin);
+}
+
+class SpacerW28 extends StatelessWidget {
+  const SpacerW28({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox(width: context.dimens.spacing28.wMin);
+}
+
+class SpacerW36 extends StatelessWidget {
+  const SpacerW36({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox(width: context.dimens.spacing36.wMin);
+}
+
+class SpacerW40 extends StatelessWidget {
+  const SpacerW40({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox(width: context.dimens.spacing40.wMin);
+}
+
+class SpacerW44 extends StatelessWidget {
+  const SpacerW44({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox(width: context.dimens.spacing44.wMin);
+}
+
+class SpacerW48 extends StatelessWidget {
+  const SpacerW48({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox(width: context.dimens.spacing48.wMin);
+}
+
+class SpacerW64 extends StatelessWidget {
+  const SpacerW64({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox(width: context.dimens.spacing64.wMin);
+}

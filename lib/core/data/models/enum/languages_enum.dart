@@ -14,8 +14,12 @@ enum LanguageEnum {
   bool get isEnglish => this == english;
   LanguageEnum get opposite => isArabic ? english : arabic;
   String get translate => isArabic ? 'العربية' : 'English';
-  // Nunito matches the reference; Arabic uses the platform glyph fallback.
-  String get fontFamily => FontFamily.nunito;
+  // Poppins matches the audited Figma screens. No Arabic typography is provided
+  // in that file, so retain the existing Arabic family/platform glyph fallback.
+  String get fontFamily => switch (this) {
+    english => FontFamily.poppins,
+    arabic => FontFamily.nunito,
+  };
 
   static LanguageEnum fromCode(String? code) =>
       values.where((language) => language.code == code).firstOrNull ?? english;

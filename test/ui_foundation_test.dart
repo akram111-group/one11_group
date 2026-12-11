@@ -5,6 +5,7 @@ import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/utils/app_settings.dart';
 import 'package:one11_group/core/presentation/widgets/buttons/base_elevated_button.dart';
 import 'package:one11_group/features/settings/presentation/screens/settings_screen.dart';
+import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/injection.dart';
 import 'package:one11_group/src/app.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,7 +21,7 @@ void main() {
     for (final language in LanguageEnum.values) {
       for (final scale in [1.0, 2.0]) {
         testWidgets(
-          'home and settings fit $size ${language.code} scale=$scale',
+          'welcome and settings fit $size ${language.code} scale=$scale',
           (tester) async {
             SharedPreferences.setMockInitialValues({});
             FlutterSecureStorage.setMockInitialValues({});
@@ -39,7 +40,7 @@ void main() {
             await tester.pumpWidget(const App());
             await tester.pumpAndSettle();
             expect(tester.takeException(), isNull);
-            await tester.tap(find.byIcon(Icons.settings_outlined));
+            getIt<AppRouter>().push(const SettingsRoute());
             await tester.pumpAndSettle();
             expect(find.byType(SettingsScreen), findsOneWidget);
             expect(tester.takeException(), isNull);

@@ -1,0 +1,3007 @@
+{
+  "audited_on": "2026-12-09",
+  "pages": [
+    {
+      "id": "16:1964",
+      "name": "Thumbnail",
+      "textNodes": 1
+    },
+    {
+      "id": "0:1",
+      "name": "Screens",
+      "textNodes": 2294
+    }
+  ],
+  "segmentsRead": 2302,
+  "styles": [
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 11.6686,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 17.5029
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 108,
+      "sampleNodeIds": [
+        "23:4311",
+        "23:4315",
+        "23:4318"
+      ],
+      "sampleNames": [
+        "Encrypted storage, unlocked with your PIN",
+        "Share documents with your advisor in one tap",
+        "Everything ready when you apply"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Medium",
+      "weight": 500,
+      "size": 12.1353,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 18.203
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 95,
+      "sampleNodeIds": [
+        "23:4082",
+        "23:4123",
+        "23:4325"
+      ],
+      "sampleNames": [
+        "9:41",
+        "Sign in",
+        "Create a free account"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "SemiBold",
+      "weight": 600,
+      "size": 12.6021,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 18.9031
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 94,
+      "sampleNodeIds": [
+        "27:5236",
+        "48:11073",
+        "48:11076"
+      ],
+      "sampleNames": [
+        "Forgot password?",
+        "All",
+        "Immigration"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "SemiBold",
+      "weight": 600,
+      "size": 11.2018,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 16.8027
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 88,
+      "sampleNodeIds": [
+        "23:4197",
+        "23:4210",
+        "23:4225"
+      ],
+      "sampleNames": [
+        "Suggestion",
+        "Explore",
+        "Start"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "SemiBold",
+      "weight": 600,
+      "size": 12.1353,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 18.203
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 86,
+      "sampleNodeIds": [
+        "23:4118",
+        "24:4598",
+        "24:4829"
+      ],
+      "sampleNames": [
+        "Start assessment",
+        "View Services",
+        "View Services"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "SemiBold",
+      "weight": 600,
+      "size": 11.6686,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 17.5029
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 81,
+      "sampleNodeIds": [
+        "36:6947",
+        "36:6975",
+        "36:6987"
+      ],
+      "sampleNames": [
+        "1 of 3",
+        "from $250,000",
+        "from $230,000"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 13.0688,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 21.2368
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 75,
+      "sampleNodeIds": [
+        "41:8805",
+        "52:12369",
+        "52:12384"
+      ],
+      "sampleNames": [
+        "Tell us what would make 111 Group better for you. ",
+        "Obtain citizenship or residency in a foreign count",
+        "Government fund contribution"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 12.1353,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 18.203
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 72,
+      "sampleNodeIds": [
+        "39:7638",
+        "40:8254",
+        "40:8260"
+      ],
+      "sampleNames": [
+        "4 people on this application",
+        "Estimated total",
+        "4 people · about 4–6 months"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "SemiBold",
+      "weight": 600,
+      "size": 9.3349,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 11.6686
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0933
+      },
+      "segments": 69,
+      "sampleNodeIds": [
+        "48:11102",
+        "48:11107",
+        "48:11111"
+      ],
+      "sampleNames": [
+        "Residency by Invest.",
+        "Immigration",
+        "Visa Information"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 10.7351,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 16.1026
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 60,
+      "sampleNodeIds": [
+        "23:4207",
+        "23:4223",
+        "23:4237"
+      ],
+      "sampleNames": [
+        "12 programmes",
+        "Same-day options",
+        "Curated portfolio"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Medium",
+      "weight": 500,
+      "size": 13.0688,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 19.6032
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 58,
+      "sampleNodeIds": [
+        "67:29525",
+        "67:29531",
+        "67:29536"
+      ],
+      "sampleNames": [
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Medium",
+      "weight": 500,
+      "size": 9.3349,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 9.3349
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 56,
+      "sampleNodeIds": [
+        "46:10418",
+        "46:10424",
+        "46:10429"
+      ],
+      "sampleNames": [
+        "Application",
+        "Appointments",
+        "Account"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 14.9358,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 54,
+      "sampleNodeIds": [
+        "27:5226",
+        "27:5231",
+        "27:5531"
+      ],
+      "sampleNames": [
+        "Mobile number",
+        "Password",
+        "Full name"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "SemiBold",
+      "weight": 600,
+      "size": 14.0023,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 21.0034
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 52,
+      "sampleNodeIds": [
+        "23:4131",
+        "23:4138",
+        "23:4143"
+      ],
+      "sampleNames": [
+        "12",
+        "40+",
+        "15 yrs"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "SemiBold",
+      "weight": 600,
+      "size": 10.2683,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 15.4025
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 47,
+      "sampleNodeIds": [
+        "31:6310",
+        "31:6317",
+        "31:6325"
+      ],
+      "sampleNames": [
+        "Residency",
+        "Real estate",
+        "Citizenship"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Medium",
+      "weight": 500,
+      "size": 10.2683,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 15.4025
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 45,
+      "sampleNodeIds": [
+        "23:4159",
+        "23:4167",
+        "23:4174"
+      ],
+      "sampleNames": [
+        "Visa",
+        "Calculator",
+        "Calendar"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "SemiBold",
+      "weight": 600,
+      "size": 13.5355,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 20.3033
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 43,
+      "sampleNodeIds": [
+        "27:5208",
+        "27:5521",
+        "28:5847"
+      ],
+      "sampleNames": [
+        "Create an account",
+        "Sign in",
+        "Sign in"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Medium",
+      "weight": 500,
+      "size": 14.0023,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 21.0034
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 43,
+      "sampleNodeIds": [
+        "63:27073",
+        "63:27081",
+        "63:27093"
+      ],
+      "sampleNames": [
+        "Personal details",
+        "Email and mobile",
+        "Payments"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "SemiBold",
+      "weight": 600,
+      "size": 13.0688,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 19.6032
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 42,
+      "sampleNodeIds": [
+        "23:4322",
+        "40:8241",
+        "40:8357"
+      ],
+      "sampleNames": [
+        "Sign in to open",
+        "Programme calculator",
+        "Start over"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 11.2018,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 16.8027
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 42,
+      "sampleNodeIds": [
+        "40:8274",
+        "40:8288",
+        "40:8300"
+      ],
+      "sampleNames": [
+        "Government contribution or property",
+        "3 dependants added",
+        "Checks, processing and legal"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 15.8693,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 23.8039
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 41,
+      "sampleNodeIds": [
+        "45:9115",
+        "45:9164",
+        "45:9192"
+      ],
+      "sampleNames": [
+        "Visa requirements",
+        "Travel document",
+        "Health information"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "SemiBold",
+      "weight": 600,
+      "size": 10.7351,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 16.1026
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 41,
+      "sampleNodeIds": [
+        "49:11736",
+        "49:11748",
+        "49:11758"
+      ],
+      "sampleNames": [
+        "🇨🇦 Canada · 27 Oct 2026",
+        "🇲🇹 Malta · 27 Oct 2026",
+        "🇦🇪 United Arab Emirates · 9 Oct 2026"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 9.8016,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 14.7024
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 39,
+      "sampleNodeIds": [
+        "23:4134",
+        "23:4140",
+        "23:4145"
+      ],
+      "sampleNames": [
+        "Programmes",
+        "Countries",
+        "Experience"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "SemiBold",
+      "weight": 600,
+      "size": 12.6021,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 17.3278
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 38,
+      "sampleNodeIds": [
+        "23:4204",
+        "23:4221",
+        "23:4235"
+      ],
+      "sampleNames": [
+        "Citizenship by Investment",
+        "Document Attestation",
+        "Real Estate"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Medium",
+      "weight": 500,
+      "size": 11.6686,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 17.5029
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 38,
+      "sampleNodeIds": [
+        "49:12026",
+        "56:21753",
+        "60:23857"
+      ],
+      "sampleNames": [
+        "3 min read",
+        "3 min read",
+        "1 bed"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 15.4025,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 23.1038
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 36,
+      "sampleNodeIds": [
+        "27:5240",
+        "27:5571",
+        "28:5926"
+      ],
+      "sampleNames": [
+        "Sign in",
+        "Continue",
+        "Register"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 13.0688,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 19.6032
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 36,
+      "sampleNodeIds": [
+        "56:14416",
+        "56:14422",
+        "56:14427"
+      ],
+      "sampleNames": [
+        "Aged 18 or over with a clean criminal record",
+        "Legitimate source of funds",
+        "Spouse, dependent children and parents can be incl"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 13.5355,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 20.3033
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 34,
+      "sampleNodeIds": [
+        "27:5205",
+        "27:5518",
+        "28:5844"
+      ],
+      "sampleNames": [
+        "New user?",
+        "Already have one?",
+        "Already registered?"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 24.2706,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 30.3383
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.2427
+      },
+      "segments": 33,
+      "sampleNodeIds": [
+        "27:5202",
+        "27:5515",
+        "28:5841"
+      ],
+      "sampleNames": [
+        "Sign in",
+        "Create an account",
+        "Sign up with UAE PASS"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 14.0023,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 21.0034
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 30,
+      "sampleNodeIds": [
+        "40:8277",
+        "40:8290",
+        "40:8302"
+      ],
+      "sampleNames": [
+        "$250,000",
+        "$75,000",
+        "$47,500"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 14.9358,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 22.4037
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 30,
+      "sampleNodeIds": [
+        "41:8830",
+        "49:12045",
+        "52:12365"
+      ],
+      "sampleNames": [
+        "Send suggestion",
+        "Talk to an advisor about this",
+        "Programme overview"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "SemiBold",
+      "weight": 600,
+      "size": 13.5355,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 18.6114
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 26,
+      "sampleNodeIds": [
+        "45:9125",
+        "45:9138",
+        "45:9155"
+      ],
+      "sampleNames": [
+        "Valid visa issued by Angola",
+        "E-visa available before departure",
+        "Residents of Angola are exempt"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 10.2683,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 15.4025
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 21,
+      "sampleNodeIds": [
+        "56:14295",
+        "56:14306",
+        "56:14315"
+      ],
+      "sampleNames": [
+        "From",
+        "Timeline",
+        "Visa-free"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 12.6021,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 15.7526
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 21,
+      "sampleNodeIds": [
+        "56:14298",
+        "56:14308",
+        "56:14317"
+      ],
+      "sampleNames": [
+        "US$230,000",
+        "3–5 months",
+        "150 countries"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 12.1353,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 19.7199
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 19,
+      "sampleNodeIds": [
+        "23:4306",
+        "45:9128",
+        "45:9140"
+      ],
+      "sampleNames": [
+        "A PIN-protected vault for your passports, certific",
+        "Passengers must hold a visa before travelling.",
+        "Apply online and carry a printed e-visa confirmati"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "SemiBold",
+      "weight": 600,
+      "size": 14.469,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 21.7035
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 18,
+      "sampleNodeIds": [
+        "39:7589",
+        "39:7603",
+        "39:7615"
+      ],
+      "sampleNames": [
+        "Spouse",
+        "Children under 18",
+        "Children 18–30"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 11.2018,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 16.8027
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 18,
+      "sampleNodeIds": [
+        "56:15385",
+        "56:15399",
+        "56:15409"
+      ],
+      "sampleNames": [
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 9.3349,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 9.3349
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 16,
+      "sampleNodeIds": [
+        "46:10412",
+        "56:17991",
+        "56:18496"
+      ],
+      "sampleNames": [
+        "Home",
+        "Home",
+        "Home"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Medium",
+      "weight": 500,
+      "size": 9.3349,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 14.0023
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 15,
+      "sampleNodeIds": [
+        "23:4267",
+        "23:4273",
+        "23:4279"
+      ],
+      "sampleNames": [
+        "Home",
+        "Application",
+        "Services"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 26.1376,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 32.672
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.2614
+      },
+      "segments": 14,
+      "sampleNodeIds": [
+        "45:9105",
+        "52:12342",
+        "53:13034"
+      ],
+      "sampleNames": [
+        "Visa required",
+        "Citizenship by Investment",
+        "Citizenship by Investment"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 12.1353,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 18.203
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 14,
+      "sampleNodeIds": [
+        "56:16389",
+        "56:16397",
+        "56:16405"
+      ],
+      "sampleNames": [
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "SemiBold",
+      "weight": 600,
+      "size": 11.2018,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 16.8027
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": 0.5601
+      },
+      "segments": 13,
+      "sampleNodeIds": [
+        "28:5854",
+        "28:5882",
+        "28:5906"
+      ],
+      "sampleNames": [
+        "About you",
+        "Contact",
+        "Password"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 12.6021,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 20.4783
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 13,
+      "sampleNodeIds": [
+        "56:15394",
+        "56:15405",
+        "56:15415"
+      ],
+      "sampleNames": [
+        "We confirm eligibility and the best investment rou",
+        "We prepare and check every form and supporting doc",
+        "Background checks and source-of-funds review by th"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "SemiBold",
+      "weight": 600,
+      "size": 93.84,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": 0.69
+      },
+      "segments": 12,
+      "sampleNodeIds": [
+        "49:11451",
+        "49:11453",
+        "49:11455"
+      ],
+      "sampleNames": [
+        "Onboarding Pages",
+        "Modal",
+        "Calculator Page"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 14.9358,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 22.4037
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 12,
+      "sampleNodeIds": [
+        "41:8828",
+        "56:18052",
+        "61:26405"
+      ],
+      "sampleNames": [
+        "Your suggestion…",
+        "Your suggestion…",
+        "Angel"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 11.6686,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 16.0443
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 12,
+      "sampleNodeIds": [
+        "45:9523",
+        "56:20326",
+        "61:26738"
+      ],
+      "sampleNames": [
+        "Add a residency permit if you hold one. Some count",
+        "Add a residency permit if you hold one. Some count",
+        "Avoid obvious codes like 1234 or your birth year. "
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "SemiBold",
+      "weight": 600,
+      "size": 13.0688,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 16.336
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 12,
+      "sampleNodeIds": [
+        "48:11092",
+        "48:11097",
+        "48:11304"
+      ],
+      "sampleNames": [
+        "Citizenship by Investment",
+        "Visa Application",
+        "Citizenship by Investment"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 14.0023,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 17.5029
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 12,
+      "sampleNodeIds": [
+        "56:15388",
+        "56:15401",
+        "56:15411"
+      ],
+      "sampleNames": [
+        "Free consultation",
+        "Document collection",
+        "Due diligence"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 17.7362,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 17.7362
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 12,
+      "sampleNodeIds": [
+        "60:23839",
+        "60:23891",
+        "60:23937"
+      ],
+      "sampleNames": [
+        "€250,000",
+        "€890,000",
+        "€310,000"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Medium",
+      "weight": 500,
+      "size": 11.6686,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 14.5857
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 12,
+      "sampleNodeIds": [
+        "61:25609",
+        "61:25615",
+        "61:25620"
+      ],
+      "sampleNames": [
+        "1 Bedroom",
+        "1 Bathroom",
+        "33 m²"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "SemiBold",
+      "weight": 600,
+      "size": 14.9358,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 22.4037
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 10,
+      "sampleNodeIds": [
+        "39:7291",
+        "45:9498",
+        "45:9509"
+      ],
+      "sampleNames": [
+        "United Arab Emirates",
+        "United Arab Emirates",
+        "None"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 18.6697,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 28.0046
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 10,
+      "sampleNodeIds": [
+        "39:7596",
+        "39:7609",
+        "39:7621"
+      ],
+      "sampleNames": [
+        "1",
+        "2",
+        "0"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "SemiBold",
+      "weight": 600,
+      "size": 9.3349,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 9.3349
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 10,
+      "sampleNodeIds": [
+        "67:30031",
+        "67:30054",
+        "67:30073"
+      ],
+      "sampleNames": [
+        "Oct",
+        "Nov",
+        "Nov"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 14.9358,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 18.6697
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 10,
+      "sampleNodeIds": [
+        "67:30034",
+        "67:30056",
+        "67:30075"
+      ],
+      "sampleNames": [
+        "30",
+        "12",
+        "24"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Medium",
+      "weight": 500,
+      "size": 10.2683,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 15.4025
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": 2.0537
+      },
+      "segments": 9,
+      "sampleNodeIds": [
+        "23:4108",
+        "24:4588",
+        "24:4822"
+      ],
+      "sampleNames": [
+        "Welcome to 111 Group",
+        "Welcome to 111 Group",
+        "Welcome to 111 Group"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Medium",
+      "weight": 500,
+      "size": 22.4037,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 25.7642
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 9,
+      "sampleNodeIds": [
+        "23:4111",
+        "24:4591",
+        "24:4824"
+      ],
+      "sampleNames": [
+        "Find the right citizenship or residency programme",
+        "Find the right citizenship or residency programme",
+        "Find the right citizenship or residency programme"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 11.6686,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 18.9614
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 9,
+      "sampleNodeIds": [
+        "23:4114",
+        "24:4594",
+        "24:4826"
+      ],
+      "sampleNames": [
+        "Answer a few questions and get matched to programm",
+        "Answer a few questions and get matched to programm",
+        "Answer a few questions and get matched to programm"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 13.0688,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 9,
+      "sampleNodeIds": [
+        "23:4151",
+        "24:4631",
+        "24:4855"
+      ],
+      "sampleNames": [
+        "Search services or countries",
+        "Search services or countries",
+        "Search services or countries"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "SemiBold",
+      "weight": 600,
+      "size": 15.8693,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 23.8039
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 9,
+      "sampleNodeIds": [
+        "23:4192",
+        "24:4672",
+        "24:4890"
+      ],
+      "sampleNames": [
+        "Quick access",
+        "Quick access",
+        "Quick access"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Medium",
+      "weight": 500,
+      "size": 18.6697,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 18.6697
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 9,
+      "sampleNodeIds": [
+        "27:5216",
+        "27:5539",
+        "28:5891"
+      ],
+      "sampleNames": [
+        "🇦🇪",
+        "🇦🇪",
+        "🇦🇪"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Medium",
+      "weight": 500,
+      "size": 14.9358,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 22.4037
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 9,
+      "sampleNodeIds": [
+        "27:5218",
+        "27:5541",
+        "28:5893"
+      ],
+      "sampleNames": [
+        "+971",
+        "+971",
+        "+971"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 13.5355,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 16.9194
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 8,
+      "sampleNodeIds": [
+        "36:6969",
+        "36:6983",
+        "36:6995"
+      ],
+      "sampleNames": [
+        "St Kitts & Nevis",
+        "Antigua & Barbuda",
+        "Türkiye"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 13.0688,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 17.9696
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 8,
+      "sampleNodeIds": [
+        "49:11739",
+        "49:11750",
+        "49:11760"
+      ],
+      "sampleNames": [
+        "Parti Québécois wins Quebec election, pledging a t",
+        "Malta announces new individual tax programme from ",
+        "UAE Ministry of Foreign Affairs to open electronic"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 13.5355,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 21.9953
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 8,
+      "sampleNodeIds": [
+        "52:12345",
+        "53:13036",
+        "52:12763"
+      ],
+      "sampleNames": [
+        "A second citizenship through a carefully structure",
+        "A second citizenship through a carefully structure",
+        "A second citizenship through a carefully structure"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 12.6021,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 18.9031
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 8,
+      "sampleNodeIds": [
+        "60:23803",
+        "60:24478",
+        "61:25602"
+      ],
+      "sampleNames": [
+        "4 properties · Golden Visa from €250,000",
+        "4 properties · Golden Visa from €250,000",
+        "Peristeri, Athens, Greece"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 14.0023,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 19.2531
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 8,
+      "sampleNodeIds": [
+        "64:27772",
+        "64:27797",
+        "64:27818"
+      ],
+      "sampleNames": [
+        "Government processing fee",
+        "Due diligence fee",
+        "Service fee, first instalment"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 15.8693,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 15.8693
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 8,
+      "sampleNodeIds": [
+        "64:27791",
+        "64:27813",
+        "64:27834"
+      ],
+      "sampleNames": [
+        "AED 27,500",
+        "AED 9,200",
+        "AED 18,375"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 14.469,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 19.8949
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 8,
+      "sampleNodeIds": [
+        "65:28524",
+        "65:28570",
+        "65:28610"
+      ],
+      "sampleNames": [
+        "Citizenship by Investment",
+        "Visa application, Schengen",
+        "Document attestation"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 11.2018,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 18.203
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 7,
+      "sampleNodeIds": [
+        "27:5267",
+        "27:5592",
+        "28:5946"
+      ],
+      "sampleNames": [
+        "By signing in you agree to 111 Group's Terms of Se",
+        "We'll send a code to your mobile to confirm it's y",
+        "By registering you agree to 111 Group's Terms of S"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 11.2018,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 15.4025
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 7,
+      "sampleNodeIds": [
+        "40:8304",
+        "45:9219",
+        "56:20011"
+      ],
+      "sampleNames": [
+        "Indicative only. Final costs depend on the program",
+        "Sourced from the International Air Transport Assoc",
+        "Indicative only. Final costs depend on the program"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 14.9358,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 24.644
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 6,
+      "sampleNodeIds": [
+        "49:12036",
+        "49:12039",
+        "49:12041"
+      ],
+      "sampleNames": [
+        "Allocation covers more than 340 million dollars fo",
+        "Under the proposed plan, all economic migrants hol",
+        "As a minority government, the party will need the "
+      ]
+    },
+    {
+      "family": "Inter",
+      "style": "Regular",
+      "weight": 400,
+      "size": 10.3824,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "segments": 5,
+      "sampleNodeIds": [
+        "13:205",
+        "13:207",
+        "13:209"
+      ],
+      "sampleNames": [
+        "Visa",
+        "Calculator",
+        "Calendar"
+      ]
+    },
+    {
+      "family": "Inter",
+      "style": "Regular",
+      "weight": 400,
+      "size": 17.1708,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "segments": 5,
+      "sampleNodeIds": [
+        "13:221",
+        "13:223",
+        "13:225"
+      ],
+      "sampleNames": [
+        "Citizenship by Investment",
+        "Document Attestation",
+        "Real Estate"
+      ]
+    },
+    {
+      "family": "Inter",
+      "style": "Medium",
+      "weight": 500,
+      "size": 12.5,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "segments": 5,
+      "sampleNodeIds": [
+        "10:14",
+        "10:16",
+        "10:18"
+      ],
+      "sampleNames": [
+        "Visa",
+        "Calculator",
+        "Calendar"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 28.0046,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 42.0069
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.28
+      },
+      "segments": 5,
+      "sampleNodeIds": [
+        "48:11063",
+        "48:11276",
+        "49:11699"
+      ],
+      "sampleNames": [
+        "Services",
+        "Services",
+        "News"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 17.7362,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 24.3873
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 5,
+      "sampleNodeIds": [
+        "61:25597",
+        "61:25787",
+        "64:28173"
+      ],
+      "sampleNames": [
+        "Curve Park 6 garden residence",
+        "Curve Park 6 garden residence",
+        "Government processing fee"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 15.8693,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 19.8366
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 5,
+      "sampleNodeIds": [
+        "63:27050",
+        "63:27300",
+        "66:29000"
+      ],
+      "sampleNames": [
+        "Angel Test",
+        "Angel Test",
+        "Citizenship by Investment"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 13.0688,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 19.6032
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 5,
+      "sampleNodeIds": [
+        "67:29666",
+        "67:29672",
+        "70:34691"
+      ],
+      "sampleNames": [
+        "29",
+        "30",
+        "View fees"
+      ]
+    },
+    {
+      "family": "Inter",
+      "style": "Medium",
+      "weight": 500,
+      "size": 17.1708,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "segments": 4,
+      "sampleNodeIds": [
+        "10:30",
+        "10:32",
+        "10:34"
+      ],
+      "sampleNames": [
+        "Citizenship by Investment",
+        "Document Attestation",
+        "Real Estate"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 20.5367,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 20.5367
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 4,
+      "sampleNodeIds": [
+        "45:9491",
+        "45:9514",
+        "56:20294"
+      ],
+      "sampleNames": [
+        "🇦🇪",
+        "🇦🇴",
+        "🇦🇪"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 12.1353,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 16.6861
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 4,
+      "sampleNodeIds": [
+        "61:25631",
+        "61:25820",
+        "69:30625"
+      ],
+      "sampleNames": [
+        "Residency eligible. This property qualifies for th",
+        "Residency eligible. This property qualifies for th",
+        "Meet other 111 Group members by nationality and ci"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 20.5367,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 30.805
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 4,
+      "sampleNodeIds": [
+        "61:26724",
+        "61:26727",
+        "70:33615"
+      ],
+      "sampleNames": [
+        "•",
+        "•",
+        "•"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 13.0688,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 16.336
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 4,
+      "sampleNodeIds": [
+        "66:29142",
+        "66:29150",
+        "70:34799"
+      ],
+      "sampleNames": [
+        "Government approval",
+        "Passport issued",
+        "Government approval"
+      ]
+    },
+    {
+      "family": "Inter",
+      "style": "Regular",
+      "weight": 400,
+      "size": 17.9695,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "segments": 3,
+      "sampleNodeIds": [
+        "13:235",
+        "13:237",
+        "13:239"
+      ],
+      "sampleNames": [
+        "Home",
+        "Services",
+        "News"
+      ]
+    },
+    {
+      "family": "Inter",
+      "style": "Medium",
+      "weight": 500,
+      "size": 15,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "segments": 3,
+      "sampleNodeIds": [
+        "10:44",
+        "10:45",
+        "10:48"
+      ],
+      "sampleNames": [
+        "Home",
+        "Application",
+        "News"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 12.6021,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 17.3278
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 3,
+      "sampleNodeIds": [
+        "27:5566"
+      ],
+      "sampleNames": [
+        "I agree to the Terms of Service and Privacy Policy"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 13.5355,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 20.3033
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 3,
+      "sampleNodeIds": [
+        "52:12980",
+        "56:22705",
+        "69:30628"
+      ],
+      "sampleNames": [
+        "Not sure which country?",
+        "Not sure which country?",
+        "See who is nearby"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 26.1376,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 26.1376
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.2614
+      },
+      "segments": 3,
+      "sampleNodeIds": [
+        "61:25591",
+        "61:25783",
+        "70:32335"
+      ],
+      "sampleNames": [
+        "€250,000",
+        "€250,000",
+        "€250,000"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "SemiBold",
+      "weight": 600,
+      "size": 12.1353,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 16.6861
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 3,
+      "sampleNodeIds": [
+        "61:25631",
+        "61:25820",
+        "70:32375"
+      ],
+      "sampleNames": [
+        "Residency eligible. This property qualifies for th",
+        "Residency eligible. This property qualifies for th",
+        "Residency eligible. This property qualifies for th"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 24.2706,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 36.406
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.2427
+      },
+      "segments": 3,
+      "sampleNodeIds": [
+        "63:27040",
+        "63:27290",
+        "70:32768"
+      ],
+      "sampleNames": [
+        "Account",
+        "Account",
+        "Account"
+      ]
+    },
+    {
+      "family": "Inter",
+      "style": "Regular",
+      "weight": 400,
+      "size": 16.9712,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "segments": 2,
+      "sampleNodeIds": [
+        "13:216",
+        "10:25"
+      ],
+      "sampleNames": [
+        "Search Services",
+        "Search Services"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "SemiBold",
+      "weight": 600,
+      "size": 17.7362,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 22.1703
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 2,
+      "sampleNodeIds": [
+        "23:4303",
+        "56:18531"
+      ],
+      "sampleNames": [
+        "Your Safety Box",
+        "Your Safety Box"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "SemiBold",
+      "weight": 600,
+      "size": 133.8365,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 200.7548
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": 6.6918
+      },
+      "segments": 2,
+      "sampleNodeIds": [
+        "28:6087",
+        "28:6090"
+      ],
+      "sampleNames": [
+        "Light Mode",
+        "Dark Mode"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 33.6055,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 35.2858
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.6721
+      },
+      "segments": 2,
+      "sampleNodeIds": [
+        "31:6353",
+        "56:16501"
+      ],
+      "sampleNames": [
+        "Your second home starts here.",
+        "Your second home starts here."
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 14.9358,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 24.2706
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 2,
+      "sampleNodeIds": [
+        "31:6356",
+        "56:16503"
+      ],
+      "sampleNames": [
+        "Citizenship, residency, visas and attestation, han",
+        "Citizenship, residency, visas and attestation, han"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 9.8016,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 14.7024
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": 0.245
+      },
+      "segments": 2,
+      "sampleNodeIds": [
+        "36:6965",
+        "56:18837"
+      ],
+      "sampleNames": [
+        "Selected",
+        "Selected"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 44.8073,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 44.8073
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 2,
+      "sampleNodeIds": [
+        "39:7304",
+        "56:19342"
+      ],
+      "sampleNames": [
+        "38",
+        "38"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 33.6055,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 33.6055
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.6721
+      },
+      "segments": 2,
+      "sampleNodeIds": [
+        "40:8257",
+        "56:19964"
+      ],
+      "sampleNames": [
+        "$372,500",
+        "$372,500"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 19.6032,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 24.504
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 2,
+      "sampleNodeIds": [
+        "41:8802",
+        "56:18026"
+      ],
+      "sampleNames": [
+        "Share a suggestion",
+        "Share a suggestion"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 10.7351,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 14.7607
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 2,
+      "sampleNodeIds": [
+        "45:9535",
+        "56:20338"
+      ],
+      "sampleNames": [
+        "Travel requirements are sourced from IATA and may ",
+        "Travel requirements are sourced from IATA and may "
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 15.8693,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 21.8202
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 2,
+      "sampleNodeIds": [
+        "49:11725",
+        "56:21452"
+      ],
+      "sampleNames": [
+        "Trump administration announces over US$340 million",
+        "Trump administration announces over US$340 million"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 22.4037,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 28.0046
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.224
+      },
+      "segments": 2,
+      "sampleNodeIds": [
+        "49:12029",
+        "56:21756"
+      ],
+      "sampleNames": [
+        "Trump administration announces over US$340 million",
+        "Trump administration announces over US$340 million"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 31.7385,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 31.7385
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.3174
+      },
+      "segments": 2,
+      "sampleNodeIds": [
+        "64:28170",
+        "70:33920"
+      ],
+      "sampleNames": [
+        "AED 27,500",
+        "AED 27,500"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 13.0688,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 16.336
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 2,
+      "sampleNodeIds": [
+        "66:29130",
+        "70:34787"
+      ],
+      "sampleNames": [
+        "Due diligence",
+        "Due diligence"
+      ]
+    },
+    {
+      "family": "Inter",
+      "style": "Semi Bold",
+      "weight": 600,
+      "size": 70.6153,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": -3
+      },
+      "segments": 1,
+      "sampleNodeIds": [
+        "16:1969"
+      ],
+      "sampleNames": [
+        "111 Group"
+      ]
+    },
+    {
+      "family": "Inter",
+      "style": "Regular",
+      "weight": 400,
+      "size": 25.9559,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "segments": 1,
+      "sampleNodeIds": [
+        "13:203"
+      ],
+      "sampleNames": [
+        "AR"
+      ]
+    },
+    {
+      "family": "Inter",
+      "style": "Medium",
+      "weight": 500,
+      "size": 27.9525,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "segments": 1,
+      "sampleNodeIds": [
+        "13:217"
+      ],
+      "sampleNames": [
+        "Quick Access"
+      ]
+    },
+    {
+      "family": "Inter",
+      "style": "Regular",
+      "weight": 400,
+      "size": 19.9661,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "segments": 1,
+      "sampleNodeIds": [
+        "13:219"
+      ],
+      "sampleNames": [
+        "Suggestion"
+      ]
+    },
+    {
+      "family": "Inter",
+      "style": "Regular",
+      "weight": 400,
+      "size": 17.3705,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "segments": 1,
+      "sampleNodeIds": [
+        "13:236"
+      ],
+      "sampleNames": [
+        "Application"
+      ]
+    },
+    {
+      "family": "Inter",
+      "style": "Regular",
+      "weight": 400,
+      "size": 18,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "segments": 1,
+      "sampleNodeIds": [
+        "10:12"
+      ],
+      "sampleNames": [
+        "AR"
+      ]
+    },
+    {
+      "family": "Inter",
+      "style": "Semi Bold",
+      "weight": 600,
+      "size": 27.9525,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "segments": 1,
+      "sampleNodeIds": [
+        "10:26"
+      ],
+      "sampleNames": [
+        "Quick Access"
+      ]
+    },
+    {
+      "family": "Inter",
+      "style": "Semi Bold",
+      "weight": 600,
+      "size": 19.9661,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "segments": 1,
+      "sampleNodeIds": [
+        "10:28"
+      ],
+      "sampleNames": [
+        "Suggestion"
+      ]
+    },
+    {
+      "family": "Inter",
+      "style": "Semi Bold",
+      "weight": 600,
+      "size": 27.95,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "segments": 1,
+      "sampleNodeIds": [
+        "15:25"
+      ],
+      "sampleNames": [
+        "Popular Services"
+      ]
+    },
+    {
+      "family": "Inter",
+      "style": "Semi Bold",
+      "weight": 600,
+      "size": 15,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "segments": 1,
+      "sampleNodeIds": [
+        "10:46"
+      ],
+      "sampleNames": [
+        "Services"
+      ]
+    },
+    {
+      "family": "Inter",
+      "style": "Medium",
+      "weight": 500,
+      "size": 13,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "segments": 1,
+      "sampleNodeIds": [
+        "10:47"
+      ],
+      "sampleNames": [
+        "Appointments"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "SemiBold",
+      "weight": 600,
+      "size": 93.84,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 200.7548
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": 0.69
+      },
+      "segments": 1,
+      "sampleNodeIds": [
+        "49:11449"
+      ],
+      "sampleNames": [
+        "Homepage"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 11.2018,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 16.8027
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": 0.5601
+      },
+      "segments": 1,
+      "sampleNodeIds": [
+        "39:7297"
+      ],
+      "sampleNames": [
+        "Your Age"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 18,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 22.5
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.08
+      },
+      "segments": 1,
+      "sampleNodeIds": [
+        "69:30243"
+      ],
+      "sampleNames": [
+        "Join the community"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 13,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 17.875
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.08
+      },
+      "segments": 1,
+      "sampleNodeIds": [
+        "69:30246"
+      ],
+      "sampleNames": [
+        "Meet other 111 Group members by nationality and ci"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 14.5,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 21.75
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.08
+      },
+      "segments": 1,
+      "sampleNodeIds": [
+        "69:30249"
+      ],
+      "sampleNames": [
+        "See who is nearby"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 26.2734,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 39.4102
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.1617
+      },
+      "segments": 1,
+      "sampleNodeIds": [
+        "56:16444"
+      ],
+      "sampleNames": [
+        "ALL APPLICATION FORMS SHOULD FOLLOW DESIN FROM  https://111-passport-renewal-new…"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 16.8027,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 21.0034
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 1,
+      "sampleNodeIds": [
+        "69:30622"
+      ],
+      "sampleNames": [
+        "Join the community"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 18.6697,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 23.3372
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 1,
+      "sampleNodeIds": [
+        "69:30748"
+      ],
+      "sampleNames": [
+        "Join the community"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300,
+      "size": 14.0023,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 21.0034
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 1,
+      "sampleNodeIds": [
+        "70:31147"
+      ],
+      "sampleNames": [
+        "Describe what happened and where in the app you we"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700,
+      "size": 14.9358,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 20.5367
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": -0.0747
+      },
+      "segments": 1,
+      "sampleNodeIds": [
+        "70:34681"
+      ],
+      "sampleNames": [
+        "Due diligence by the programme unit"
+      ]
+    }
+  ],
+  "errors": []
+}

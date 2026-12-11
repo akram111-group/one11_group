@@ -1,0 +1,56 @@
+{
+  "audited_on": "2026-12-10",
+  "root": {
+    "id": "64:27887",
+    "name": "payment",
+    "width": 413,
+    "height": 872
+  },
+  "children": [
+    {
+      "id": "64:27721",
+      "name": "Container",
+      "type": "FRAME",
+      "width": 385.52972412109375,
+      "height": 813.9998168945312
+    }
+  ],
+  "containers": [
+    {
+      "id": "64:27721",
+      "name": "Container",
+      "width": 385.52972412109375,
+      "height": 813.9998168945312,
+      "layoutMode": "VERTICAL",
+      "paddingLeft": 9.334859848022461,
+      "paddingRight": 9.334859848022461
+    },
+    {
+      "id": "64:27723",
+      "name": "Container",
+      "width": 366.8599853515625,
+      "height": 795.330078125,
+      "layoutMode": "VERTICAL",
+      "paddingLeft": 0,
+      "paddingRight": 0
+    },
+    {
+      "id": "64:27724",
+      "name": "Container",
+      "width": 366.8599853515625,
+      "height": 1004.4859619140625,
+      "layoutMode": "VERTICAL",
+      "paddingLeft": 0,
+      "paddingRight": 0
+    },
+    {
+      "id": "64:27767",
+      "name": "Container",
+      "width": 366.8599853515625,
+      "height": 642.2383422851562,
+      "layoutMode": "NONE",
+      "paddingLeft": 0,
+      "paddingRight": 0
+    }
+  ]
+}

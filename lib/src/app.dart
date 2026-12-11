@@ -10,6 +10,7 @@ import '../core/utils/forms/validators/max_platform_file_size_validator.dart';
 import '../core/utils/forms/validators/password_pattern_validator.dart';
 import '../core/utils/forms/validators/url_validator.dart';
 import '../core/theme/app_theme.dart';
+import '../core/theme/dimensions.dart';
 import '../core/utils/ext/build_context_ext.dart';
 import '../gen/localizations_generated/l10n.dart';
 import '../injection.dart';
@@ -28,7 +29,7 @@ class _AppState extends State<App> {
 
   @override
   Widget build(BuildContext context) => ScreenUtilInit(
-    designSize: const Size(393, 852),
+    designSize: const Size(AppDimens.designWidth, AppDimens.designHeight),
     minTextAdapt: true,
     splitScreenMode: true,
     builder: (context, child) => ListenableBuilder(

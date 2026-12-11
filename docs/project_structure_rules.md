@@ -29,3 +29,13 @@ Follow the architecture of the reference `mutant_biometrics` project.
 - Keep screen-owned request/pagination cubits disposable and cancel feature stream subscriptions.
 - Use the shared reactive controls and generated input ui-models for every form-backed field.
 - Activate native services according to `docs/service_configuration.md`; request permissions from explicit user actions.
+
+- Follow `docs/colors.md`: theme-aware colors come from typed `context.colors`.
+- Keep literal paint fields and semantic roles in AppColors, with explicit values in both light/dark factories.
+- AppColors extends ColorScheme; pass `context.colors` directly to Material APIs.
+- Do not generate replacement color palettes from a seed or copy the reference app's colors.
+
+- Follow `docs/design_tokens.md` for normalized typography, spacing and radii.
+- Use existing context text styles/heading/body groups; shared field text uses `context.textStyles.input`.
+- Do not copy scaled phone-shell dimensions, board labels or huge CSS pill radii into app layouts.
+- Keep Arabic tracking neutral until the designer supplies Arabic typography specs.

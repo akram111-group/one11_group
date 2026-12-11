@@ -22,6 +22,7 @@ class _PasswordFieldState extends State<PasswordField> {
   @override
   Widget build(BuildContext context) => ReactiveTextField<String>(
     formControl: widget.control,
+    style: context.textStyles.input,
     obscureText: _obscure,
     autocorrect: false,
     enableSuggestions: false,

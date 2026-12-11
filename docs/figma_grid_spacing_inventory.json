@@ -1,0 +1,71 @@
+{
+  "audited_on": "2026-12-10",
+  "gridFrames": 495,
+  "zeroGapCount": 890,
+  "gaps": [
+    {
+      "value": 11.2018,
+      "occurrences": 40,
+      "samples": [
+        {
+          "id": "23:4199",
+          "name": "Container",
+          "property": "gridRowGap"
+        },
+        {
+          "id": "23:4199",
+          "name": "Container",
+          "property": "gridColumnGap"
+        }
+      ]
+    },
+    {
+      "value": 9.3349,
+      "occurrences": 30,
+      "samples": [
+        {
+          "id": "48:11088",
+          "name": "Container",
+          "property": "gridRowGap"
+        },
+        {
+          "id": "48:11088",
+          "name": "Container",
+          "property": "gridColumnGap"
+        }
+      ]
+    },
+    {
+      "value": 7.4679,
+      "occurrences": 28,
+      "samples": [
+        {
+          "id": "56:14289",
+          "name": "Container",
+          "property": "gridRowGap"
+        },
+        {
+          "id": "56:14289",
+          "name": "Container",
+          "property": "gridColumnGap"
+        }
+      ]
+    },
+    {
+      "value": 3.7339,
+      "occurrences": 2,
+      "samples": [
+        {
+          "id": "67:29519",
+          "name": "Container",
+          "property": "gridRowGap"
+        },
+        {
+          "id": "70:36097",
+          "name": "Container",
+          "property": "gridRowGap"
+        }
+      ]
+    }
+  ]
+}

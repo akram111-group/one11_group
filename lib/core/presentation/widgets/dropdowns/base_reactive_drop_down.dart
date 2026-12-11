@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 
+import '../../../utils/ext/build_context_ext.dart';
+
 class BaseReactiveDropDown<T> extends StatelessWidget {
   const BaseReactiveDropDown({
     super.key,
@@ -16,6 +18,7 @@ class BaseReactiveDropDown<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ReactiveDropdownField<T>(
     formControl: control,
+    style: context.textStyles.input,
     decoration: InputDecoration(labelText: label),
     items: items,
     isExpanded: true,

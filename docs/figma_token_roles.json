@@ -1,0 +1,598 @@
+{
+  "audited_on": "2026-12-10",
+  "nodes": [
+    {
+      "target": "27:5202",
+      "chain": [
+        {
+          "id": "27:5202",
+          "name": "Sign in",
+          "type": "TEXT",
+          "width": 83,
+          "height": 31,
+          "fontSize": 24.2706356048584,
+          "fontWeight": 700,
+          "lineHeight": {
+            "unit": "PIXELS",
+            "value": 30.338294982910156
+          },
+          "letterSpacing": {
+            "unit": "PIXELS",
+            "value": -0.24270634353160858
+          }
+        },
+        {
+          "id": "27:5201",
+          "name": "Heading 1",
+          "type": "FRAME",
+          "width": 322.05267333984375,
+          "height": 31,
+          "layoutMode": "VERTICAL",
+          "padding": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "gap": 0,
+          "radius": 0
+        },
+        {
+          "id": "27:5200",
+          "name": "Container",
+          "type": "FRAME",
+          "width": 366.8599853515625,
+          "height": 96.3440170288086,
+          "layoutMode": "VERTICAL",
+          "padding": {
+            "left": 22.403663635253906,
+            "right": 22.403663635253906,
+            "top": 37.339439392089844,
+            "bottom": 0
+          },
+          "gap": 0,
+          "radius": 0
+        }
+      ]
+    },
+    {
+      "target": "31:6353",
+      "chain": [
+        {
+          "id": "31:6353",
+          "name": "Your second home starts here.",
+          "type": "TEXT",
+          "width": 313,
+          "height": 71,
+          "fontSize": 33.60549545288086,
+          "fontWeight": 700,
+          "lineHeight": {
+            "unit": "PIXELS",
+            "value": 35.285770416259766
+          },
+          "letterSpacing": {
+            "unit": "PIXELS",
+            "value": -0.6721099615097046
+          }
+        },
+        {
+          "id": "31:6352",
+          "name": "Heading 1",
+          "type": "FRAME",
+          "width": 322.05267333984375,
+          "height": 89.61465454101562,
+          "layoutMode": "VERTICAL",
+          "padding": {
+            "left": 0,
+            "right": 0,
+            "top": 18.669719696044922,
+            "bottom": 0
+          },
+          "gap": 0,
+          "radius": 0
+        },
+        {
+          "id": "31:6350",
+          "name": "Container",
+          "type": "FRAME",
+          "width": 366.8599853515625,
+          "height": 364.0595397949219,
+          "layoutMode": "VERTICAL",
+          "padding": {
+            "left": 22.403663635253906,
+            "right": 22.403663635253906,
+            "top": 12.399999618530273,
+            "bottom": 29.871551513671875
+          },
+          "gap": 0,
+          "radius": 0
+        }
+      ]
+    },
+    {
+      "target": "64:27756",
+      "chain": [
+        {
+          "id": "64:27756",
+          "name": "Search by fee, application or reference",
+          "type": "TEXT",
+          "width": 259.50909423828125,
+          "height": 22,
+          "fontSize": 14.935775756835938,
+          "fontWeight": 300,
+          "lineHeight": {
+            "unit": "AUTO"
+          },
+          "letterSpacing": {
+            "unit": "PIXELS",
+            "value": -0.07467887550592422
+          }
+        },
+        {
+          "id": "64:27755",
+          "name": "Text Input",
+          "type": "FRAME",
+          "width": 259.50909423828125,
+          "height": 22.403663635253906,
+          "layoutMode": "VERTICAL",
+          "padding": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "gap": 0,
+          "radius": 0
+        },
+        {
+          "id": "64:27752",
+          "name": "Label",
+          "type": "FRAME",
+          "width": 322.05267333984375,
+          "height": 52.27521514892578,
+          "layoutMode": "HORIZONTAL",
+          "padding": {
+            "left": 14.935775756835938,
+            "right": 14.935775756835938,
+            "top": 0,
+            "bottom": 0
+          },
+          "gap": 11.201831817626953,
+          "radius": 13.068803787231445
+        }
+      ]
+    },
+    {
+      "target": "64:27759",
+      "chain": [
+        {
+          "id": "64:27759",
+          "name": "All",
+          "type": "TEXT",
+          "width": 16,
+          "height": 19,
+          "fontSize": 12.602060317993164,
+          "fontWeight": 600,
+          "lineHeight": {
+            "unit": "PIXELS",
+            "value": 18.903091430664062
+          },
+          "letterSpacing": {
+            "unit": "PIXELS",
+            "value": -0.07467887550592422
+          }
+        },
+        {
+          "id": "64:27758",
+          "name": "Button",
+          "type": "FRAME",
+          "width": 45.871551513671875,
+          "height": 33.60549545288086,
+          "layoutMode": "VERTICAL",
+          "padding": {
+            "left": 14.935775756835938,
+            "right": 14.935775756835938,
+            "top": 7.467887878417969,
+            "bottom": 7.467887878417969
+          },
+          "gap": 0,
+          "radius": 15661281
+        },
+        {
+          "id": "64:27757",
+          "name": "Container",
+          "type": "FRAME",
+          "width": 366.8599853515625,
+          "height": 44.80732727050781,
+          "layoutMode": "HORIZONTAL",
+          "padding": {
+            "left": 22.403663635253906,
+            "right": 22.403663635253906,
+            "top": 11.201831817626953,
+            "bottom": 0
+          },
+          "gap": 7.467887878417969,
+          "radius": 0
+        }
+      ]
+    },
+    {
+      "target": "69:30243",
+      "chain": [
+        {
+          "id": "69:30243",
+          "name": "Join the community",
+          "type": "TEXT",
+          "width": 185,
+          "height": 23,
+          "fontSize": 18,
+          "fontWeight": 700,
+          "lineHeight": {
+            "unit": "PIXELS",
+            "value": 22.5
+          },
+          "letterSpacing": {
+            "unit": "PIXELS",
+            "value": -0.07999999821186066
+          }
+        },
+        {
+          "id": "69:30242",
+          "name": "Heading 3",
+          "type": "FRAME",
+          "width": 292.18115234375,
+          "height": 35,
+          "layoutMode": "VERTICAL",
+          "padding": {
+            "left": 0,
+            "right": 0,
+            "top": 12,
+            "bottom": 0
+          },
+          "gap": 0,
+          "radius": 0
+        },
+        {
+          "id": "69:30238",
+          "name": "Section (111 Group App — Revamp Workspace)",
+          "type": "FRAME",
+          "width": 329.52069091796875,
+          "height": 194.39849853515625,
+          "layoutMode": "VERTICAL",
+          "padding": {
+            "left": 20,
+            "right": 20,
+            "top": 20,
+            "bottom": 20
+          },
+          "gap": 0,
+          "radius": 22
+        }
+      ]
+    },
+    {
+      "target": "69:30622",
+      "chain": [
+        {
+          "id": "69:30622",
+          "name": "Join the community",
+          "type": "TEXT",
+          "width": 173,
+          "height": 21,
+          "fontSize": 16.80274772644043,
+          "fontWeight": 700,
+          "lineHeight": {
+            "unit": "PIXELS",
+            "value": 21.003435134887695
+          },
+          "letterSpacing": {
+            "unit": "PIXELS",
+            "value": -0.07467887550592422
+          }
+        },
+        {
+          "id": "69:30621",
+          "name": "Heading 3",
+          "type": "FRAME",
+          "width": 292.1811218261719,
+          "height": 32.20183181762695,
+          "layoutMode": "VERTICAL",
+          "padding": {
+            "left": 0,
+            "right": 0,
+            "top": 11.201831817626953,
+            "bottom": 0
+          },
+          "gap": 0,
+          "radius": 0
+        },
+        {
+          "id": "69:30614",
+          "name": "Section",
+          "type": "FRAME",
+          "width": 329.52056884765625,
+          "height": 194.78952026367188,
+          "layoutMode": "VERTICAL",
+          "padding": {
+            "left": 18.669719696044922,
+            "right": 18.669719696044922,
+            "top": 18.669719696044922,
+            "bottom": 18.669719696044922
+          },
+          "gap": 0,
+          "radius": 20.536691665649414
+        }
+      ]
+    },
+    {
+      "target": "23:4147",
+      "chain": [
+        {
+          "id": "23:4147",
+          "name": "Label",
+          "type": "FRAME",
+          "width": 329.6226806640625,
+          "height": 47.607784271240234,
+          "layoutMode": "HORIZONTAL",
+          "padding": {
+            "left": 14.935775756835938,
+            "right": 14.935775756835938,
+            "top": 13.068803787231445,
+            "bottom": 13.068803787231445
+          },
+          "gap": 11.201831817626953,
+          "radius": 14.935775756835938
+        },
+        {
+          "id": "23:4146",
+          "name": "Container",
+          "type": "FRAME",
+          "width": 366.8599853515625,
+          "height": 776.0548706054688,
+          "layoutMode": "VERTICAL",
+          "padding": {
+            "left": 18.669719696044922,
+            "right": 18.669719696044922,
+            "top": 22.403663635253906,
+            "bottom": 104.55043029785156
+          },
+          "gap": 0,
+          "radius": 0
+        },
+        {
+          "id": "23:4075",
+          "name": "Container",
+          "type": "FRAME",
+          "width": 366.8599853515625,
+          "height": 1279.203857421875,
+          "layoutMode": "VERTICAL",
+          "padding": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "gap": 0,
+          "radius": 0
+        }
+      ]
+    },
+    {
+      "target": "23:4200",
+      "chain": [
+        {
+          "id": "23:4200",
+          "name": "Button",
+          "type": "FRAME",
+          "width": 159.15936279296875,
+          "height": 212.20750427246094,
+          "layoutMode": "NONE",
+          "padding": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "gap": 0,
+          "radius": 20.536691665649414
+        },
+        {
+          "id": "23:4199",
+          "name": "Container",
+          "type": "FRAME",
+          "width": 329.52056884765625,
+          "height": 435.9379577636719,
+          "layoutMode": "GRID",
+          "padding": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "gap": 0,
+          "radius": 0
+        },
+        {
+          "id": "23:4259",
+          "name": "Container:margin",
+          "type": "FRAME",
+          "width": 329.52056884765625,
+          "height": 447.1398010253906,
+          "layoutMode": "VERTICAL",
+          "padding": {
+            "left": 0,
+            "right": 0,
+            "top": 11.201831817626953,
+            "bottom": 0
+          },
+          "gap": 0,
+          "radius": 0
+        }
+      ]
+    },
+    {
+      "target": "23:4202",
+      "chain": [
+        {
+          "id": "23:4202",
+          "name": "Container",
+          "type": "FRAME",
+          "width": 140.95639038085938,
+          "height": 130.41282653808594,
+          "layoutMode": "VERTICAL",
+          "padding": {
+            "left": 13.068803787231445,
+            "right": 13.068803787231445,
+            "top": 13.068803787231445,
+            "bottom": 13.068803787231445
+          },
+          "gap": 0,
+          "radius": 16.80274772644043
+        },
+        {
+          "id": "23:4200",
+          "name": "Button",
+          "type": "FRAME",
+          "width": 159.15936279296875,
+          "height": 212.20750427246094,
+          "layoutMode": "NONE",
+          "padding": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "gap": 0,
+          "radius": 20.536691665649414
+        },
+        {
+          "id": "23:4199",
+          "name": "Container",
+          "type": "FRAME",
+          "width": 329.52056884765625,
+          "height": 435.9379577636719,
+          "layoutMode": "GRID",
+          "padding": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "gap": 0,
+          "radius": 0
+        }
+      ]
+    },
+    {
+      "target": "23:4292",
+      "chain": [
+        {
+          "id": "23:4292",
+          "name": "Container",
+          "type": "FRAME",
+          "width": 366.8599853515625,
+          "height": 795.330078125,
+          "layoutMode": "VERTICAL",
+          "padding": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "gap": 0,
+          "radius": 39.20641326904297
+        },
+        {
+          "id": "23:4072",
+          "name": "Container",
+          "type": "FRAME",
+          "width": 385.52972412109375,
+          "height": 813.9998168945312,
+          "layoutMode": "VERTICAL",
+          "padding": {
+            "left": 9.334859848022461,
+            "right": 9.334859848022461,
+            "top": 9.334859848022461,
+            "bottom": 9.334859848022461
+          },
+          "gap": 0,
+          "radius": 48.5412712097168
+        },
+        {
+          "id": "23:4332",
+          "name": "safety-box-modal",
+          "type": "FRAME",
+          "width": 413,
+          "height": 872,
+          "layoutMode": "VERTICAL",
+          "padding": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "gap": 0,
+          "radius": 0
+        }
+      ]
+    },
+    {
+      "target": "23:4262",
+      "chain": [
+        {
+          "id": "23:4262",
+          "name": "Navigation",
+          "type": "FRAME",
+          "width": 366.8599853515625,
+          "height": 75.61236572265625,
+          "layoutMode": "HORIZONTAL",
+          "padding": {
+            "left": 11.201831817626953,
+            "right": 11.201831817626953,
+            "top": 9.334859848022461,
+            "bottom": 22.403663635253906
+          },
+          "gap": 0,
+          "radius": {
+            "topLeft": 24.2706356048584,
+            "topRight": 24.2706356048584,
+            "bottomLeft": 0,
+            "bottomRight": 0
+          }
+        },
+        {
+          "id": "23:4075",
+          "name": "Container",
+          "type": "FRAME",
+          "width": 366.8599853515625,
+          "height": 1279.203857421875,
+          "layoutMode": "VERTICAL",
+          "padding": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "gap": 0,
+          "radius": 0
+        },
+        {
+          "id": "23:4074",
+          "name": "Container",
+          "type": "FRAME",
+          "width": 366.8599853515625,
+          "height": 795.330078125,
+          "layoutMode": "VERTICAL",
+          "padding": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "gap": 0,
+          "radius": 39.20641326904297
+        }
+      ]
+    }
+  ]
+}

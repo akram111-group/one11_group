@@ -1,0 +1,104 @@
+{
+  "figma_file": "https://www.figma.com/design/6P42Tv6IjXyov7F36NPMnS/111-Group-App-UI-Improvement",
+  "audited_on": "2026-12-09",
+  "pages": [
+    {
+      "id": "16:1964",
+      "name": "Thumbnail",
+      "textNodes": 1
+    },
+    {
+      "id": "0:1",
+      "name": "Screens",
+      "textNodes": 2294
+    }
+  ],
+  "mixedNodes": 4,
+  "fonts": [
+    {
+      "family": "Poppins",
+      "style": "SemiBold",
+      "textNodes": 798,
+      "characters": 9943,
+      "arabicCharacters": 0,
+      "sampleNodeIds": [
+        "23:4118",
+        "23:4131",
+        "23:4138"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Light",
+      "textNodes": 679,
+      "characters": 23013,
+      "arabicCharacters": 0,
+      "sampleNodeIds": [
+        "23:4114",
+        "23:4134",
+        "23:4140"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Medium",
+      "textNodes": 398,
+      "characters": 3125,
+      "arabicCharacters": 0,
+      "sampleNodeIds": [
+        "23:4082",
+        "23:4108",
+        "23:4111"
+      ]
+    },
+    {
+      "family": "Poppins",
+      "style": "Bold",
+      "textNodes": 386,
+      "characters": 5806,
+      "arabicCharacters": 0,
+      "sampleNodeIds": [
+        "27:5202",
+        "27:5240",
+        "27:5515"
+      ]
+    },
+    {
+      "family": "Inter",
+      "style": "Regular",
+      "textNodes": 19,
+      "characters": 201,
+      "arabicCharacters": 0,
+      "sampleNodeIds": [
+        "13:203",
+        "13:205",
+        "13:207"
+      ]
+    },
+    {
+      "family": "Inter",
+      "style": "Medium",
+      "textNodes": 14,
+      "characters": 161,
+      "arabicCharacters": 0,
+      "sampleNodeIds": [
+        "13:217",
+        "10:14",
+        "10:16"
+      ]
+    },
+    {
+      "family": "Inter",
+      "style": "Semi Bold",
+      "textNodes": 5,
+      "characters": 55,
+      "arabicCharacters": 0,
+      "sampleNodeIds": [
+        "16:1969",
+        "10:26",
+        "10:28"
+      ]
+    }
+  ],
+  "errors": []
+}

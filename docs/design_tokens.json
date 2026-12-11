@@ -1,0 +1,561 @@
+{
+  "audited_on": "2026-12-10",
+  "typography_source_audit_date": "2026-12-09",
+  "mockup_scale": 0.9334859848022461,
+  "app_viewport": {
+    "width": 393,
+    "height": 852
+  },
+  "figma_viewport": {
+    "width": 366.8599853515625,
+    "height": 795.330078125
+  },
+  "scale_evidence": {
+    "unscaled_modal_heading": "69:30243",
+    "unscaled_size": 18,
+    "scaled_modal_heading": "69:30622",
+    "scaled_size": 16.80274772644043
+  },
+  "typography": [
+    {
+      "token": "metric",
+      "family": "Poppins",
+      "size": 48,
+      "weight": 700,
+      "line_height": 48,
+      "letter_spacing": -0.08,
+      "sample_node_ids": [
+        "39:7304",
+        "56:19342"
+      ],
+      "sample_names": [
+        "38",
+        "38"
+      ]
+    },
+    {
+      "token": "hero",
+      "family": "Poppins",
+      "size": 36,
+      "weight": 700,
+      "line_height": 37.8,
+      "letter_spacing": -0.72,
+      "sample_node_ids": [
+        "31:6353",
+        "56:16501"
+      ],
+      "sample_names": [
+        "Your second home starts here.",
+        "Your second home starts here."
+      ]
+    },
+    {
+      "token": "amountLarge",
+      "family": "Poppins",
+      "size": 36,
+      "weight": 700,
+      "line_height": 36,
+      "letter_spacing": -0.72,
+      "sample_node_ids": [
+        "40:8257",
+        "56:19964"
+      ],
+      "sample_names": [
+        "$372,500",
+        "$372,500"
+      ]
+    },
+    {
+      "token": "amount",
+      "family": "Poppins",
+      "size": 34,
+      "weight": 700,
+      "line_height": 34,
+      "letter_spacing": -0.34,
+      "sample_node_ids": [
+        "64:28170",
+        "70:33920"
+      ],
+      "sample_names": [
+        "AED 27,500",
+        "AED 27,500"
+      ]
+    },
+    {
+      "token": "pageLarge",
+      "family": "Poppins",
+      "size": 30,
+      "weight": 700,
+      "line_height": 45,
+      "letter_spacing": -0.3,
+      "sample_node_ids": [
+        "48:11063",
+        "48:11276",
+        "49:11699"
+      ],
+      "sample_names": [
+        "Services",
+        "Services",
+        "News"
+      ]
+    },
+    {
+      "token": "pageStatus",
+      "family": "Poppins",
+      "size": 28,
+      "weight": 700,
+      "line_height": 35,
+      "letter_spacing": -0.28,
+      "sample_node_ids": [
+        "45:9105",
+        "52:12342",
+        "53:13034"
+      ],
+      "sample_names": [
+        "Visa required",
+        "Citizenship by Investment",
+        "Citizenship by Investment"
+      ]
+    },
+    {
+      "token": "pageTitle",
+      "family": "Poppins",
+      "size": 26,
+      "weight": 700,
+      "line_height": 32.5,
+      "letter_spacing": -0.26,
+      "sample_node_ids": [
+        "27:5202",
+        "27:5515",
+        "28:5841"
+      ],
+      "sample_names": [
+        "Sign in",
+        "Create an account",
+        "Sign up with UAE PASS"
+      ]
+    },
+    {
+      "token": "articleTitle",
+      "family": "Poppins",
+      "size": 24,
+      "weight": 700,
+      "line_height": 30,
+      "letter_spacing": -0.24,
+      "sample_node_ids": [
+        "49:12029",
+        "56:21756"
+      ],
+      "sample_names": [
+        "Trump administration announces over US$340 million",
+        "Trump administration announces over US$340 million"
+      ]
+    },
+    {
+      "token": "sectionTitle",
+      "family": "Poppins",
+      "size": 21,
+      "weight": 700,
+      "line_height": 26.25,
+      "letter_spacing": -0.08,
+      "sample_node_ids": [
+        "41:8802",
+        "56:18026"
+      ],
+      "sample_names": [
+        "Share a suggestion",
+        "Share a suggestion"
+      ]
+    },
+    {
+      "token": "modalTitle",
+      "family": "Poppins",
+      "size": 18,
+      "weight": 700,
+      "line_height": 22.5,
+      "letter_spacing": -0.08,
+      "sample_node_ids": [
+        "69:30622"
+      ],
+      "sample_names": [
+        "Join the community"
+      ]
+    },
+    {
+      "token": "cardSection",
+      "family": "Poppins",
+      "size": 17,
+      "weight": 700,
+      "line_height": 25.5,
+      "letter_spacing": -0.08,
+      "sample_node_ids": [
+        "45:9115",
+        "45:9164",
+        "45:9192"
+      ],
+      "sample_names": [
+        "Visa requirements",
+        "Travel document",
+        "Health information"
+      ]
+    },
+    {
+      "token": "sectionCompact",
+      "family": "Poppins",
+      "size": 17,
+      "weight": 600,
+      "line_height": 25.5,
+      "letter_spacing": -0.08,
+      "sample_node_ids": [
+        "23:4192",
+        "24:4672",
+        "24:4890"
+      ],
+      "sample_names": [
+        "Quick access",
+        "Quick access",
+        "Quick access"
+      ]
+    },
+    {
+      "token": "button",
+      "family": "Poppins",
+      "size": 16.5,
+      "weight": 700,
+      "line_height": 24.75,
+      "letter_spacing": -0.08,
+      "sample_node_ids": [
+        "27:5240",
+        "27:5571",
+        "28:5926"
+      ],
+      "sample_names": [
+        "Sign in",
+        "Continue",
+        "Register"
+      ]
+    },
+    {
+      "token": "buttonCompact",
+      "family": "Poppins",
+      "size": 16,
+      "weight": 700,
+      "line_height": 24,
+      "letter_spacing": -0.08,
+      "sample_node_ids": [
+        "41:8830",
+        "49:12045",
+        "52:12365"
+      ],
+      "sample_names": [
+        "Send suggestion",
+        "Talk to an advisor about this",
+        "Programme overview"
+      ]
+    },
+    {
+      "token": "selectedValue",
+      "family": "Poppins",
+      "size": 16,
+      "weight": 600,
+      "line_height": 24,
+      "letter_spacing": -0.08,
+      "sample_node_ids": [
+        "39:7291",
+        "45:9498",
+        "45:9509"
+      ],
+      "sample_names": [
+        "United Arab Emirates",
+        "United Arab Emirates",
+        "None"
+      ]
+    },
+    {
+      "token": "phonePrefix",
+      "family": "Poppins",
+      "size": 16,
+      "weight": 500,
+      "line_height": 24,
+      "letter_spacing": -0.08,
+      "sample_node_ids": [
+        "27:5218",
+        "27:5541",
+        "28:5893"
+      ],
+      "sample_names": [
+        "+971",
+        "+971",
+        "+971"
+      ]
+    },
+    {
+      "token": "input",
+      "family": "Poppins",
+      "size": 16,
+      "weight": 300,
+      "line_height": null,
+      "letter_spacing": -0.08,
+      "sample_node_ids": [
+        "27:5226",
+        "27:5231",
+        "27:5531"
+      ],
+      "sample_names": [
+        "Mobile number",
+        "Password",
+        "Full name"
+      ]
+    },
+    {
+      "token": "bodyLarge",
+      "family": "Poppins",
+      "size": 16,
+      "weight": 300,
+      "line_height": 24,
+      "letter_spacing": -0.08,
+      "sample_node_ids": [
+        "41:8828",
+        "56:18052",
+        "61:26405"
+      ],
+      "sample_names": [
+        "Your suggestion\u2026",
+        "Your suggestion\u2026",
+        "Angel"
+      ]
+    },
+    {
+      "token": "welcomeBody",
+      "family": "Poppins",
+      "size": 16,
+      "weight": 300,
+      "line_height": 26,
+      "letter_spacing": -0.08,
+      "sample_node_ids": [
+        "31:6356",
+        "56:16503"
+      ],
+      "sample_names": [
+        "Citizenship, residency, visas and attestation, han",
+        "Citizenship, residency, visas and attestation, han"
+      ]
+    },
+    {
+      "token": "cardTitle",
+      "family": "Poppins",
+      "size": 15,
+      "weight": 700,
+      "line_height": 20.625,
+      "letter_spacing": -0.08,
+      "sample_node_ids": [
+        "64:27772",
+        "64:27797",
+        "64:27818"
+      ],
+      "sample_names": [
+        "Government processing fee",
+        "Due diligence fee",
+        "Service fee, first instalment"
+      ]
+    },
+    {
+      "token": "contentAccent",
+      "family": "Poppins",
+      "size": 15,
+      "weight": 600,
+      "line_height": 22.5,
+      "letter_spacing": -0.08,
+      "sample_node_ids": [
+        "23:4131",
+        "23:4138",
+        "23:4143"
+      ],
+      "sample_names": [
+        "12",
+        "40+",
+        "15 yrs"
+      ]
+    },
+    {
+      "token": "accountOption",
+      "family": "Poppins",
+      "size": 15,
+      "weight": 500,
+      "line_height": 22.5,
+      "letter_spacing": -0.08,
+      "sample_node_ids": [
+        "63:27073",
+        "63:27081",
+        "63:27093"
+      ],
+      "sample_names": [
+        "Personal details",
+        "Email and mobile",
+        "Payments"
+      ]
+    },
+    {
+      "token": "body",
+      "family": "Poppins",
+      "size": 14,
+      "weight": 300,
+      "line_height": 22.75,
+      "letter_spacing": -0.08,
+      "sample_node_ids": [
+        "41:8805",
+        "52:12369",
+        "52:12384"
+      ],
+      "sample_names": [
+        "Tell us what would make 111 Group better for you. ",
+        "Obtain citizenship or residency in a foreign count",
+        "Government fund contribution"
+      ]
+    },
+    {
+      "token": "bodyCompact",
+      "family": "Poppins",
+      "size": 14,
+      "weight": 300,
+      "line_height": 21,
+      "letter_spacing": -0.08,
+      "sample_node_ids": [
+        "56:14416",
+        "56:14422",
+        "56:14427"
+      ],
+      "sample_names": [
+        "Aged 18 or over with a clean criminal record",
+        "Legitimate source of funds",
+        "Spouse, dependent children and parents can be incl"
+      ]
+    },
+    {
+      "token": "tab",
+      "family": "Poppins",
+      "size": 13.5,
+      "weight": 600,
+      "line_height": 20.25,
+      "letter_spacing": -0.08,
+      "sample_node_ids": [
+        "27:5236",
+        "48:11073",
+        "48:11076"
+      ],
+      "sample_names": [
+        "Forgot password?",
+        "All",
+        "Immigration"
+      ]
+    },
+    {
+      "token": "statusBar",
+      "family": "Poppins",
+      "size": 13,
+      "weight": 500,
+      "line_height": 19.5,
+      "letter_spacing": -0.08,
+      "sample_node_ids": [
+        "23:4082",
+        "23:4123",
+        "23:4325"
+      ],
+      "sample_names": [
+        "9:41",
+        "Sign in",
+        "Create a free account"
+      ]
+    },
+    {
+      "token": "caption",
+      "family": "Poppins",
+      "size": 12.5,
+      "weight": 300,
+      "line_height": 18.75,
+      "letter_spacing": -0.08,
+      "sample_node_ids": [
+        "23:4311",
+        "23:4315",
+        "23:4318"
+      ],
+      "sample_names": [
+        "Encrypted storage, unlocked with your PIN",
+        "Share documents with your advisor in one tap",
+        "Everything ready when you apply"
+      ]
+    },
+    {
+      "token": "tag",
+      "family": "Poppins",
+      "size": 12,
+      "weight": 600,
+      "line_height": 18,
+      "letter_spacing": -0.08,
+      "sample_node_ids": [
+        "23:4197",
+        "23:4210",
+        "23:4225"
+      ],
+      "sample_names": [
+        "Suggestion",
+        "Explore",
+        "Start"
+      ]
+    },
+    {
+      "token": "meta",
+      "family": "Poppins",
+      "size": 11.5,
+      "weight": 300,
+      "line_height": 17.25,
+      "letter_spacing": -0.08,
+      "sample_node_ids": [
+        "23:4207",
+        "23:4223",
+        "23:4237"
+      ],
+      "sample_names": [
+        "12 programmes",
+        "Same-day options",
+        "Curated portfolio"
+      ]
+    },
+    {
+      "token": "quickAction",
+      "family": "Poppins",
+      "size": 11,
+      "weight": 500,
+      "line_height": 16.5,
+      "letter_spacing": -0.08,
+      "sample_node_ids": [
+        "23:4159",
+        "23:4167",
+        "23:4174"
+      ],
+      "sample_names": [
+        "Visa",
+        "Calculator",
+        "Calendar"
+      ]
+    },
+    {
+      "token": "navigation",
+      "family": "Poppins",
+      "size": 10,
+      "weight": 500,
+      "line_height": 10,
+      "letter_spacing": -0.08,
+      "sample_node_ids": [
+        "46:10418",
+        "46:10424",
+        "46:10429"
+      ],
+      "sample_names": [
+        "Application",
+        "Appointments",
+        "Account"
+      ]
+    }
+  ]
+}

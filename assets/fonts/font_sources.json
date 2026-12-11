@@ -1,0 +1,89 @@
+{
+  "downloaded_on": "2026-12-09",
+  "poppins_google_fonts_commit": "fed5da597e27464f90d03bc888ebfd428998aa36",
+  "inter_release": "4.1",
+  "inter_archive_sha256": "9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e",
+  "fonts": [
+    {
+      "path": "assets/fonts/Poppins/Poppins-Light.ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/fed5da597e27464f90d03bc888ebfd428998aa36/ofl/poppins/Poppins-Light.ttf",
+      "sha256": "650ba57fa99d12ec40c31ccfb680be656be4497fbe14164617d67e32ffe9cd46",
+      "bytes": 161936,
+      "family": "Poppins",
+      "style": "Light",
+      "weight": 300
+    },
+    {
+      "path": "assets/fonts/Poppins/Poppins-Regular.ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/fed5da597e27464f90d03bc888ebfd428998aa36/ofl/poppins/Poppins-Regular.ttf",
+      "sha256": "7e65201e9b79159e2300267cc885e16c8dcef2424cdfa09a29bfb0980a94a7ba",
+      "bytes": 160316,
+      "family": "Poppins",
+      "style": "Regular",
+      "weight": 400
+    },
+    {
+      "path": "assets/fonts/Poppins/Poppins-Medium.ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/fed5da597e27464f90d03bc888ebfd428998aa36/ofl/poppins/Poppins-Medium.ttf",
+      "sha256": "90373e7d838d32468438fc3e152dca0bdb12edcab99ea639f158790b1ba1fd05",
+      "bytes": 158576,
+      "family": "Poppins",
+      "style": "Medium",
+      "weight": 500
+    },
+    {
+      "path": "assets/fonts/Poppins/Poppins-SemiBold.ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/fed5da597e27464f90d03bc888ebfd428998aa36/ofl/poppins/Poppins-SemiBold.ttf",
+      "sha256": "d3bf1bdaf0550e83da9ac0b1d1d9fe6db086835a83aa28578e609a394b9a0286",
+      "bytes": 157312,
+      "family": "Poppins",
+      "style": "SemiBold",
+      "weight": 600
+    },
+    {
+      "path": "assets/fonts/Poppins/Poppins-Bold.ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/fed5da597e27464f90d03bc888ebfd428998aa36/ofl/poppins/Poppins-Bold.ttf",
+      "sha256": "983676516167748b74de6f4771fb384c664fd913acb8b471122ecacf5da5ea6c",
+      "bytes": 155996,
+      "family": "Poppins",
+      "style": "Bold",
+      "weight": 700
+    },
+    {
+      "path": "assets/fonts/Poppins/Poppins-ExtraBold.ttf",
+      "source": "https://raw.githubusercontent.com/google/fonts/fed5da597e27464f90d03bc888ebfd428998aa36/ofl/poppins/Poppins-ExtraBold.ttf",
+      "sha256": "f2ab17c1a63a0ecc12c2461848fc8a469395e3cd2d641803e889c643d9f958e1",
+      "bytes": 154836,
+      "family": "Poppins",
+      "style": "ExtraBold",
+      "weight": 800
+    },
+    {
+      "path": "assets/fonts/Inter/Inter-Regular.ttf",
+      "source": "https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip#extras/ttf/Inter-Regular.ttf",
+      "sha256": "40d692fce188e4471e2b3cba937be967878f631ad3ebbbdcd587687c7ebe0c82",
+      "bytes": 411640,
+      "family": "Inter",
+      "style": "Regular",
+      "weight": 400
+    },
+    {
+      "path": "assets/fonts/Inter/Inter-Medium.ttf",
+      "source": "https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip#extras/ttf/Inter-Medium.ttf",
+      "sha256": "97ad806f526e41546d46365bb3a393145f75b7b1568913db74549ad8b8dba872",
+      "bytes": 417300,
+      "family": "Inter",
+      "style": "Medium",
+      "weight": 500
+    },
+    {
+      "path": "assets/fonts/Inter/Inter-SemiBold.ttf",
+      "source": "https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip#extras/ttf/Inter-SemiBold.ttf",
+      "sha256": "78a843fade9d4612a5567302fb595b56976eb5fcebf4fea5a5912d638bafcde3",
+      "bytes": 419744,
+      "family": "Inter",
+      "style": "SemiBold",
+      "weight": 600
+    }
+  ]
+}

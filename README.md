@@ -112,8 +112,10 @@ scope, environment build results, and remaining backend/device/signing checks.
 English and light mode are the defaults, matching the reference app.
 `AppSettings` saves language and light/dark/system theme choices and updates the
 root app immediately. Arabic enables RTL and API requests follow the current
-language. Nunito is bundled with all reference weights and italics; Arabic glyphs
-use the platform fallback.
+language. Poppins is the English default, matching the Figma screens; Inter is
+bundled for the frames that use it. Nunito remains available for the existing
+Arabic setup, whose Arabic glyphs use platform fallback. See
+[font inventory and sources](docs/fonts.md).
 
 See [configuration comparison](docs/configuration_audit.md) for the complete
 comparison, settings usage, and features that need One11-specific requirements.
@@ -135,3 +137,17 @@ Follow the [feature implementation guide](docs/feature_implementation_guide.md)
 and [service activation guide](docs/service_configuration.md). Auth endpoints,
 APNs credentials, verified link hosts, and release signing use actual One11 values.
 The Dart language baseline matches the reference's 3.12 generator compatibility.
+
+## Figma color themes
+
+Light/dark colors now match the paired One11 Figma screens: gold `#E7BD05`,
+white/charcoal backgrounds and coordinated text/status colors. Use typed
+`context.colors` for semantic roles and named paint fields. `AppColors` extends
+`ColorScheme`, following the reference project directly.
+See [color mappings and Figma evidence](docs/colors.md).
+
+## Figma typography and layout tokens
+
+Typography, gaps, padding and radii are audited and normalized to the 393 × 852
+app viewport. Reuse AppStyles/context typography helpers, AppDimens/spacers and
+AppRadius. See [measurement evidence and token mapping](docs/design_tokens.md).

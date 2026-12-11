@@ -1,0 +1,244 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+
+import '../utils/assets_generated/fonts.gen.dart';
+
+/// English Figma styles normalized to the 393 x 852 app viewport.
+/// See docs/design_tokens.md for sample nodes, scale and exceptions.
+abstract final class AppTypography {
+  static const metric = TextStyle(
+    fontSize: 48.0,
+    fontWeight: FontWeight.w700,
+    height: 1,
+    letterSpacing: -0.08,
+  );
+
+  static const hero = TextStyle(
+    fontSize: 36.0,
+    fontWeight: FontWeight.w700,
+    height: 1.05,
+    letterSpacing: -0.72,
+  );
+
+  static const amountLarge = TextStyle(
+    fontSize: 36.0,
+    fontWeight: FontWeight.w700,
+    height: 1,
+    letterSpacing: -0.72,
+  );
+
+  static const amount = TextStyle(
+    fontSize: 34.0,
+    fontWeight: FontWeight.w700,
+    height: 1,
+    letterSpacing: -0.34,
+  );
+
+  static const pageLarge = TextStyle(
+    fontSize: 30.0,
+    fontWeight: FontWeight.w700,
+    height: 1.5,
+    letterSpacing: -0.3,
+  );
+
+  static const pageStatus = TextStyle(
+    fontSize: 28.0,
+    fontWeight: FontWeight.w700,
+    height: 1.25,
+    letterSpacing: -0.28,
+  );
+
+  static const pageTitle = TextStyle(
+    fontSize: 26.0,
+    fontWeight: FontWeight.w700,
+    height: 1.25,
+    letterSpacing: -0.26,
+  );
+
+  static const articleTitle = TextStyle(
+    fontSize: 24.0,
+    fontWeight: FontWeight.w700,
+    height: 1.25,
+    letterSpacing: -0.24,
+  );
+
+  static const sectionTitle = TextStyle(
+    fontSize: 21.0,
+    fontWeight: FontWeight.w700,
+    height: 1.25,
+    letterSpacing: -0.08,
+  );
+
+  static const modalTitle = TextStyle(
+    fontSize: 18.0,
+    fontWeight: FontWeight.w700,
+    height: 1.25,
+    letterSpacing: -0.08,
+  );
+
+  static const cardSection = TextStyle(
+    fontSize: 17.0,
+    fontWeight: FontWeight.w700,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+
+  static const sectionCompact = TextStyle(
+    fontSize: 17.0,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+
+  static const button = TextStyle(
+    fontSize: 16.5,
+    fontWeight: FontWeight.w700,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+
+  static const buttonCompact = TextStyle(
+    fontSize: 16.0,
+    fontWeight: FontWeight.w700,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+
+  static const selectedValue = TextStyle(
+    fontSize: 16.0,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+
+  static const phonePrefix = TextStyle(
+    fontSize: 16.0,
+    fontWeight: FontWeight.w500,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+
+  static const input = TextStyle(
+    inherit: false,
+    fontSize: 16.0,
+    fontWeight: FontWeight.w300,
+    letterSpacing: -0.08,
+  );
+
+  static const bodyLarge = TextStyle(
+    fontSize: 16.0,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+
+  static const welcomeBody = TextStyle(
+    fontSize: 16.0,
+    fontWeight: FontWeight.w300,
+    height: 1.625,
+    letterSpacing: -0.08,
+  );
+
+  static const cardTitle = TextStyle(
+    fontSize: 15.0,
+    fontWeight: FontWeight.w700,
+    height: 1.375,
+    letterSpacing: -0.08,
+  );
+
+  static const contentAccent = TextStyle(
+    fontSize: 15.0,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+
+  static const accountOption = TextStyle(
+    fontSize: 15.0,
+    fontWeight: FontWeight.w500,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+
+  static const body = TextStyle(
+    fontSize: 14.0,
+    fontWeight: FontWeight.w300,
+    height: 1.625,
+    letterSpacing: -0.08,
+  );
+
+  static const bodyCompact = TextStyle(
+    fontSize: 14.0,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+
+  static const tab = TextStyle(
+    fontSize: 13.5,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+
+  static const statusBar = TextStyle(
+    fontSize: 13.0,
+    fontWeight: FontWeight.w500,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+
+  static const caption = TextStyle(
+    fontSize: 12.5,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+
+  static const tag = TextStyle(
+    fontSize: 12.0,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+
+  static const meta = TextStyle(
+    fontSize: 11.5,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+
+  static const quickAction = TextStyle(
+    fontSize: 11.0,
+    fontWeight: FontWeight.w500,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+
+  static const navigation = TextStyle(
+    fontSize: 10.0,
+    fontWeight: FontWeight.w500,
+    height: 1,
+    letterSpacing: -0.08,
+  );
+
+  /// Keep the shared ScreenUtil convention and platform text scaling.
+  static TextStyle resolve(
+    TextStyle token, {
+    String? fontFamily,
+    Color? color,
+  }) {
+    final family = fontFamily ?? FontFamily.poppins;
+    return token.copyWith(
+      fontFamily: family,
+      fontSize: token.fontSize!.spMin,
+      // The Figma file contains only Latin text; do not apply Latin tracking
+      // to the existing Arabic fallback font.
+      letterSpacing: family == FontFamily.nunito
+          ? 0
+          : (token.letterSpacing ?? 0).spMin,
+      color: color,
+    );
+  }
+}
