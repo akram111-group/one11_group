@@ -6,6 +6,73 @@ import '../utils/assets_generated/fonts.gen.dart';
 /// English Figma styles normalized to the 393 x 852 app viewport.
 /// See docs/design_tokens.md for sample nodes, scale and exceptions.
 abstract final class AppTypography {
+  static const homeNavigation = TextStyle(
+    fontSize: 11,
+    fontWeight: FontWeight.w500,
+    height: 1.2,
+    letterSpacing: -0.08,
+  );
+  static const homeKicker = TextStyle(
+    fontSize: 11,
+    fontWeight: FontWeight.w500,
+    height: 1.5,
+    letterSpacing: 2.2,
+  );
+  static const homeHero = TextStyle(
+    fontSize: 24,
+    fontWeight: FontWeight.w500,
+    height: 1.15,
+    letterSpacing: -0.08,
+  );
+  static const homeDescription = TextStyle(
+    fontSize: 12.5,
+    fontWeight: FontWeight.w300,
+    height: 1.625,
+    letterSpacing: -0.08,
+  );
+  static const homeHeroAction = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const homeStatLabel = TextStyle(
+    fontSize: 10.5,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const homeSearch = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w300,
+    letterSpacing: -0.08,
+  );
+  static const homeServiceTitle = TextStyle(
+    fontSize: 13.5,
+    fontWeight: FontWeight.w600,
+    height: 1.375,
+    letterSpacing: -0.08,
+  );
+  // This imported community component is unscaled inside the scaled mockup.
+  static const homeCommunityTitle = TextStyle(
+    fontSize: 19.28,
+    fontWeight: FontWeight.w700,
+    height: 1.25,
+    letterSpacing: -0.086,
+  );
+  static const homeCommunityBody = TextStyle(
+    fontSize: 13.93,
+    fontWeight: FontWeight.w300,
+    height: 1.375,
+    letterSpacing: -0.086,
+  );
+  static const homeCommunityAction = TextStyle(
+    fontSize: 15.53,
+    fontWeight: FontWeight.w700,
+    height: 1.5,
+    letterSpacing: -0.086,
+  );
+
   static const authSectionLabel = TextStyle(
     fontSize: 12,
     fontWeight: FontWeight.w600,

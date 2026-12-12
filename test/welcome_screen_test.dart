@@ -64,16 +64,16 @@ void main() {
           await tester.pumpAndSettle();
 
           final context = tester.element(find.byType(WelcomeScreen));
-          final photos = Assets.images.welcome;
+          final photos = Assets.icons.png.welcome;
           await tester.runAsync(() async {
             await Future.wait(
               [
-                photos.residencyPng,
-                photos.realEstatePng,
-                photos.citizenshipPng,
-                photos.advisoryPng,
-                photos.visasPng,
-                photos.attestationPng,
+                photos.residency,
+                photos.realEstate,
+                photos.citizenship,
+                photos.advisory,
+                photos.visas,
+                photos.attestation,
                 photos.logo,
               ].map((asset) => precacheImage(asset.provider(), context)),
             );

@@ -35,7 +35,7 @@ class CreateAccountForm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final assets = Assets.images.auth;
+    final assets = Assets.icons.svg.auth;
     final input = AuthStyles.text(context, AppTypography.input);
     final action = AuthStyles.text(context, AppTypography.contentAccent);
     return Padding(

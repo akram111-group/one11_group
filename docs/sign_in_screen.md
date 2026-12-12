@@ -63,7 +63,7 @@ flutter run --flavor dev --route=/sign-in
 ## Original bundled assets
 
 All assets were downloaded from the high-fidelity design context into
-`assets/images/auth/` and referenced via FlutterGen. No temporary asset URLs
+`assets/icons/svg/auth/` (icons) and `assets/icons/png/auth/` (logo) and referenced via FlutterGen. No temporary asset URLs
 remain in application code. SVG files retain their original root dimensions;
 wrappers normalize their rendered size. Decorative SVG semantics are excluded
 while the surrounding buttons/fields retain accessible names. Natural SVG

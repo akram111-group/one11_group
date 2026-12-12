@@ -17,7 +17,7 @@ class UaePassAboutFields extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final assets = Assets.images.auth;
+    final assets = Assets.icons.svg.auth;
     final style = AuthStyles.text(context, AppTypography.input);
     final first = BaseReactiveTextField(
       key: const ValueKey('uae-pass-first-name'),

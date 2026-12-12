@@ -19,9 +19,11 @@ class WelcomeServiceCollage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final assets = Assets.images.welcome;
-    final gap = context.dimens.spacing12 * scale;
+    final photos = Assets.icons.png.welcome;
+    final icons = Assets.icons.svg.welcome;
     final verticalScale = height / 462;
+    // Vertical gaps must compress with the photos on short landscape screens.
+    final gap = context.dimens.spacing12 * verticalScale;
     return SizedBox(
       height: height,
       child: ClipRect(
@@ -45,16 +47,16 @@ class WelcomeServiceCollage extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         _ServicePhoto(
-                          photo: assets.residencyPng,
-                          icon: assets.residencySvg,
+                          photo: photos.residency,
+                          icon: icons.residency,
                           label: context.l10n.welcome_residency,
                           height: 200 * verticalScale,
                           scale: scale,
                         ),
                         SizedBox(height: gap),
                         _ServicePhoto(
-                          photo: assets.realEstatePng,
-                          icon: assets.realEstateSvg,
+                          photo: photos.realEstate,
+                          icon: icons.realEstate,
                           label: context.l10n.welcome_real_estate,
                           height: 228 * verticalScale,
                           scale: scale,
@@ -70,16 +72,16 @@ class WelcomeServiceCollage extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           _ServicePhoto(
-                            photo: assets.citizenshipPng,
-                            icon: assets.citizenshipSvg,
+                            photo: photos.citizenship,
+                            icon: icons.citizenship,
                             label: context.l10n.welcome_citizenship,
                             height: 224 * verticalScale,
                             scale: scale,
                           ),
                           SizedBox(height: gap),
                           _ServicePhoto(
-                            photo: assets.advisoryPng,
-                            icon: assets.advisorySvg,
+                            photo: photos.advisory,
+                            icon: icons.advisory,
                             label: context.l10n.welcome_advisory,
                             height: 208 * verticalScale,
                             scale: scale,
@@ -96,8 +98,8 @@ class WelcomeServiceCollage extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           _ServicePhoto(
-                            photo: assets.visasPng,
-                            icon: assets.visasSvg,
+                            photo: photos.visas,
+                            icon: icons.visas,
                             label: context.l10n.welcome_visas,
                             centerBadge: true,
                             height: 196 * verticalScale,
@@ -105,8 +107,8 @@ class WelcomeServiceCollage extends StatelessWidget {
                           ),
                           SizedBox(height: gap),
                           _ServicePhoto(
-                            photo: assets.attestationPng,
-                            icon: assets.attestationSvg,
+                            photo: photos.attestation,
+                            icon: icons.attestation,
                             label: context.l10n.welcome_attestation,
                             badgeInset: 3.34,
                             height: 224 * verticalScale,

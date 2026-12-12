@@ -20,7 +20,7 @@ class SignInIdentifier extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final assets = Assets.images.auth;
+    final assets = Assets.icons.svg.auth;
     final inputStyle = AuthStyles.text(context, AppTypography.input);
     if (emailMode) {
       return BaseReactiveTextField(

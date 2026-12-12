@@ -86,5 +86,69 @@
       }
     }
   },
-  "values_must_match_message": "يجب أن تتطابق القيم."
+  "values_must_match_message": "يجب أن تتطابق القيم.",
+  "home_welcome": "مرحبًا بك في 111 GROUP",
+  "home_find_programme": "اعثر على برنامج الجنسية أو الإقامة المناسب لك",
+  "home_intro": "أجب عن بعض الأسئلة واكتشف البرامج المناسبة لك خلال دقائق. احفظ نتائجك بحساب مجاني.",
+  "home_view_services": "عرض الخدمات",
+  "home_stat_programmes": "البرامج",
+  "home_stat_countries": "الدول",
+  "home_stat_experience": "الخبرة",
+  "home_years": "{count} سنة",
+  "@home_years": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "home_search_hint": "ابحث عن الخدمات",
+  "home_no_results": "لم يتم العثور على خدمات مطابقة.",
+  "home_clear_search": "مسح البحث",
+  "home_shortcut_visa": "التأشيرات",
+  "home_shortcut_calculator": "الحاسبة",
+  "home_shortcut_calendar": "التقويم",
+  "home_shortcut_support": "الدعم",
+  "home_shortcut_news": "الأخبار",
+  "home_quick_access": "الوصول السريع",
+  "home_suggestion": "اقتراح",
+  "home_citizenship": "الجنسية عن طريق الاستثمار",
+  "home_programme_count": "{count} برنامجًا",
+  "@home_programme_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "home_attestation": "تصديق المستندات",
+  "home_same_day": "خيارات في اليوم نفسه",
+  "home_real_estate": "العقارات",
+  "home_curated_portfolio": "عقارات مختارة",
+  "home_visa_application": "طلب تأشيرة",
+  "home_destination_count": "أكثر من {count} وجهة",
+  "@home_destination_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "home_explore": "استكشف",
+  "home_start": "ابدأ",
+  "home_browse": "تصفح",
+  "home_apply": "قدّم طلبًا",
+  "home_join_community": "انضم إلى المجتمع",
+  "home_community_description": "تعرّف على أعضاء 111 Group حسب الجنسية والمدينة.",
+  "home_nearby": "اكتشف الأعضاء بالقرب منك",
+  "home_dismiss_community": "إخفاء دعوة الانضمام إلى المجتمع",
+  "home_nav_home": "الرئيسية",
+  "home_nav_applications": "الطلبات",
+  "home_nav_appointments": "المواعيد",
+  "home_nav_account": "الحساب",
+  "home_nav_services": "الخدمات",
+  "home_switch_to_dark": "التبديل إلى الوضع الداكن",
+  "home_switch_to_light": "التبديل إلى الوضع الفاتح",
+  "home_switch_language": "التبديل إلى الإنجليزية",
+  "home_safety_box": "صندوق الأمان"
 }

@@ -12,6 +12,8 @@ class BaseElevatedButton extends StatelessWidget {
     this.destructive = false,
     this.style,
     this.leading,
+    this.trailing,
+    this.iconSpacing = 12,
   });
   const BaseElevatedButton.primary({
     super.key,
@@ -20,6 +22,8 @@ class BaseElevatedButton extends StatelessWidget {
     this.loading = false,
     this.style,
     this.leading,
+    this.trailing,
+    this.iconSpacing = 12,
   }) : outlined = false,
        destructive = false;
   const BaseElevatedButton.outline({
@@ -29,6 +33,8 @@ class BaseElevatedButton extends StatelessWidget {
     this.loading = false,
     this.style,
     this.leading,
+    this.trailing,
+    this.iconSpacing = 12,
   }) : outlined = true,
        destructive = false;
   const BaseElevatedButton.destructive({
@@ -38,6 +44,8 @@ class BaseElevatedButton extends StatelessWidget {
     this.loading = false,
     this.style,
     this.leading,
+    this.trailing,
+    this.iconSpacing = 12,
   }) : outlined = false,
        destructive = true;
   final String label;
@@ -47,6 +55,8 @@ class BaseElevatedButton extends StatelessWidget {
   final bool destructive;
   final ButtonStyle? style;
   final Widget? leading;
+  final Widget? trailing;
+  final double iconSpacing;
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -58,14 +68,20 @@ class BaseElevatedButton extends StatelessWidget {
               child: CircularProgressIndicator.adaptive(strokeWidth: 2),
             ),
           )
-        : leading == null
+        : leading == null && trailing == null
         ? Text(label)
         : Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              leading!,
-              SizedBox(width: 12.0.wMin),
+              if (leading != null) ...[
+                leading!,
+                SizedBox(width: iconSpacing.wMin),
+              ],
               Flexible(child: Text(label, textAlign: TextAlign.center)),
+              if (trailing != null) ...[
+                SizedBox(width: iconSpacing.wMin),
+                trailing!,
+              ],
             ],
           );
     return outlined

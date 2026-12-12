@@ -2,6 +2,11 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/widgets.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../features/home/presentation/screens/home_overview_screen.dart';
+import '../../../features/services/presentation/screens/services_screen.dart';
+import '../../../features/applications/presentation/screens/applications_screen.dart';
+import '../../../features/appointments/presentation/screens/appointments_screen.dart';
+import '../../../features/account/presentation/screens/account_screen.dart';
 import '../../../features/home/presentation/screens/home_screen.dart';
 import '../../../features/settings/presentation/screens/settings_screen.dart';
 import '../../../features/welcome/presentation/screens/welcome_screen.dart';
@@ -22,7 +27,17 @@ class AppRouter extends RootStackRouter {
     AutoRoute(page: SignInRoute.page, path: '/sign-in'),
     AutoRoute(page: CreateAccountRoute.page, path: '/create-account'),
     AutoRoute(page: UaePassSignUpRoute.page, path: '/sign-up/uae-pass'),
-    AutoRoute(page: HomeRoute.page, path: '/home'),
+    AutoRoute(
+      page: HomeRoute.page,
+      path: '/home',
+      children: [
+        AutoRoute(page: HomeOverviewRoute.page, path: ''),
+        AutoRoute(page: ServicesRoute.page, path: 'services'),
+        AutoRoute(page: ApplicationsRoute.page, path: 'applications'),
+        AutoRoute(page: AppointmentsRoute.page, path: 'appointments'),
+        AutoRoute(page: AccountRoute.page, path: 'account'),
+      ],
+    ),
     AutoRoute(page: SettingsRoute.page, path: '/settings'),
   ];
 }

@@ -86,5 +86,69 @@
       }
     }
   },
-  "values_must_match_message": "The values must match."
+  "values_must_match_message": "The values must match.",
+  "home_welcome": "WELCOME TO 111 GROUP",
+  "home_find_programme": "Find the right citizenship or residency programme",
+  "home_intro": "Answer a few questions and get matched to programmes in minutes. Save your results with a free account.",
+  "home_view_services": "View Services",
+  "home_stat_programmes": "Programmes",
+  "home_stat_countries": "Countries",
+  "home_stat_experience": "Experience",
+  "home_years": "{count} yrs",
+  "@home_years": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "home_search_hint": "Search services",
+  "home_no_results": "No matching services found.",
+  "home_clear_search": "Clear search",
+  "home_shortcut_visa": "Visa",
+  "home_shortcut_calculator": "Calculator",
+  "home_shortcut_calendar": "Calendar",
+  "home_shortcut_support": "Support",
+  "home_shortcut_news": "News",
+  "home_quick_access": "Quick access",
+  "home_suggestion": "Suggestion",
+  "home_citizenship": "Citizenship by Investment",
+  "home_programme_count": "{count} programmes",
+  "@home_programme_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "home_attestation": "Document Attestation",
+  "home_same_day": "Same-day options",
+  "home_real_estate": "Real Estate",
+  "home_curated_portfolio": "Curated portfolio",
+  "home_visa_application": "Visa Application",
+  "home_destination_count": "{count}+ destinations",
+  "@home_destination_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "home_explore": "Explore",
+  "home_start": "Start",
+  "home_browse": "Browse",
+  "home_apply": "Apply",
+  "home_join_community": "Join the community",
+  "home_community_description": "Meet other 111 Group members by nationality and city.",
+  "home_nearby": "See who is nearby",
+  "home_dismiss_community": "Dismiss community invitation",
+  "home_nav_home": "Home",
+  "home_nav_applications": "Applications",
+  "home_nav_appointments": "Appointments",
+  "home_nav_account": "Account",
+  "home_nav_services": "Services",
+  "home_switch_to_dark": "Switch to dark mode",
+  "home_switch_to_light": "Switch to light mode",
+  "home_switch_language": "Switch to Arabic",
+  "home_safety_box": "Safety box"
 }

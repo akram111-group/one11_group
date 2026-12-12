@@ -78,10 +78,10 @@ void main() {
     final submit = find.byKey(const ValueKey('sign-in-submit'));
     await tester.ensureVisible(submit);
     await tester.pumpAndSettle();
-      final view = View.of(tester.element(submit));
+    final view = View.of(tester.element(submit));
     expect(
       tester.getRect(submit).top,
-        greaterThanOrEqualTo(view.viewPadding.top / view.devicePixelRatio),
+      greaterThanOrEqualTo(view.viewPadding.top / view.devicePixelRatio),
     );
     await tester.tap(submit);
     await tester.pumpAndSettle();

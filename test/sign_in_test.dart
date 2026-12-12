@@ -91,7 +91,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.runAsync(
       () => precacheImage(
-        Assets.images.auth.logo.provider(),
+        Assets.icons.png.auth.logo.provider(),
         tester.element(find.byType(SignInScreen)),
       ),
     );

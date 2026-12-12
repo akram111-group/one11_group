@@ -25,7 +25,7 @@ class AuthHeader extends StatelessWidget {
             color: context.colors.white,
             borderRadius: BorderRadius.circular(AppRadius.s.r),
           ),
-          child: Assets.images.auth.logo.image(
+          child: Assets.icons.png.auth.logo.image(
             width: 86.0.wMin,
             height: 28.0.wMin,
             fit: BoxFit.contain,
@@ -40,7 +40,7 @@ class AuthHeader extends StatelessWidget {
             tooltip: MaterialLocalizations.of(context).backButtonTooltip,
             onPressed: onBack,
             icon: AuthAssetIcon(
-              asset: Assets.images.auth.back,
+              asset: Assets.icons.svg.auth.back,
               size: 22,
               color: context.colors.onSurface,
               mirrorInRtl: true,

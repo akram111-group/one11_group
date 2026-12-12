@@ -28,7 +28,7 @@ class AuthPhoneField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final assets = Assets.images.auth;
+    final assets = Assets.icons.svg.auth;
     final inputStyle = AuthStyles.text(context, AppTypography.input);
     final country = Semantics(
       label: context.l10n.country_calling_code,

@@ -30,7 +30,8 @@ native system bars instead. Figma prototype inspection returned no interactions.
 ## Original assets
 
 Downloaded from the asset URLs returned by Figma design context. All are bundled
-locally in `assets/images/welcome/`; there are no temporary runtime asset URLs.
+locally in `assets/icons/png/welcome/` (photos/logo) and
+`assets/icons/svg/welcome/` (vector icons); there are no temporary runtime asset URLs.
 Photo placement uses BoxFit.cover and the logo retains its aspect ratio.
 
 | Local asset | Figma image layer | Figma icon layer |

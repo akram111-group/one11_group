@@ -30,6 +30,7 @@ Future<GlobalKey> pumpAuthApp(
   LanguageEnum language = LanguageEnum.english,
   ThemeMode theme = ThemeMode.light,
   Future<void> Function()? afterInjection,
+  bool settleRoute = true,
 }) async {
   await configureInjection('dev');
   await afterInjection?.call();
@@ -39,13 +40,22 @@ Future<GlobalKey> pumpAuthApp(
   await tester.pumpWidget(RepaintBoundary(key: preview, child: const App()));
   await tester.pumpAndSettle();
   unawaited(getIt<AppRouter>().push(route));
-  await tester.pumpAndSettle();
+  if (settleRoute) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+  }
   await tester.runAsync(
     () => precacheImage(
-      Assets.images.auth.logo.provider(),
+      Assets.icons.png.auth.logo.provider(),
       tester.element(find.byType(Scaffold).last),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settleRoute) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+  }
   return preview;
 }

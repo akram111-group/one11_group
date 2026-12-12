@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/theme/app_radius.dart';
+import '../../../../core/presentation/widgets/base_svg_icon.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
@@ -89,48 +90,40 @@ class AuthAssetIcon extends StatelessWidget {
   // Exported square SVG dimensions. Reserve their natural size even while the
   // asset loads, so FittedBox never computes a transform from a zero-size child.
   static final _sourceSizes = {
-    Assets.images.auth.back.path: 20.5367,
-    Assets.images.auth.chevronDown.path: 13.0688,
-    Assets.images.auth.phone.path: 18.6697,
-    Assets.images.auth.lock.path: 18.6697,
-    Assets.images.auth.eye.path: 19.6032,
-    Assets.images.auth.uaePass.path: 22.4037,
-    Assets.images.auth.email.path: 20.5367,
-    Assets.images.auth.registrationName.path: 18.6697,
-    Assets.images.auth.registrationChevron.path: 13.0688,
-    Assets.images.auth.registrationPhone.path: 18.6697,
-    Assets.images.auth.registrationEmail.path: 18.6697,
-    Assets.images.auth.registrationLock.path: 18.6697,
-    Assets.images.auth.registrationEye.path: 19.6032,
-    Assets.images.auth.registrationUaePass.path: 22.4037,
-    Assets.images.auth.uaeId.path: 18.6697,
-    Assets.images.auth.uaeName.path: 18.6697,
-    Assets.images.auth.uaeCalendar.path: 18.6697,
-    Assets.images.auth.uaeDateChevron.path: 14.9358,
-    Assets.images.auth.uaeEmail.path: 18.6697,
-    Assets.images.auth.uaeCountryChevron.path: 13.0688,
-    Assets.images.auth.uaePhoneField.path: 18.6697,
-    Assets.images.auth.uaePassword.path: 18.6697,
-    Assets.images.auth.uaePasswordEye.path: 19.6032,
-    Assets.images.auth.uaeConfirmPassword.path: 18.6697,
-    Assets.images.auth.uaeConfirmEye.path: 19.6032,
-    Assets.images.auth.uaeMobileSignIn.path: 20.5367,
+    Assets.icons.svg.auth.back.path: 20.5367,
+    Assets.icons.svg.auth.chevronDown.path: 13.0688,
+    Assets.icons.svg.auth.phone.path: 18.6697,
+    Assets.icons.svg.auth.lock.path: 18.6697,
+    Assets.icons.svg.auth.eye.path: 19.6032,
+    Assets.icons.svg.auth.uaePass.path: 22.4037,
+    Assets.icons.svg.auth.email.path: 20.5367,
+    Assets.icons.svg.auth.registrationName.path: 18.6697,
+    Assets.icons.svg.auth.registrationChevron.path: 13.0688,
+    Assets.icons.svg.auth.registrationPhone.path: 18.6697,
+    Assets.icons.svg.auth.registrationEmail.path: 18.6697,
+    Assets.icons.svg.auth.registrationLock.path: 18.6697,
+    Assets.icons.svg.auth.registrationEye.path: 19.6032,
+    Assets.icons.svg.auth.registrationUaePass.path: 22.4037,
+    Assets.icons.svg.auth.uaeId.path: 18.6697,
+    Assets.icons.svg.auth.uaeName.path: 18.6697,
+    Assets.icons.svg.auth.uaeCalendar.path: 18.6697,
+    Assets.icons.svg.auth.uaeDateChevron.path: 14.9358,
+    Assets.icons.svg.auth.uaeEmail.path: 18.6697,
+    Assets.icons.svg.auth.uaeCountryChevron.path: 13.0688,
+    Assets.icons.svg.auth.uaePhoneField.path: 18.6697,
+    Assets.icons.svg.auth.uaePassword.path: 18.6697,
+    Assets.icons.svg.auth.uaePasswordEye.path: 19.6032,
+    Assets.icons.svg.auth.uaeConfirmPassword.path: 18.6697,
+    Assets.icons.svg.auth.uaeConfirmEye.path: 19.6032,
+    Assets.icons.svg.auth.uaeMobileSignIn.path: 20.5367,
   };
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: size.wMin,
-    child: FittedBox(
-      child: SizedBox.square(
-        dimension: _sourceSizes[asset.path]!,
-        child: asset.svg(
-          excludeFromSemantics: true,
-          matchTextDirection: mirrorInRtl,
-          colorFilter: color == null
-              ? null
-              : ColorFilter.mode(color!, BlendMode.srcIn),
-        ),
-      ),
-    ),
+  Widget build(BuildContext context) => BaseSvgIcon(
+    asset: asset,
+    sourceSize: Size.square(_sourceSizes[asset.path]!),
+    size: size,
+    color: color,
+    mirrorInRtl: mirrorInRtl,
   );
 }

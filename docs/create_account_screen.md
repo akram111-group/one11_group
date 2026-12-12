@@ -72,7 +72,7 @@ The domain distinguishes two future backend outcomes:
 ## Original assets
 
 Header logo/back reuse the exact Figma assets already bundled for sign-in.
-Seven new exports are in `assets/images/auth/`, referenced through FlutterGen.
+Seven new exports are in `assets/icons/svg/auth/` (icons) and `assets/icons/png/auth/` (logo), referenced through FlutterGen.
 Their SVG root dimensions remain unchanged; the shared finite-size icon wrapper
 normalizes rendering and excludes decorative image semantics.
 

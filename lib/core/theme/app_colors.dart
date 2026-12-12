@@ -244,6 +244,24 @@ class AppColors extends ColorScheme {
   final Color blue50;
   final Color blue950;
 
+  // Home surfaces use the existing palette with explicit light/dark separation.
+  Color get homeBackground =>
+      brightness == Brightness.light ? gray150 : gray950;
+  Color get homeCardSurface =>
+      brightness == Brightness.light ? white : warmGray900;
+  Color get homeFieldSurface =>
+      brightness == Brightness.light ? gray25 : warmGray800;
+  Color get homeSupportingText =>
+      brightness == Brightness.light ? gray700 : warmGray200;
+  Color get homeOutline =>
+      brightness == Brightness.light ? gray200 : warmGray600;
+  Color get homeSelectedSurface =>
+      brightness == Brightness.light ? gold100 : gold900;
+  Color get homeSelectedForeground =>
+      brightness == Brightness.light ? brown950 : gold100;
+  Color get homeSecondaryAction =>
+      brightness == Brightness.light ? gold100 : warmGray700;
+
   static AppColors getAppColors({required Brightness brightness}) =>
       brightness == Brightness.light ? _lightColorScheme() : _darkColorScheme();
 

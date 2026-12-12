@@ -24,7 +24,7 @@ class WelcomeBranding extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Assets.images.welcome.logo.image(
+          Assets.icons.png.welcome.logo.image(
             width: 110 * scale,
             height: 36 * scale,
             fit: BoxFit.contain,

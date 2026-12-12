@@ -58,7 +58,9 @@ void main() {
     await tester.tap(submit);
     await tester.pumpAndSettle();
     expect(
-      find.text('This service is currently unavailable. Please try again later.'),
+      find.text(
+        'This service is currently unavailable. Please try again later.',
+      ),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);

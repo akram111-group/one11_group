@@ -35,7 +35,7 @@ class SignInForm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final assets = Assets.images.auth;
+    final assets = Assets.icons.svg.auth;
     final actionStyle = AuthStyles.text(context, AppTypography.contentAccent);
     final outlineStyle = OutlinedButton.styleFrom(
       minimumSize: Size.fromHeight(54.0.hMax),

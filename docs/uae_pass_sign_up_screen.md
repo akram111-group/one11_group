@@ -18,7 +18,7 @@ scrolls; native status bars and insets replace the mock device frame.
   `.spMin`. No local fixed font sizes. Content is bounded on tablets; names and
   country/phone stack on compact or large-text layouts. Native safe areas,
   keyboard scrolling, Arabic RTL and light/dark themes are supported.
-- Twelve original Figma SVG exports are bundled under `assets/images/auth/uae_*`.
+- Twelve original Figma SVG exports are bundled under `assets/icons/svg/auth/uae_*`.
   Header logo/back reuse prior exports. FlutterGen supplies asset references.
   Original SVG dimensions are preserved and normalized by `AuthAssetIcon`.
 
