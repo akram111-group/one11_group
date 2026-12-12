@@ -39,3 +39,12 @@ Follow the architecture of the reference `mutant_biometrics` project.
 - Use existing context text styles/heading/body groups; shared field text uses `context.textStyles.input`.
 - Do not copy scaled phone-shell dimensions, board labels or huge CSS pill radii into app layouts.
 - Keep Arabic tracking neutral until the designer supplies Arabic typography specs.
+
+- Follow the reference responsive sizing conventions: horizontal page padding uses
+  `.w`, bounded inner-control padding uses `.wMin`, and vertical spacing uses
+  `.hMax`. Keep native safe-area/keyboard insets in their measured logical units.
+- Resolve font sizes centrally with `AppTypography.resolve` / `context.textStyles`
+  (`.spMin`); screens must not override resolved sizes with raw `fontSize` numbers.
+  Use `FontWeight.w700` and the other enum values for weight overrides.
+- Keep `.gitkeep` only for empty scaffold folders; remove it when real source
+  files are added to that folder.

@@ -16,6 +16,12 @@ class BaseReactiveTextField extends StatelessWidget {
     this.maxLines = 1,
     this.inputFormatters,
     this.onSubmitted,
+    this.decoration,
+    this.textStyle,
+    this.autofillHints,
+    this.autocorrect = true,
+    this.enableSuggestions = true,
+    this.textDirection,
   });
   final FormControl<String> control;
   final String label;
@@ -25,11 +31,21 @@ class BaseReactiveTextField extends StatelessWidget {
   final int maxLines;
   final List<TextInputFormatter>? inputFormatters;
   final VoidCallback? onSubmitted;
+  final InputDecoration? decoration;
+  final TextStyle? textStyle;
+  final Iterable<String>? autofillHints;
+  final bool autocorrect;
+  final bool enableSuggestions;
+  final TextDirection? textDirection;
   @override
   Widget build(BuildContext context) => ReactiveTextField<String>(
     formControl: control,
-    style: context.textStyles.input,
-    decoration: InputDecoration(labelText: label, hintText: hint),
+    style: textStyle ?? context.textStyles.input,
+    decoration: decoration ?? InputDecoration(labelText: label, hintText: hint),
+    autofillHints: autofillHints,
+    autocorrect: autocorrect,
+    enableSuggestions: enableSuggestions,
+    textDirection: textDirection,
     keyboardType: keyboardType,
     textInputAction: textInputAction,
     maxLines: maxLines,

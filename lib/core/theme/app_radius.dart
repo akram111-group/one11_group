@@ -24,6 +24,7 @@ class AppRadius {
   static const r28 = 28.0;
 
   static const field = r16;
+  static const checkbox = 7.0;
   static const search = r14;
   static const card = r22;
   static const media = r18;

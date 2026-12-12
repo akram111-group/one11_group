@@ -74,6 +74,7 @@ flutter:
     - assets/icons/png/
     - assets/placeholder_images/
     - assets/images/welcome/
+    - assets/images/auth/
 
   fonts:
     - family: Poppins

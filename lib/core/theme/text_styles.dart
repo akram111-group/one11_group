@@ -46,6 +46,17 @@ class AppStyles extends TextTheme {
   /// Figma field text uses font-defined AUTO line height.
   final TextStyle input;
 
+  /// Resolve every feature-specific token using the same spMin convention as
+  /// the reference project. Platform text scaling remains enabled.
+  TextStyle resolve(TextStyle token, {Color? color}) => AppTypography.resolve(
+    token,
+    fontFamily: input.fontFamily,
+    color: color ?? input.color,
+  );
+
+  TextStyle get welcomeBody => resolve(AppTypography.welcomeBody);
+  TextStyle get serviceBadge => resolve(AppTypography.serviceBadge);
+
   final AppHeadingStyles headings;
 
   final AppBodyStyles body;

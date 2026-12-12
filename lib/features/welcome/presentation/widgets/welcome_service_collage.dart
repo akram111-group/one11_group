@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
+import '../../../../core/utils/ext/screen_utils_ext.dart';
 
 /// The three staggered columns preserve the source artwork's crop and order.
 /// These are decorative service labels, not service-navigation controls.
@@ -31,7 +32,7 @@ class WelcomeServiceCollage extends StatelessWidget {
             offset: Offset(0, -48 * verticalScale),
             child: Padding(
               padding: EdgeInsets.symmetric(
-                horizontal: context.dimens.spacing16 * scale,
+                horizontal: context.dimens.spacing16.wMin,
               ),
               // Keep the photographic composition unchanged in RTL; the
               // localized labels and branding retain their own direction.
@@ -173,8 +174,8 @@ class _ServicePhoto extends StatelessWidget {
                   ),
                   child: Padding(
                     padding: EdgeInsets.symmetric(
-                      horizontal: 10 * scale,
-                      vertical: 6 * scale,
+                      horizontal: 10.0.wMin,
+                      vertical: 6.0.hMax,
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -188,9 +189,7 @@ class _ServicePhoto extends StatelessWidget {
                           child: Text(
                             label,
                             textAlign: TextAlign.center,
-                            style: context.labelSmall?.copyWith(
-                              fontSize: 11 * scale,
-                              height: 1.5,
+                            style: context.textStyles.serviceBadge.copyWith(
                               color: context.colors.ink900,
                             ),
                           ),

@@ -10,16 +10,29 @@ class BaseReactiveDropDown<T> extends StatelessWidget {
     required this.label,
     required this.items,
     this.onChanged,
+    this.decoration,
+    this.icon,
+    this.iconSize = 24,
+    this.selectedItemBuilder,
+    this.textStyle,
   });
   final FormControl<T> control;
   final String label;
   final List<DropdownMenuItem<T>> items;
   final ValueChanged<T?>? onChanged;
+  final InputDecoration? decoration;
+  final Widget? icon;
+  final double iconSize;
+  final DropdownButtonBuilder? selectedItemBuilder;
+  final TextStyle? textStyle;
   @override
   Widget build(BuildContext context) => ReactiveDropdownField<T>(
     formControl: control,
-    style: context.textStyles.input,
-    decoration: InputDecoration(labelText: label),
+    style: textStyle ?? context.textStyles.input,
+    decoration: decoration ?? InputDecoration(labelText: label),
+    icon: icon,
+    iconSize: iconSize,
+    selectedItemBuilder: selectedItemBuilder,
     items: items,
     isExpanded: true,
     onChanged: onChanged == null

@@ -11,6 +11,7 @@ enum ServerErrorCode {
   wrongInput,
   tooManyRequests,
   serverError,
+  serviceUnavailable,
   unknown,
 }
 

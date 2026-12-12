@@ -6,6 +6,47 @@ import '../utils/assets_generated/fonts.gen.dart';
 /// English Figma styles normalized to the 393 x 852 app viewport.
 /// See docs/design_tokens.md for sample nodes, scale and exceptions.
 abstract final class AppTypography {
+  static const authSectionLabel = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: 0.6,
+  );
+  static const authIntro = TextStyle(
+    fontSize: 14.5,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+
+  static const consent = TextStyle(
+    fontSize: 13.5,
+    fontWeight: FontWeight.w300,
+    height: 1.375,
+    letterSpacing: -0.08,
+  );
+
+  static const legal = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w300,
+    height: 1.625,
+    letterSpacing: -0.08,
+  );
+
+  static const serviceBadge = TextStyle(
+    fontSize: 11,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+
+  static const countryFlag = TextStyle(
+    fontSize: 20,
+    fontWeight: FontWeight.w500,
+    height: 1,
+    letterSpacing: 0,
+  );
+
   static const metric = TextStyle(
     fontSize: 48.0,
     fontWeight: FontWeight.w700,

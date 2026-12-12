@@ -104,6 +104,14 @@ behavior and remaining component states still need review during feature work.
 
 ## Validation
 
+Responsive implementation follows the reference project: page insets use `.w`,
+bounded control insets use `.wMin`, and vertical padding/gaps use `.hMax`.
+Feature typography resolves through AppStyles/AppTypography using `.spMin`;
+raw reference sizes stay in the central token definitions, not widget overrides.
+The welcome photo composition also uses its available layout width/height to
+preserve artwork proportions. Actual safe-area and keyboard insets are not
+scaled a second time.
+
 On 2026-12-10, `flutter analyze` reported no issues and all **51 Flutter tests
 passed**. Token checks compare representative typography and layout values with
 the saved Figma measurements, verify English/Arabic theme resolution, and ensure

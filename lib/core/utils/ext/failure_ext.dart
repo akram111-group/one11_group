@@ -15,6 +15,8 @@ extension FailureExt on Failure {
       context.l10n.access_denied_message,
     ServerFailure(errorCode: ServerErrorCode.cancelled) =>
       context.l10n.request_cancelled_message,
+    ServerFailure(errorCode: ServerErrorCode.serviceUnavailable) =>
+      context.l10n.service_unavailable_message,
     ServerFailure(message: final String message) => message,
     _ => context.l10n.something_went_wrong_message,
   };
