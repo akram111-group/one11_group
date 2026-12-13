@@ -100,10 +100,7 @@ void main() {
       await binding.takeScreenshot('home-$platform-ar-dark');
       await tester.tap(find.byKey(const ValueKey('home-nav-account')));
       await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('account-empty-screen')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const ValueKey('account-screen')), findsOneWidget);
       await router.maybePopTop();
       await tester.pumpAndSettle();
       expect(router.current.name, HomeRoute.name);

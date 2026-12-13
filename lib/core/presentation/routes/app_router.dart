@@ -7,6 +7,20 @@ import '../../../features/services/presentation/screens/services_screen.dart';
 import '../../../features/applications/presentation/screens/applications_screen.dart';
 import '../../../features/appointments/presentation/screens/appointments_screen.dart';
 import '../../../features/account/presentation/screens/account_screen.dart';
+import '../../../features/account/presentation/screens/personal_details_screen.dart';
+import '../../../features/account/presentation/screens/safety_box_pin_screen.dart';
+import '../../../features/support/presentation/screens/support_screen.dart';
+import '../../../features/calculator/presentation/screens/calculator_screen.dart';
+import '../../../features/calculator/domain/entities/calculator_programme.dart';
+import '../../../features/calculator/presentation/screens/calculator_applicant_screen.dart';
+import '../../../features/calculator/domain/entities/calculator_applicant.dart';
+import '../../../features/calculator/presentation/screens/calculator_household_screen.dart';
+import '../../../features/calculator/domain/entities/calculator_household.dart';
+import '../../../features/calculator/presentation/screens/calculator_result_screen.dart';
+import '../../../features/visa/presentation/screens/visa_screen.dart';
+import '../../../features/visa/domain/entities/visa_selection.dart';
+import '../../../features/visa/presentation/screens/visa_requirements_screen.dart';
+import 'auth_guard.dart';
 import '../../../features/home/presentation/screens/home_screen.dart';
 import '../../../features/settings/presentation/screens/settings_screen.dart';
 import '../../../features/welcome/presentation/screens/welcome_screen.dart';
@@ -21,6 +35,8 @@ part 'app_router.gr.dart';
 @lazySingleton
 @AutoRouterConfig(replaceInRouteName: 'Screen,Route')
 class AppRouter extends RootStackRouter {
+  AppRouter(this._authGuard);
+  final AuthGuard _authGuard;
   @override
   List<AutoRoute> get routes => [
     AutoRoute(page: WelcomeRoute.page, initial: true),
@@ -37,6 +53,29 @@ class AppRouter extends RootStackRouter {
         AutoRoute(page: AppointmentsRoute.page, path: 'appointments'),
         AutoRoute(page: AccountRoute.page, path: 'account'),
       ],
+    ),
+    AutoRoute(
+      page: PersonalDetailsRoute.page,
+      path: '/account/personal-details',
+      guards: [_authGuard],
+    ),
+    AutoRoute(
+      page: SafetyBoxPinRoute.page,
+      path: '/account/safety-box-pin',
+      guards: [_authGuard],
+    ),
+    AutoRoute(page: SupportRoute.page, path: '/support'),
+    AutoRoute(page: CalculatorRoute.page, path: '/calculator'),
+    AutoRoute(page: VisaRoute.page, path: '/visa'),
+    AutoRoute(page: VisaRequirementsRoute.page, path: '/visa/requirements'),
+    AutoRoute(page: CalculatorResultRoute.page, path: '/calculator/estimate'),
+    AutoRoute(
+      page: CalculatorHouseholdRoute.page,
+      path: '/calculator/household',
+    ),
+    AutoRoute(
+      page: CalculatorApplicantRoute.page,
+      path: '/calculator/applicant',
     ),
     AutoRoute(page: SettingsRoute.page, path: '/settings'),
   ];

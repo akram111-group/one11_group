@@ -22,8 +22,10 @@ class BaseReactiveTextField extends StatelessWidget {
     this.autocorrect = true,
     this.enableSuggestions = true,
     this.textDirection,
+    this.validationMessages,
   });
   final FormControl<String> control;
+  final Map<String, ValidationMessageFunction>? validationMessages;
   final String label;
   final String? hint;
   final TextInputType? keyboardType;
@@ -40,6 +42,7 @@ class BaseReactiveTextField extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ReactiveTextField<String>(
     formControl: control,
+    validationMessages: validationMessages,
     style: textStyle ?? context.textStyles.input,
     decoration: decoration ?? InputDecoration(labelText: label, hintText: hint),
     autofillHints: autofillHints,

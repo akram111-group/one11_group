@@ -150,5 +150,261 @@
   "home_switch_to_dark": "التبديل إلى الوضع الداكن",
   "home_switch_to_light": "التبديل إلى الوضع الفاتح",
   "home_switch_language": "التبديل إلى الإنجليزية",
-  "home_safety_box": "صندوق الأمان"
+  "home_safety_box": "صندوق الأمان",
+  "safety_box_title": "خزنتك الآمنة",
+  "safety_box_description": "خزنة محمية برمز PIN لجوازات سفرك وشهاداتك ومستندات طلباتك. متاحة بعد تسجيل الدخول.",
+  "safety_box_benefit_storage": "تخزين مشفّر يُفتح باستخدام رمز PIN الخاص بك",
+  "safety_box_benefit_sharing": "شارك المستندات مع مستشارك بضغطة واحدة",
+  "safety_box_benefit_ready": "كل مستنداتك جاهزة عند تقديم الطلب",
+  "safety_box_sign_in": "سجّل الدخول لفتح الخزنة",
+  "safety_box_create_account": "أنشئ حسابًا مجانيًا",
+  "safety_box_close": "إغلاق الخزنة الآمنة",
+  "safety_box_pin_required": "لم تُعدّ رمز PIN بعد. انتقل إلى حسابك لإعداد الرمز والوصول إلى خزنتك الآمنة.",
+  "safety_box_go_to_account": "انتقل إلى الحساب",
+  "account_profile": "الملف الشخصي",
+  "account_billing": "الفوترة",
+  "account_security": "الأمان",
+  "account_preferences": "التفضيلات",
+  "account_help": "المساعدة",
+  "account_personal_details": "البيانات الشخصية",
+  "account_email_mobile": "البريد الإلكتروني والجوال",
+  "account_payments": "المدفوعات",
+  "account_password": "كلمة المرور",
+  "account_pin": "رمز PIN للخزنة الآمنة",
+  "account_pin_set": "تم الإعداد",
+  "account_pin_not_set": "غير مُعدّ",
+  "account_face_id": "تسجيل الدخول باستخدام Face ID",
+  "account_biometrics": "تسجيل الدخول باستخدام البصمة",
+  "account_dark": "المظهر الداكن",
+  "account_notifications": "الإشعارات",
+  "account_support": "الدعم الفني",
+  "account_community": "انضم إلى المجتمع",
+  "account_suggestion": "شارك اقتراحًا",
+  "account_contact": "تواصل معنا",
+  "account_sign_out": "تسجيل الخروج",
+  "account_delete": "حذف حسابي",
+  "account_verified": "تم التحقق عبر الهوية الرقمية",
+  "account_guest_description": "سجّل الدخول لإدارة حسابك",
+  "account_cancel": "إلغاء",
+  "account_sign_out_question": "هل تريد تسجيل الخروج من حسابك؟",
+  "account_app_label": "تطبيق 111 Group",
+  "account_overdue_count": "{count} متأخرة",
+  "@account_overdue_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "account_password_months": "تم التغيير منذ {months} أشهر",
+  "@account_password_months": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "account_app_version": "تطبيق 111 Group · الإصدار {version}",
+  "@account_app_version": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "details_description": "حافظ على تحديث بياناتك لضمان تعبئة طلباتك بشكل صحيح.",
+  "details_photo": "صورة الملف الشخصي",
+  "details_photo_hint": "اختيارية. JPG أو PNG، بحد أقصى 5 ميجابايت.",
+  "details_change_photo": "تغيير صورة الملف الشخصي",
+  "details_name": "الاسم",
+  "details_contact": "بيانات التواصل",
+  "details_save": "حفظ التغييرات",
+  "details_back": "العودة إلى الحساب",
+  "details_photo_format": "اختر صورة بصيغة JPG أو PNG.",
+  "details_photo_size": "اختر صورة لا يزيد حجمها على 5 ميجابايت.",
+  "details_photo_error": "تعذّر اختيار هذه الصورة. حاول مجددًا.",
+  "pin_description": "رمز من 4 أرقام لفتح مستنداتك، يختلف عن كلمة المرور.",
+  "pin_new": "الرمز الجديد",
+  "pin_confirm": "تأكيد الرمز",
+  "pin_hint": "تجنب الرموز المتوقعة مثل 1234 أو سنة ميلادك. سيُطلب منك هذا الرمز كل مرة تفتح فيها صندوق الأمان.",
+  "pin_save": "حفظ الرمز",
+  "pin_length_error": "أدخل رمزًا من 4 أرقام.",
+  "pin_match_error": "الرمزان غير متطابقين.",
+  "suggestion_description": "أخبرنا بما يمكن أن يجعل ⁦111 Group⁩ أفضل لك. أفكار، مشكلات، أو أي اقتراح.",
+  "suggestion_mobile": "رقم الجوال (اختياري)",
+  "suggestion_message": "اقتراحك…",
+  "suggestion_send": "إرسال الاقتراح",
+  "suggestion_close": "إغلاق نموذج الاقتراح",
+  "suggestion_success": "شكرًا لك. تم إرسال اقتراحك.",
+  "suggestion_mobile_error": "أدخل رقم جوال صحيحًا.",
+  "community_description": "حدد جنسيتك ومجتمعك للتعرف على أعضاء ⁦111 Group⁩ بالقرب منك. سيظهر اسمك وصورتك ومهنتك فقط.",
+  "community_nationality": "الجنسية",
+  "community_location": "المجتمع",
+  "community_occupation": "المهنة أو المسمى الوظيفي (اختياري)",
+  "community_change_photo": "تغيير الصورة",
+  "community_later": "لاحقًا",
+  "community_join": "انضمام",
+  "community_close": "إغلاق نموذج المجتمع",
+  "community_choose": "اختر خيارًا",
+  "community_no_choices": "لا توجد خيارات متاحة. يرجى المحاولة لاحقًا.",
+  "community_required": "اختر الجنسية والمجتمع.",
+  "community_success": "تم انضمامك إلى المجتمع.",
+  "support_title": "الدعم",
+  "support_description": "نرد على جميع الاستفسارات خلال 24 ساعة في أيام العمل.",
+  "support_call": "اتصل بنا",
+  "support_call_detail": "⁦+971 4 385 1115⁩ · 9 صباحًا–6 مساءً",
+  "support_whatsapp": "واتساب",
+  "support_whatsapp_detail": "نرد عادةً خلال ساعة",
+  "support_email": "البريد الإلكتروني",
+  "support_tickets": "تذاكر الدعم",
+  "support_new_ticket": "تذكرة جديدة",
+  "support_my_tickets": "تذاكري",
+  "support_topic": "الموضوع",
+  "support_message": "الرسالة",
+  "support_message_hint": "صف ما حدث والقسم الذي كنت تستخدمه في التطبيق.",
+  "support_technical": "مشكلة تقنية",
+  "support_application": "طلبي",
+  "support_payments": "المدفوعات",
+  "support_account": "الحساب",
+  "support_other": "أخرى",
+  "support_add_screenshot": "إضافة لقطة شاشة",
+  "support_remove_screenshot": "إزالة لقطة الشاشة",
+  "support_open_ticket": "فتح تذكرة",
+  "support_required": "اختر موضوعًا وأدخل رسالة.",
+  "support_visit": "زرنا",
+  "support_office": "⁦111 Group⁩، دبي",
+  "support_address": "مكتب 1201، برج SIT، واحة دبي للسيليكون، دبي، الإمارات\nصندوق بريد 474451",
+  "support_hours": "الاثنين–الجمعة، 9 صباحًا–6 مساءً",
+  "support_directions": "الاتجاهات",
+  "support_link_pending": "رابط التواصل هذا غير متاح حاليًا.",
+  "support_launch_error": "تعذر فتح هذا الإجراء على جهازك.",
+  "support_empty_tickets": "ليس لديك تذاكر دعم حتى الآن.",
+  "support_sign_in": "سجّل الدخول لعرض تذاكرك وإدارتها.",
+  "support_ticket_opened": "تم فتح تذكرة الدعم.",
+  "support_status_open": "مفتوحة",
+  "support_status_progress": "قيد المعالجة",
+  "support_status_resolved": "تم الحل",
+  "support_back": "رجوع",
+  "calculator_title": "حاسبة البرامج",
+  "calculator_question": "ما البرنامج الذي تفكر فيه؟",
+  "calculator_description": "يمكنك مقارنة البرامج الأخرى لاحقًا.",
+  "calculator_step": "1 من 3",
+  "calculator_selected": "محدد",
+  "calculator_citizenship": "الجنسية عن طريق الاستثمار",
+  "calculator_golden_visa": "التأشيرة الذهبية",
+  "calculator_continue": "متابعة",
+  "calculator_back": "رجوع",
+  "calculator_from": "ابتداءً من ⁦{amount}⁩",
+  "@calculator_from": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "calculator_progress": "{step} من 3",
+  "calculator_about_title": "أخبرنا عن نفسك",
+  "calculator_about_description": "تُستخدم للتحقق من الأهلية والرسوم المرتبطة بالعمر.",
+  "calculator_nationality": "الجنسية",
+  "calculator_your_age": "عمرك",
+  "calculator_age_increase": "زيادة العمر",
+  "calculator_age_decrease": "تقليل العمر",
+  "@calculator_progress": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "calculator_family_title": "من سيتقدم معك؟",
+  "calculator_family_description": "أضف جميع من تود إدراجهم في الطلب.",
+  "calculator_spouse": "الزوج أو الزوجة",
+  "calculator_children_under18": "الأبناء دون 18 سنة",
+  "calculator_children_adult": "الأبناء من 18 إلى 30 سنة",
+  "calculator_parents": "الوالدان",
+  "calculator_estimate": "عرض تقديري للتكلفة",
+  "calculator_family_total": "{count, plural, =1{شخص واحد في هذا الطلب} =2{شخصان في هذا الطلب} few{{count} أشخاص في هذا الطلب} many{{count} شخصًا في هذا الطلب} other{{count} شخص في هذا الطلب}}",
+  "calculator_family_increase": "إضافة {member}",
+  "calculator_family_decrease": "إزالة {member}",
+  "@calculator_family_total": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@calculator_family_increase": {
+    "placeholders": {
+      "member": {
+        "type": "String"
+      }
+    }
+  },
+  "@calculator_family_decrease": {
+    "placeholders": {
+      "member": {
+        "type": "String"
+      }
+    }
+  },
+  "calculator_result_header": "حاسبة البرامج",
+  "calculator_result_total": "الإجمالي التقديري",
+  "calculator_result_timing": "{count} أشخاص · نحو ⁦{minimum}–{maximum}⁩ أشهر",
+  "calculator_result_investment": "الاستثمار",
+  "calculator_result_investment_description": "مساهمة حكومية أو عقار",
+  "calculator_result_family": "أفراد الأسرة",
+  "calculator_result_dependants": "{count, plural, =0{لم تتم إضافة أفراد تابعين} =1{تمت إضافة تابع واحد} =2{تمت إضافة تابعين} few{تمت إضافة {count} تابعين} many{تمت إضافة {count} تابعًا} other{تمت إضافة {count} تابع}}",
+  "calculator_result_fees": "التحقق والرسوم",
+  "calculator_result_fees_description": "التحقق والمعالجة والإجراءات القانونية",
+  "calculator_result_disclaimer": "*للاسترشاد فقط. تعتمد التكاليف النهائية على قواعد البرنامج وقت تقديم الطلب.",
+  "calculator_result_consultation": "احجز استشارة مجانية",
+  "calculator_result_restart": "البدء من جديد",
+  "calculator_result_close": "إغلاق الحاسبة",
+  "calculator_result_unavailable": "لا يتوفر تقدير لهذه التفاصيل بعد.",
+  "@calculator_result_timing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "minimum": {
+        "type": "int"
+      },
+      "maximum": {
+        "type": "int"
+      }
+    }
+  },
+  "@calculator_result_dependants": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "visa_title": "هل أحتاج إلى تأشيرة؟",
+  "visa_description": "تحقق من شروط الدخول لأي وجهة خلال ثوانٍ.",
+  "visa_passport": "جواز السفر",
+  "visa_residency": "تصريح الإقامة · اختياري",
+  "visa_destination": "وجهة السفر",
+  "visa_none": "لا يوجد",
+  "visa_choose": "اختر دولة",
+  "visa_hint": "أضف تصريح الإقامة إن كنت تحمله. تعفي بعض الدول المقيمين في الإمارات أو دول مجلس التعاون الخليجي من التأشيرة.",
+  "visa_check": "تحقق من المتطلبات",
+  "visa_disclaimer": "تُستمد متطلبات السفر من إياتا وقد تتغير دون إشعار مسبق.",
+  "visa_back": "رجوع",
+  "visa_share": "مشاركة",
+  "visa_help_apply": "ساعدني في التقديم لهذه التأشيرة",
+  "visa_results_unavailable": "لا تتوفر المتطلبات لهذه التفاصيل بعد.",
+  "visa_preview_share": "معاينة تصميم — متطلبات نموذجية، وليست إرشادات سفر موثقة.",
+  "visa_route_summary": "من {passport} إلى {destination}",
+  "@visa_route_summary": {
+    "placeholders": {
+      "passport": {
+        "type": "String"
+      },
+      "destination": {
+        "type": "String"
+      }
+    }
+  }
 }

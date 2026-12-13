@@ -1,0 +1,92 @@
+import 'dart:async';
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:one11_group/core/data/models/enum/languages_enum.dart';
+import 'package:one11_group/core/data/utils/app_settings.dart';
+import 'package:one11_group/core/presentation/routes/app_router.dart';
+import 'package:one11_group/features/community/presentation/widgets/community_sheet.dart';
+import 'package:one11_group/injection.dart';
+import 'fixtures/fixture_app.dart';
+import 'fixtures/community_fixture.dart';
+
+void main() {
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets(
+    'Community modal native profile, selection and isolated joining',
+    (tester) async {
+      final session = await startFixtureApp();
+      await session.signIn();
+      final fixture = await CommunityFixture.install();
+      final settings = getIt<AppSettings>();
+      final language = settings.language;
+      final theme = settings.themeMode;
+      addTearDown(() async {
+        await settings.setLanguage(language);
+        await settings.setThemeMode(theme);
+      });
+      await settings.setLanguage(LanguageEnum.english);
+      await settings.setThemeMode(ThemeMode.light);
+      unawaited(getIt<AppRouter>().push(const HomeRoute()));
+      await tester.pumpAndSettle();
+      Future<void> open() async {
+        final button = find.byKey(const ValueKey('home-nearby'));
+        final scroll = tester.state<ScrollableState>(
+          find.byType(Scrollable).first,
+        );
+        for (var i = 0; button.evaluate().isEmpty && i < 30; i++) {
+          scroll.position.jumpTo(
+            (scroll.position.pixels + 300).clamp(
+              0,
+              scroll.position.maxScrollExtent,
+            ),
+          );
+          await tester.pump();
+        }
+        await Scrollable.ensureVisible(tester.element(button), alignment: 0.4);
+        await tester.pumpAndSettle();
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+      }
+
+      await open();
+      if (Platform.isAndroid) await binding.convertFlutterSurfaceToImage();
+      final platform = Platform.isIOS ? 'ios' : 'android';
+      await binding.takeScreenshot('community-$platform-en');
+      expect(find.text('Angel Test'), findsOneWidget);
+      expect(find.text('+971 50 123 4567'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('community-location')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('community-choice-abudhabi')));
+      await tester.pumpAndSettle();
+      final occupation = find.descendant(
+        of: find.byKey(const ValueKey('community-occupation')),
+        matching: find.byType(EditableText),
+      );
+      await tester.enterText(occupation, '  Designer  ');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      final join = find.byKey(const ValueKey('community-join'));
+      await Scrollable.ensureVisible(tester.element(join));
+      await tester.pumpAndSettle();
+      await tester.tap(join);
+      await tester.pumpAndSettle();
+      expect(fixture.joins, 1);
+      expect(fixture.last!.communityId, 'abudhabi');
+      expect(fixture.last!.occupation, 'Designer');
+      expect(find.byType(CommunitySheet), findsNothing);
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      await settings.setLanguage(LanguageEnum.arabic);
+      await settings.setThemeMode(ThemeMode.dark);
+      await tester.pumpAndSettle();
+      await open();
+      await binding.takeScreenshot('community-$platform-ar-dark');
+      await tester.tap(find.byKey(const ValueKey('community-close')));
+      await tester.pumpAndSettle();
+      expect(find.byType(CommunitySheet), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+}

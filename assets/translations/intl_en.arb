@@ -150,5 +150,261 @@
   "home_switch_to_dark": "Switch to dark mode",
   "home_switch_to_light": "Switch to light mode",
   "home_switch_language": "Switch to Arabic",
-  "home_safety_box": "Safety box"
+  "home_safety_box": "Safety box",
+  "safety_box_title": "Your Safety Box",
+  "safety_box_description": "A PIN-protected vault for your passports, certificates and application documents. Available once you sign in.",
+  "safety_box_benefit_storage": "Encrypted storage, unlocked with your PIN",
+  "safety_box_benefit_sharing": "Share documents with your advisor in one tap",
+  "safety_box_benefit_ready": "Everything ready when you apply",
+  "safety_box_sign_in": "Sign in to open",
+  "safety_box_create_account": "Create a free account",
+  "safety_box_close": "Close Safety Box",
+  "safety_box_pin_required": "You haven't set a PIN yet. Go to your account and set a PIN to access your Safety Box.",
+  "safety_box_go_to_account": "Go to account",
+  "account_profile": "Profile",
+  "account_billing": "Billing",
+  "account_security": "Security",
+  "account_preferences": "Preferences",
+  "account_help": "Help",
+  "account_personal_details": "Personal details",
+  "account_email_mobile": "Email and mobile",
+  "account_payments": "Payments",
+  "account_password": "Password",
+  "account_pin": "Safety Box PIN",
+  "account_pin_set": "Set",
+  "account_pin_not_set": "Not set",
+  "account_face_id": "Sign in with Face ID",
+  "account_biometrics": "Sign in with biometrics",
+  "account_dark": "Dark appearance",
+  "account_notifications": "Notifications",
+  "account_support": "Technical support",
+  "account_community": "Join the community",
+  "account_suggestion": "Share a suggestion",
+  "account_contact": "Contact us",
+  "account_sign_out": "Sign out",
+  "account_delete": "Delete my account",
+  "account_verified": "Verified with UAE PASS",
+  "account_guest_description": "Sign in to manage your account",
+  "account_cancel": "Cancel",
+  "account_sign_out_question": "Sign out of your account?",
+  "account_app_label": "111 Group app",
+  "account_overdue_count": "{count} overdue",
+  "@account_overdue_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "account_password_months": "Changed {months} months ago",
+  "@account_password_months": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "account_app_version": "111 Group app · Version {version}",
+  "@account_app_version": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "details_description": "Keep these up to date so your applications are filled in correctly.",
+  "details_photo": "Profile photo",
+  "details_photo_hint": "Optional. JPG or PNG, up to 5 MB.",
+  "details_change_photo": "Change profile photo",
+  "details_name": "Name",
+  "details_contact": "Contact",
+  "details_save": "Save changes",
+  "details_back": "Back to Account",
+  "details_photo_format": "Choose a JPG or PNG image.",
+  "details_photo_size": "Choose an image up to 5 MB.",
+  "details_photo_error": "Could not select this photo. Please try again.",
+  "pin_description": "A 4-digit code that unlocks your documents. Different from your password.",
+  "pin_new": "New PIN",
+  "pin_confirm": "Confirm PIN",
+  "pin_hint": "Avoid obvious codes like 1234 or your birth year. You will be asked for this PIN every time you open the Safety Box.",
+  "pin_save": "Save PIN",
+  "pin_length_error": "Enter a 4-digit PIN.",
+  "pin_match_error": "The PINs do not match.",
+  "suggestion_description": "Tell us what would make 111 Group better for you. Ideas, problems, anything.",
+  "suggestion_mobile": "Mobile (optional)",
+  "suggestion_message": "Your suggestion…",
+  "suggestion_send": "Send suggestion",
+  "suggestion_close": "Close suggestion form",
+  "suggestion_success": "Thank you. Your suggestion has been sent.",
+  "suggestion_mobile_error": "Enter a valid mobile number.",
+  "community_description": "Tell us your nationality and community to meet other 111 Group members near you. Only your name, photo and occupation are shown.",
+  "community_nationality": "Nationality",
+  "community_location": "Community",
+  "community_occupation": "Occupation or job title (optional)",
+  "community_change_photo": "Change photo",
+  "community_later": "Later",
+  "community_join": "Join",
+  "community_close": "Close community form",
+  "community_choose": "Choose an option",
+  "community_no_choices": "No options are available. Please try again later.",
+  "community_required": "Choose a nationality and a community.",
+  "community_success": "You have joined the community.",
+  "support_title": "Support",
+  "support_description": "We answer every enquiry within 24 hours on business days.",
+  "support_call": "Call us",
+  "support_call_detail": "+971 4 385 1115 · 9am–6pm",
+  "support_whatsapp": "WhatsApp",
+  "support_whatsapp_detail": "Usually replies within an hour",
+  "support_email": "Email",
+  "support_tickets": "Support tickets",
+  "support_new_ticket": "New ticket",
+  "support_my_tickets": "My tickets",
+  "support_topic": "Topic",
+  "support_message": "Message",
+  "support_message_hint": "Describe what happened and where in the app you were.",
+  "support_technical": "Technical issue",
+  "support_application": "My application",
+  "support_payments": "Payments",
+  "support_account": "Account",
+  "support_other": "Other",
+  "support_add_screenshot": "Add a screenshot",
+  "support_remove_screenshot": "Remove screenshot",
+  "support_open_ticket": "Open ticket",
+  "support_required": "Choose a topic and enter a message.",
+  "support_visit": "Visit us",
+  "support_office": "111 Group, Dubai",
+  "support_address": "No. 1201, SIT Tower, Silicon Oasis, Dubai, UAE\nP.O. Box 474451",
+  "support_hours": "Mon–Fri 9am–6pm",
+  "support_directions": "Get directions",
+  "support_link_pending": "This contact link is not available yet.",
+  "support_launch_error": "Unable to open this action on your device.",
+  "support_empty_tickets": "You have no support tickets yet.",
+  "support_sign_in": "Sign in to view and manage your tickets.",
+  "support_ticket_opened": "Your support ticket has been opened.",
+  "support_status_open": "Open",
+  "support_status_progress": "In progress",
+  "support_status_resolved": "Resolved",
+  "support_back": "Back",
+  "calculator_title": "Programme calculator",
+  "calculator_question": "Which programme are you considering?",
+  "calculator_description": "You can compare others later.",
+  "calculator_step": "1 of 3",
+  "calculator_selected": "Selected",
+  "calculator_citizenship": "Citizenship by Investment",
+  "calculator_golden_visa": "Golden Visa",
+  "calculator_continue": "Continue",
+  "calculator_back": "Back",
+  "calculator_from": "from {amount}",
+  "@calculator_from": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "calculator_progress": "{step} of 3",
+  "calculator_about_title": "Tell us about yourself",
+  "calculator_about_description": "Used to check eligibility and age-based fees.",
+  "calculator_nationality": "Nationality",
+  "calculator_your_age": "Your Age",
+  "calculator_age_increase": "Increase age",
+  "calculator_age_decrease": "Decrease age",
+  "@calculator_progress": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "calculator_family_title": "Who is applying with you?",
+  "calculator_family_description": "Add everyone you’d include on the application.",
+  "calculator_spouse": "Spouse",
+  "calculator_children_under18": "Children under 18",
+  "calculator_children_adult": "Children 18–30",
+  "calculator_parents": "Parents",
+  "calculator_estimate": "See my estimate",
+  "calculator_family_total": "{count, plural, =1{1 person on this application} other{{count} people on this application}}",
+  "calculator_family_increase": "Add {member}",
+  "calculator_family_decrease": "Remove {member}",
+  "@calculator_family_total": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@calculator_family_increase": {
+    "placeholders": {
+      "member": {
+        "type": "String"
+      }
+    }
+  },
+  "@calculator_family_decrease": {
+    "placeholders": {
+      "member": {
+        "type": "String"
+      }
+    }
+  },
+  "calculator_result_header": "Programme calculator",
+  "calculator_result_total": "Estimated total",
+  "calculator_result_timing": "{count} people · about {minimum}–{maximum} months",
+  "calculator_result_investment": "Investment",
+  "calculator_result_investment_description": "Government contribution or property",
+  "calculator_result_family": "Family members",
+  "calculator_result_dependants": "{count, plural, =0{No dependants added} =1{1 dependant added} other{{count} dependants added}}",
+  "calculator_result_fees": "Due diligence & fees",
+  "calculator_result_fees_description": "Checks, processing and legal",
+  "calculator_result_disclaimer": "*Indicative only. Final costs depend on the programme rules at the time of application.",
+  "calculator_result_consultation": "Book a free consultation",
+  "calculator_result_restart": "Start over",
+  "calculator_result_close": "Close calculator",
+  "calculator_result_unavailable": "An estimate is not available for these details yet.",
+  "@calculator_result_timing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "minimum": {
+        "type": "int"
+      },
+      "maximum": {
+        "type": "int"
+      }
+    }
+  },
+  "@calculator_result_dependants": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "visa_title": "Do I need a visa?",
+  "visa_description": "Check entry rules for any destination in seconds.",
+  "visa_passport": "Passport",
+  "visa_residency": "Residency permit · optional",
+  "visa_destination": "Travelling to",
+  "visa_none": "None",
+  "visa_choose": "Choose a country",
+  "visa_hint": "Add a residency permit if you hold one. Some countries waive visas for residents of the UAE or GCC.",
+  "visa_check": "Check requirements",
+  "visa_disclaimer": "Travel requirements are sourced from IATA and may change without prior notice.",
+  "visa_back": "Back",
+  "visa_share": "Share",
+  "visa_help_apply": "Help me apply for this visa",
+  "visa_results_unavailable": "Requirements are not available for these details yet.",
+  "visa_preview_share": "Design preview — sample requirements, not verified travel advice.",
+  "visa_route_summary": "{passport} to {destination}",
+  "@visa_route_summary": {
+    "placeholders": {
+      "passport": {
+        "type": "String"
+      },
+      "destination": {
+        "type": "String"
+      }
+    }
+  }
 }

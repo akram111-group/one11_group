@@ -15,7 +15,10 @@ import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../injection.dart';
 import '../../domain/entities/home_overview.dart';
+import '../../../safety_box/presentation/widgets/safety_box_sheet.dart';
 import '../blocs/home_cubit.dart';
+import '../../../suggestion/presentation/widgets/suggestion_sheet.dart';
+import '../../../community/presentation/widgets/community_sheet.dart';
 import '../home_destination.dart';
 import '../ui-models/home_search_input.dart';
 import '../widgets/home_content.dart';
@@ -50,6 +53,9 @@ class _HomeViewState extends State<_HomeView> {
   final _heroKey = GlobalKey();
   final _quickAccessKey = GlobalKey();
   bool _communityVisible = true;
+  bool _safetyBoxOpen = false;
+  bool _suggestionOpen = false;
+  bool _communityOpen = false;
   bool _heroBehindStatusBar = true;
   @override
   void didChangeDependencies() {
@@ -91,6 +97,62 @@ class _HomeViewState extends State<_HomeView> {
     }
   }
 
+  Future<void> _openSafetyBox() async {
+    if (_safetyBoxOpen) return;
+    _safetyBoxOpen = true;
+    try {
+      final auth = getIt<AuthCubit>();
+      if (auth.state == AuthStatus.unknown) await auth.restore();
+      if (!mounted) return;
+      final action = await SafetyBoxSheet.show(
+        context,
+        authenticated: auth.state == AuthStatus.authenticated,
+      );
+      if (!mounted || action == null) return;
+      if (action == SafetyBoxAction.account) {
+        if (getIt<AuthCubit>().state == AuthStatus.authenticated) {
+          AutoTabsRouter.of(context).navigate(const AccountRoute());
+        }
+        return;
+      }
+      unawaited(
+        context.router.root.push(
+          action == SafetyBoxAction.signIn
+              ? SignInRoute()
+              : CreateAccountRoute(),
+        ),
+      );
+    } on Exception {
+      if (mounted) {
+        getIt<NavigationService>().showMessage(
+          const CacheFailure().localizedMessage(context),
+        );
+      }
+    } finally {
+      _safetyBoxOpen = false;
+    }
+  }
+
+  Future<void> _openSuggestion() async {
+    if (_suggestionOpen) return;
+    _suggestionOpen = true;
+    try {
+      await SuggestionSheet.show(context);
+    } finally {
+      _suggestionOpen = false;
+    }
+  }
+
+  Future<void> _openCommunity() async {
+    if (_communityOpen) return;
+    _communityOpen = true;
+    try {
+      await CommunitySheet.show(context);
+    } finally {
+      _communityOpen = false;
+    }
+  }
+
   void _navigate(HomeDestination destination) {
     FocusManager.instance.primaryFocus?.unfocus();
     final tab = switch (destination) {
@@ -103,9 +165,19 @@ class _HomeViewState extends State<_HomeView> {
     };
     if (tab != null) {
       AutoTabsRouter.of(context).navigate(tab);
-    } else if (destination == HomeDestination.signIn ||
-        (destination == HomeDestination.safetyBox &&
-            getIt<AuthCubit>().state != AuthStatus.authenticated)) {
+    } else if (destination == HomeDestination.safetyBox) {
+      unawaited(_openSafetyBox());
+    } else if (destination == HomeDestination.suggestion) {
+      unawaited(_openSuggestion());
+    } else if (destination == HomeDestination.community) {
+      unawaited(_openCommunity());
+    } else if (destination == HomeDestination.support) {
+      context.router.root.push(const SupportRoute());
+    } else if (destination == HomeDestination.visa) {
+      context.router.root.push(VisaRoute());
+    } else if (destination == HomeDestination.calculator) {
+      context.router.root.push(CalculatorRoute());
+    } else if (destination == HomeDestination.signIn) {
       context.router.root.push(SignInRoute());
     } else {
       getIt<NavigationService>().showMessage(

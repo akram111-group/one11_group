@@ -244,6 +244,13 @@ class AppColors extends ColorScheme {
   final Color blue50;
   final Color blue950;
 
+  Color get accountCardSurface =>
+      brightness == Brightness.light ? gray100 : warmGray800;
+  Color get accountToggleTrack =>
+      brightness == Brightness.light ? gray100 : warmGray700;
+  Color get accountSupportingText =>
+      brightness == Brightness.light ? gray500 : warmGray200;
+
   // Home surfaces use the existing palette with explicit light/dark separation.
   Color get homeBackground =>
       brightness == Brightness.light ? gray150 : gray950;

@@ -1,0 +1,196 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:one11_group/core/data/models/enum/languages_enum.dart';
+import 'package:one11_group/core/presentation/routes/app_router.dart';
+import 'package:one11_group/features/calculator/domain/entities/calculator_applicant.dart';
+import 'package:one11_group/features/calculator/domain/entities/calculator_household.dart';
+import 'package:one11_group/features/calculator/domain/repositories/calculator_repository.dart';
+import 'package:one11_group/features/calculator/presentation/blocs/calculator_household_cubit.dart';
+import 'package:one11_group/injection.dart';
+import '../integration_test/fixtures/calculator_fixture.dart';
+import 'helpers/auth_harness.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(loadAuthFonts);
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
+  });
+  tearDown(resetInjection);
+  Future<void> open(
+    WidgetTester tester, {
+    LanguageEnum language = LanguageEnum.english,
+    ThemeMode theme = ThemeMode.light,
+    CalculatorFixture? fixture,
+    ValueChanged<CalculatorEstimateRequest>? onEstimate,
+  }) async {
+    final repo = fixture ?? CalculatorFixture();
+    await pumpAuthApp(
+      tester,
+      route: CalculatorHouseholdRoute(
+        applicant: CalculatorApplicantDetails(
+          programme: repo.catalogue.programmes.first,
+          nationality: repo.applicantOptions.nationalities.first,
+          age: 38,
+        ),
+        onEstimate: onEstimate,
+      ),
+      language: language,
+      theme: theme,
+      afterInjection: () async {
+        await getIt.unregister<CalculatorRepository>();
+        getIt.registerSingleton<CalculatorRepository>(repo);
+      },
+    );
+  }
+
+  Future<void> reveal(WidgetTester tester, Finder finder) async {
+    if (finder.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        finder,
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+    }
+    await Scrollable.ensureVisible(tester.element(finder));
+    await tester.pumpAndSettle();
+  }
+
+  for (final size in [
+    const Size(280, 653),
+    const Size(320, 568),
+    const Size(393, 852),
+    const Size(568, 320),
+    const Size(768, 1024),
+  ]) {
+    for (final language in LanguageEnum.values) {
+      for (final theme in [ThemeMode.light, ThemeMode.dark]) {
+        for (final scale in [1.0, 2.0, 3.0]) {
+          testWidgets('Household fits $size $language $theme scale=$scale', (
+            tester,
+          ) async {
+            tester.view.devicePixelRatio = 1;
+            tester.view.physicalSize = size;
+            tester.platformDispatcher.textScaleFactorTestValue = scale;
+            addTearDown(() {
+              tester.view.resetDevicePixelRatio();
+              tester.view.resetPhysicalSize();
+              tester.platformDispatcher.clearTextScaleFactorTestValue();
+            });
+            await open(tester, language: language, theme: theme);
+            expect(
+              find.byKey(const ValueKey('calculator-household-total')),
+              findsOneWidget,
+            );
+            expect(tester.takeException(), isNull);
+            final button = find.byKey(const ValueKey('calculator-continue'));
+            await reveal(tester, button);
+            expect(button.hitTestable(), findsOneWidget);
+            expect(tester.takeException(), isNull);
+          });
+        }
+      }
+    }
+  }
+  testWidgets('Counters update total and exact typed estimate handoff', (
+    tester,
+  ) async {
+    CalculatorEstimateRequest? result;
+    await open(tester, onEstimate: (value) => result = value);
+    expect(find.text('4 people on this application'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('family-childUnder18-plus')));
+    await tester.pumpAndSettle();
+    expect(find.text('5 people on this application'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('family-spouse-minus')));
+    await tester.pumpAndSettle();
+    expect(find.text('4 people on this application'), findsOneWidget);
+    final next = find.byKey(const ValueKey('calculator-continue'));
+    await reveal(tester, next);
+    await tester.tap(next);
+    await tester.pumpAndSettle();
+    expect(result!.household.total, 4);
+    expect(result!.household.count(CalculatorFamilyMember.spouse), 0);
+    expect(result!.household.count(CalculatorFamilyMember.childUnder18), 3);
+    expect(result!.applicant.programme.id, 'st-kitts-nevis');
+    expect(result!.applicant.nationality.id, 'AE');
+    expect(result!.applicant.age, 38);
+  });
+  testWidgets('Default spouse plus and zero-count minus do not change totals', (
+    tester,
+  ) async {
+    await open(tester);
+    await tester.tap(find.byKey(const ValueKey('family-spouse-plus')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('family-parent-minus')));
+    await tester.pumpAndSettle();
+    expect(find.text('4 people on this application'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('family-parent-plus')));
+    await tester.pumpAndSettle();
+    expect(find.text('5 people on this application'), findsOneWidget);
+  });
+  testWidgets('Parents stop at two, stop at zero and update the total', (
+    tester,
+  ) async {
+    await open(tester);
+    final plus = find.byKey(const ValueKey('family-parent-plus'));
+    final minus = find.byKey(const ValueKey('family-parent-minus'));
+    final count = find.byKey(const ValueKey('family-parent-count'));
+    await reveal(tester, plus);
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(plus);
+      await tester.pumpAndSettle();
+    }
+    expect(tester.widget<Text>(count).data, '2');
+    expect(find.text('6 people on this application'), findsOneWidget);
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(minus);
+      await tester.pumpAndSettle();
+    }
+    expect(tester.widget<Text>(count).data, '0');
+    expect(find.text('4 people on this application'), findsOneWidget);
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('family-spouse-count')))
+          .data,
+      '1',
+    );
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('family-childUnder18-count')))
+          .data,
+      '2',
+    );
+  });
+
+  test(
+    'Restored drafts respect current programme options and survive refresh',
+    () async {
+      final repo = CalculatorFixture();
+      final cubit = CalculatorHouseholdCubit(repo);
+      await cubit.load(
+        'st-kitts-nevis',
+        draft: CalculatorHouseholdDraft({
+          CalculatorFamilyMember.spouse: 4,
+          CalculatorFamilyMember.parent: -2,
+        }),
+      );
+      expect(cubit.state.data!.draft.count(CalculatorFamilyMember.spouse), 1);
+      expect(cubit.state.data!.draft.count(CalculatorFamilyMember.parent), 0);
+      cubit.change(CalculatorFamilyMember.spouse, 1);
+      expect(cubit.state.data!.draft.total, 2);
+      cubit.change(CalculatorFamilyMember.parent, 1);
+      expect(cubit.state.data!.draft.total, 3);
+      await cubit.load('st-kitts-nevis');
+      expect(cubit.state.data!.draft.total, 3);
+      final counts = cubit.state.data!.draft.counts;
+      expect(
+        () => counts[CalculatorFamilyMember.parent] = 100,
+        throwsUnsupportedError,
+      );
+      await cubit.close();
+    },
+  );
+}

@@ -199,7 +199,12 @@ void main() {
       ]) {
         await tester.tap(find.byKey(ValueKey('home-nav-$tab')));
         await tester.pumpAndSettle();
-        expect(find.byKey(ValueKey('$tab-empty-screen')), findsOneWidget);
+        expect(
+          find.byKey(
+            ValueKey(tab == 'account' ? 'account-screen' : '$tab-empty-screen'),
+          ),
+          findsOneWidget,
+        );
         expect(find.byKey(const ValueKey('home-search')), findsNothing);
         final bar = tester.widget<HomeBottomNavigation>(
           find.byType(HomeBottomNavigation),

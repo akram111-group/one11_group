@@ -5,10 +5,12 @@ Follow the reference project's format-first layout, with feature subfolders:
 ```text
 assets/icons/
   svg/
+    account/
     auth/
     home/
     welcome/
   png/
+    account/
     auth/
     home/
     welcome/
@@ -34,3 +36,28 @@ Keep full-colour logos and photographs untinted.
 Register every asset subfolder in `pubspec.yaml`; Flutter does not recursively
 bundle arbitrary nested folders. After adding or moving files, run
 `./scripts/generate.sh`. Never edit `assets.gen.dart` manually.
+
+Suggestion modal originals: `assets/icons/svg/suggestion/`; source-layer mapping and rendered slots are in [suggestion_modal.md](suggestion_modal.md).
+
+Community modal originals: `assets/icons/svg/community/`; mapping and normalized geometry are in [community_modal.md](community_modal.md).
+
+Support page originals: `assets/icons/svg/support/`; source-layer mapping and slots are in [support_screen.md](support_screen.md).
+
+Calculator step 1: two originals in `assets/icons/svg/calculator/`; four byte-identical existing images are reused. Mapping: [calculator_step_one.md](calculator_step_one.md).
+
+Calculator applicant assets: unchanged Figma SVG exports for nationality, its
+chevron and age controls are in assets/icons/svg/calculator. Source nodes and
+rendered geometry are recorded in calculator_step_two.md.
+
+Calculator step 3 originals: eight family-control SVGs and the estimate arrow
+in assets/icons/svg/calculator. Mapping: [calculator_step_three.md](calculator_step_three.md).
+
+Calculator estimate originals: eight SVGs in assets/icons/svg/calculator.
+Mapping and rendered geometry: [calculator_estimate.md](calculator_estimate.md).
+
+Visa input screen originals: five SVGs in assets/icons/svg/visa, with the
+existing exact Back SVG and source Unicode flags reused. Mapping and geometry:
+[visa_screen.md](visa_screen.md).
+
+Visa requirements originals: eleven SVGs in assets/icons/svg/visa, with the
+exact existing Back SVG reused. Mapping: [visa_requirements.md](visa_requirements.md).

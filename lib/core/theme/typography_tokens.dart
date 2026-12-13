@@ -6,6 +6,84 @@ import '../utils/assets_generated/fonts.gen.dart';
 /// English Figma styles normalized to the 393 x 852 app viewport.
 /// See docs/design_tokens.md for sample nodes, scale and exceptions.
 abstract final class AppTypography {
+  static const accountDetailsTitle = TextStyle(
+    fontSize: 26,
+    fontWeight: FontWeight.w700,
+    height: 1.25,
+    letterSpacing: -0.26,
+  );
+  static const accountDetailsDescription = TextStyle(
+    fontSize: 14.5,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const accountTitle = TextStyle(
+    fontSize: 26,
+    fontWeight: FontWeight.w700,
+    height: 1.5,
+    letterSpacing: -0.26,
+  );
+  static const accountName = TextStyle(
+    fontSize: 17,
+    fontWeight: FontWeight.w700,
+    height: 1.25,
+    letterSpacing: -0.08,
+  );
+  static const accountRow = TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w500,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const accountSection = TextStyle(
+    fontSize: 12.5,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const accountDetail = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const accountBadge = TextStyle(
+    fontSize: 11.5,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const accountFooter = TextStyle(
+    fontSize: 11.5,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const safetyBoxTitle = TextStyle(
+    fontSize: 19,
+    fontWeight: FontWeight.w600,
+    height: 1.25,
+    letterSpacing: -0.08,
+  );
+  static const safetyBoxDescription = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w300,
+    height: 1.625,
+    letterSpacing: -0.08,
+  );
+  static const safetyBoxPrimaryAction = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const safetyBoxSecondaryAction = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w500,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
   static const homeNavigation = TextStyle(
     fontSize: 11,
     fontWeight: FontWeight.w500,
@@ -105,6 +183,152 @@ abstract final class AppTypography {
     fontWeight: FontWeight.w600,
     height: 1.5,
     letterSpacing: -0.08,
+  );
+
+  static const calculatorProgrammeTitle = TextStyle(
+    fontSize: 14.5,
+    fontWeight: FontWeight.w700,
+    height: 1.25,
+    letterSpacing: -0.08,
+  );
+  static const calculatorProgrammeDescription = TextStyle(
+    fontSize: 11.5,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const calculatorProgrammePrice = TextStyle(
+    fontSize: 12.5,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const calculatorSelected = TextStyle(
+    fontSize: 10.5,
+    fontWeight: FontWeight.w700,
+    height: 1.5,
+    letterSpacing: 0.2625,
+  );
+  static const supportSection = TextStyle(
+    fontSize: 17,
+    fontWeight: FontWeight.w700,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const supportRowTitle = TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const supportTab = TextStyle(
+    fontSize: 13.5,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const supportTopic = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const supportMessage = TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const supportAddress = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w300,
+    height: 1.625,
+    letterSpacing: -0.08,
+  );
+  static const communityTitle = TextStyle(
+    fontSize: 20,
+    fontWeight: FontWeight.w700,
+    height: 1.25,
+    letterSpacing: -0.08,
+  );
+  static const communityDescription = TextStyle(
+    fontSize: 13.5,
+    fontWeight: FontWeight.w300,
+    height: 1.625,
+    letterSpacing: -0.08,
+  );
+  static const communityName = TextStyle(
+    fontSize: 14.5,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const communityChoiceLabel = TextStyle(
+    fontSize: 11.5,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const communityChoiceValue = TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const communityPhotoAction = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+    decoration: TextDecoration.underline,
+  );
+  static const communityPrimaryAction = TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w700,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const communitySecondaryAction = TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const suggestionTitle = TextStyle(
+    fontSize: 21,
+    fontWeight: FontWeight.w700,
+    height: 1.25,
+    letterSpacing: -0.08,
+  );
+  static const suggestionDescription = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w300,
+    height: 1.625,
+    letterSpacing: -0.08,
+  );
+  static const suggestionAction = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w700,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const accountPinDigit = TextStyle(
+    fontSize: 22,
+    fontWeight: FontWeight.w700,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const accountPinHint = TextStyle(
+    fontSize: 12.5,
+    fontWeight: FontWeight.w300,
+    height: 1.375,
+    letterSpacing: -0.08,
+  );
+  static const accountDetailsFlag = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+    height: 1,
+    letterSpacing: 0,
   );
 
   static const countryFlag = TextStyle(
@@ -294,6 +518,155 @@ abstract final class AppTypography {
     fontWeight: FontWeight.w500,
     height: 1.5,
     letterSpacing: -0.08,
+  );
+
+  static const visaResultTitle = TextStyle(
+    fontSize: 28,
+    fontWeight: FontWeight.w700,
+    height: 1.25,
+    letterSpacing: -.28,
+  );
+  static const visaRouteLabel = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w500,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const visaSectionTitle = TextStyle(
+    fontSize: 17,
+    fontWeight: FontWeight.w700,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const visaRequirementTitle = TextStyle(
+    fontSize: 14.5,
+    fontWeight: FontWeight.w600,
+    height: 1.375,
+    letterSpacing: -.08,
+  );
+  static const visaRequirementBody = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w300,
+    height: 1.625,
+    letterSpacing: -.08,
+  );
+  static const visaResultLink = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const visaShare = TextStyle(
+    fontSize: 12.5,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const visaFieldLabel = TextStyle(
+    fontSize: 11.5,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const visaFieldValue = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const visaFlag = TextStyle(
+    fontSize: 22,
+    fontWeight: FontWeight.w300,
+    height: 1,
+    letterSpacing: -.08,
+  );
+  static const visaHint = TextStyle(
+    fontSize: 12.5,
+    fontWeight: FontWeight.w300,
+    height: 1.375,
+    letterSpacing: -.08,
+  );
+  static const visaDisclaimer = TextStyle(
+    fontSize: 11.5,
+    fontWeight: FontWeight.w300,
+    height: 1.375,
+    letterSpacing: -.08,
+  );
+  static const calculatorResultHeader = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const calculatorResultAmount = TextStyle(
+    fontSize: 36,
+    fontWeight: FontWeight.w700,
+    height: 1,
+    letterSpacing: -.72,
+  );
+  static const calculatorResultCaption = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const calculatorResultRowTitle = TextStyle(
+    fontSize: 14.5,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const calculatorResultRowDescription = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const calculatorResultRowAmount = TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w700,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const calculatorResultDisclaimer = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w300,
+    height: 1.375,
+    letterSpacing: -.08,
+  );
+  static const calculatorFamilyLabel = TextStyle(
+    fontSize: 15.5,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const calculatorFamilyCount = TextStyle(
+    fontSize: 20,
+    fontWeight: FontWeight.w700,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const calculatorFamilySummary = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const calculatorNationality = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+  );
+  static const calculatorAge = TextStyle(
+    fontSize: 48,
+    fontWeight: FontWeight.w700,
+    height: 1,
+  );
+  static const calculatorAgeLabel = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: .6,
   );
 
   static const caption = TextStyle(

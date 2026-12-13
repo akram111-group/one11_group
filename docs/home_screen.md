@@ -60,9 +60,9 @@ replaced by native system UI.
   bottom bar. Its `HomeOverviewScreen` child owns the disposable `HomeCubit`,
   generated search form and community-dismiss state. The shell owns Home's scroll
   controller. Tab changes preserve Home's content, form and scroll position.
-- Services, Applications, Appointments and Account are separate empty route pages
-  with localized titles only. No feature layouts, fake data, repositories or API
-  requests are added for these pages. Each feature will own its data when built.
+- Services, Applications and Appointments remain separate empty route pages.
+  Account now has its requested Figma design and its own repository/cubit; it does
+  not reuse Home data. See docs/account_screen.md.
 - Separate widgets implement hero/header/statistics, shortcuts, service grid,
   community card and navigation. This follows the reference project's separation
   of dashboard navigation and Home content, using One11's own design/tokens.
@@ -89,8 +89,9 @@ replaced by native system UI.
   stack service cards; hero actions wrap. Images retain their original crops
   and card assignments. Card ink feedback is painted over the source photo.
 - Header toggles persist theme/language through shared AppSettings. Hero sign-in
-  and guest Safety box open the existing root sign-in route. No authenticated
-  session is fabricated. Empty tabs contain no private data or authentication flow.
+  opens the existing root sign-in route. Guest Safety box opens the Figma guest
+  introduction sheet, then routes its account actions to sign-in/create-account.
+  No authenticated session is fabricated. Empty tabs contain no private data.
 - Search filters the bundled service titles/subtitles in the active language;
   clear restores the four cards. Country-provider search awaits real catalogue
   data/API. Search is not represented as a completed remote search feature.
@@ -98,7 +99,11 @@ replaced by native system UI.
   opens the empty Appointments page. All five tabs use the same bar and selection
   styling driven by the active route. Back from another tab returns to Home;
   returning preserves Home's scroll, while reselecting active Home scrolls to top.
-- Other service/shortcut/suggestion/nearby destinations have typed presentation
+- Calculator opens [programme selection, step 1](calculator_step_one.md).
+- Support opens the [Support page](support_screen.md).
+- The community invitation opens the [Join community modal](community_modal.md) after sign-in.
+- Suggestion opens the [Share a suggestion modal](suggestion_modal.md).
+- Other service/shortcut/nearby destinations have typed presentation
   actions and show the localized unavailable-page message until their feature
   screens are implemented. Support does not introduce a replacement chat system.
 - Community dismissal lasts for the current Home route; no account preference
