@@ -10,8 +10,5 @@ Future<void> main() async {
   await session.signIn();
   await SupportFixture.install();
   await WidgetsBinding.instance.endOfFrame;
-  await getIt<AppRouter>().replaceAll([
-    const HomeRoute(),
-    const SupportRoute(),
-  ]);
+  await getIt<AppRouter>().replaceAll([const HomeRoute(), SupportRoute()]);
 }

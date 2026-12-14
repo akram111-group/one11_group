@@ -6,6 +6,128 @@ import '../utils/assets_generated/fonts.gen.dart';
 /// English Figma styles normalized to the 393 x 852 app viewport.
 /// See docs/design_tokens.md for sample nodes, scale and exceptions.
 abstract final class AppTypography {
+  static const newsArticleCountry = TextStyle(
+    fontSize: 12.5,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const newsReadingTime = TextStyle(
+    fontSize: 12.5,
+    fontWeight: FontWeight.w500,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const newsArticleTitle = TextStyle(
+    fontSize: 24,
+    fontWeight: FontWeight.w700,
+    height: 1.25,
+    letterSpacing: -0.24,
+  );
+  static const newsArticleMetadata = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const newsArticleBody = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w300,
+    height: 1.65,
+    letterSpacing: -0.08,
+  );
+  static const newsAdvisor = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w700,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+
+  static const newsTitle = TextStyle(
+    fontSize: 30,
+    fontWeight: FontWeight.w700,
+    height: 1.5,
+    letterSpacing: -0.3,
+  );
+  static const newsDescription = TextStyle(
+    fontSize: 14.5,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const newsFilter = TextStyle(
+    fontSize: 13.5,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const newsFeaturedMetadata = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const newsMetadata = TextStyle(
+    fontSize: 11.5,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const newsFeaturedTitle = TextStyle(
+    fontSize: 17,
+    fontWeight: FontWeight.w700,
+    height: 1.375,
+    letterSpacing: -0.08,
+  );
+  static const newsCardTitle = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w700,
+    height: 1.375,
+    letterSpacing: -0.08,
+  );
+  static const newsSummary = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w300,
+    height: 1.625,
+    letterSpacing: -0.08,
+  );
+
+  static const servicesTitle = TextStyle(
+    fontSize: 30,
+    fontWeight: FontWeight.w700,
+    height: 1.5,
+    letterSpacing: -.3,
+  );
+  static const servicesSearch = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const servicesFilter = TextStyle(
+    fontSize: 13.5,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const servicesSection = TextStyle(
+    fontSize: 17,
+    fontWeight: FontWeight.w700,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const servicesTile = TextStyle(
+    fontSize: 10,
+    fontWeight: FontWeight.w600,
+    height: 1.25,
+    letterSpacing: -.1,
+  );
+  static const servicesFeaturedTile = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    height: 1.25,
+    letterSpacing: -.08,
+  );
   static const accountDetailsTitle = TextStyle(
     fontSize: 26,
     fontWeight: FontWeight.w700,

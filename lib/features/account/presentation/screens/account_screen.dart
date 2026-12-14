@@ -183,7 +183,7 @@ class _AccountBodyState extends State<_AccountBody> {
       return;
     }
     if (destination == AccountDestination.support) {
-      await context.router.root.push(const SupportRoute());
+      await context.router.root.push(SupportRoute());
       return;
     }
     if (widget.guest) {

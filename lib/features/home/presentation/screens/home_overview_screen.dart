@@ -171,8 +171,10 @@ class _HomeViewState extends State<_HomeView> {
       unawaited(_openSuggestion());
     } else if (destination == HomeDestination.community) {
       unawaited(_openCommunity());
+    } else if (destination == HomeDestination.news) {
+      context.router.root.push(const NewsRoute());
     } else if (destination == HomeDestination.support) {
-      context.router.root.push(const SupportRoute());
+      context.router.root.push(SupportRoute());
     } else if (destination == HomeDestination.visa) {
       context.router.root.push(VisaRoute());
     } else if (destination == HomeDestination.calculator) {

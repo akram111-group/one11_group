@@ -86,6 +86,10 @@ flutter:
     - assets/icons/svg/support/
     - assets/icons/svg/calculator/
     - assets/icons/svg/visa/
+    - assets/icons/svg/services/
+    - assets/icons/png/services/
+    - assets/icons/png/news/
+    - assets/icons/svg/news/
     - assets/icons/svg/account_details/
     - assets/icons/png/account/
 

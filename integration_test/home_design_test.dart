@@ -40,10 +40,7 @@ void main() {
       await binding.takeScreenshot('home-$platform-en');
       await tester.tap(find.byKey(const ValueKey('home-view-services')));
       await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('services-empty-screen')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const ValueKey('services-screen')), findsOneWidget);
       await binding.takeScreenshot('home-$platform-services-empty');
       await tester.tap(find.byKey(const ValueKey('home-nav-home')));
       await tester.pumpAndSettle();

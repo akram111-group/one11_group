@@ -28,7 +28,7 @@ void main() {
       });
       await settings.setLanguage(LanguageEnum.english);
       await settings.setThemeMode(ThemeMode.light);
-      unawaited(getIt<AppRouter>().push(const SupportRoute()));
+      unawaited(getIt<AppRouter>().push(SupportRoute()));
       await tester.pumpAndSettle();
       if (Platform.isAndroid) await binding.convertFlutterSurfaceToImage();
       final platform = Platform.isIOS ? 'ios' : 'android';

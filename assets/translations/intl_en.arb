@@ -406,5 +406,34 @@
         "type": "String"
       }
     }
-  }
+  },
+  "services_title": "Services",
+  "services_search": "Search services",
+  "services_all": "All",
+  "services_immigration": "Immigration",
+  "services_documents": "Documents",
+  "services_wealth": "Wealth",
+  "services_legal": "Legal",
+  "services_immigration_section": "Citizenship & immigration",
+  "services_documents_section": "Documents & information",
+  "services_wealth_section": "Wealth & property",
+  "services_legal_section": "Legal services",
+  "services_no_results": "No matching services found.",
+  "services_reset_filters": "Clear filters",
+  "news_title": "News",
+  "news_description": "Immigration and investment updates from 111 Group.",
+  "news_all": "All",
+  "news_country_us": "United States",
+  "news_country_canada": "Canada",
+  "news_country_malta": "Malta",
+  "news_country_uae": "United Arab Emirates",
+  "news_empty": "No news in this category yet.",
+  "news_save": "Save article",
+  "news_unsave": "Remove saved article",
+  "news_share": "Share article",
+  "news_reading_time": "{minutes} min read",
+  "news_update": "{date} · Update from 111 Group",
+  "news_advisor": "Talk to an advisor about this",
+  "news_advisor_draft": "I would like to speak to an advisor about: {title}",
+  "news_back": "Back"
 }

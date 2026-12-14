@@ -60,7 +60,8 @@ replaced by native system UI.
   bottom bar. Its `HomeOverviewScreen` child owns the disposable `HomeCubit`,
   generated search form and community-dismiss state. The shell owns Home's scroll
   controller. Tab changes preserve Home's content, form and scroll position.
-- Services, Applications and Appointments remain separate empty route pages.
+- Services now opens the full catalogue documented in services_screen.md;
+  Applications and Appointments remain separate empty route pages.
   Account now has its requested Figma design and its own repository/cubit; it does
   not reuse Home data. See docs/account_screen.md.
 - Separate widgets implement hero/header/statistics, shortcuts, service grid,
@@ -95,7 +96,7 @@ replaced by native system UI.
 - Search filters the bundled service titles/subtitles in the active language;
   clear restores the four cards. Country-provider search awaits real catalogue
   data/API. Search is not represented as a completed remote search feature.
-- View Services and the Services tab open the same empty Services page. Calendar
+- View Services and the Services tab open the same catalogue page. Calendar
   opens the empty Appointments page. All five tabs use the same bar and selection
   styling driven by the active route. Back from another tab returns to Home;
   returning preserves Home's scroll, while reselecting active Home scrolls to top.
@@ -187,3 +188,5 @@ Visual comparisons: `output/reviews/home-figma-comparison.png` and
 The former records the initial Figma baseline. The current user-directed
 before/after is `output/reviews/home-refinement-comparison.png`; the native
 iPhone review shows the refined design.
+
+The News shortcut now opens the public News listing route; see [news_screen.md](news_screen.md).

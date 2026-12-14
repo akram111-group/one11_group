@@ -61,3 +61,13 @@ existing exact Back SVG and source Unicode flags reused. Mapping and geometry:
 
 Visa requirements originals: eleven SVGs in assets/icons/svg/visa, with the
 exact existing Back SVG reused. Mapping: [visa_requirements.md](visa_requirements.md).
+
+Services catalogue originals: 25 PNGs in assets/icons/png/services and the
+search SVG in assets/icons/svg/services. Mapping: [services_screen.md](services_screen.md).
+
+News listing uses five unchanged Figma photographs and five original SVGs in
+assets/icons/png/news and assets/icons/svg/news. Source nodes, native dimensions,
+cover crops and rendered slots are recorded in [news_screen.md](news_screen.md).
+
+News article detail reuses the exact listing hero export with its distinct Figma
+cover crop, plus five unchanged SVGs. See [news_article_screen.md](news_article_screen.md).

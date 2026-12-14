@@ -27,19 +27,21 @@ import '../widgets/support_visit.dart';
 
 @RoutePage()
 class SupportScreen extends StatelessWidget {
-  const SupportScreen({super.key});
+  const SupportScreen({this.initialMessage = '', super.key});
+  final String initialMessage;
   @override
   Widget build(BuildContext context) => MultiBlocProvider(
     providers: [
       BlocProvider(create: (_) => getIt<SupportTicketsCubit>()),
       BlocProvider(create: (_) => getIt<CreateSupportTicketCubit>()),
     ],
-    child: const _SupportView(),
+    child: _SupportView(initialMessage: initialMessage),
   );
 }
 
 class _SupportView extends StatefulWidget {
-  const _SupportView();
+  const _SupportView({required this.initialMessage});
+  final String initialMessage;
   @override
   State<_SupportView> createState() => _SupportViewState();
 }
@@ -172,11 +174,17 @@ class _SupportViewState extends State<_SupportView> {
 
   @override
   Widget build(BuildContext context) => SupportTicketFormInputFormBuilder(
-    model: const SupportTicketFormInput(),
+    model: SupportTicketFormInput(
+      message: widget.initialMessage,
+      topic: widget.initialMessage.isEmpty ? null : SupportTopic.other,
+    ),
     builder: (context, form, _) => MultiBlocListener(
       listeners: [
         BlocListener<AuthCubit, AuthStatus>(
           bloc: getIt<AuthCubit>(),
+          listenWhen: (previous, current) =>
+              previous == AuthStatus.authenticated ||
+              current == AuthStatus.authenticated,
           listener: (context, status) {
             if (status == AuthStatus.authenticated) {
               context.read<SupportTicketsCubit>().load();

@@ -179,63 +179,53 @@ void main() {
     }
   }
 
-  testWidgets(
-    'tabs open empty pages, select correctly, and preserve Home state',
-    (tester) async {
-      await open(tester);
-      final scroll = tester.state<ScrollableState>(
-        find.byType(Scrollable).first,
-      );
-      await tester.ensureVisible(search);
-      await tester.enterText(search, 'attestation');
-      FocusManager.instance.primaryFocus?.unfocus();
+  testWidgets('tabs select correctly and preserve Home state', (tester) async {
+    await open(tester);
+    final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    await tester.ensureVisible(search);
+    await tester.enterText(search, 'attestation');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    final offset = scroll.position.pixels;
+    for (final tab in ['services', 'applications', 'appointments', 'account']) {
+      await tester.tap(find.byKey(ValueKey('home-nav-$tab')));
       await tester.pumpAndSettle();
-      final offset = scroll.position.pixels;
-      for (final tab in [
-        'services',
-        'applications',
-        'appointments',
-        'account',
-      ]) {
-        await tester.tap(find.byKey(ValueKey('home-nav-$tab')));
-        await tester.pumpAndSettle();
-        expect(
-          find.byKey(
-            ValueKey(tab == 'account' ? 'account-screen' : '$tab-empty-screen'),
+      expect(
+        find.byKey(
+          ValueKey(
+            tab == 'account'
+                ? 'account-screen'
+                : tab == 'services'
+                ? 'services-screen'
+                : '$tab-empty-screen',
           ),
-          findsOneWidget,
-        );
-        expect(find.byKey(const ValueKey('home-search')), findsNothing);
-        final bar = tester.widget<HomeBottomNavigation>(
-          find.byType(HomeBottomNavigation),
-        );
-        expect(bar.selected.name, tab);
-        expect(tester.takeException(), isNull);
-      }
-      await getIt<AppRouter>().maybePopTop();
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('home-search')), findsOneWidget);
-      expect(
-        tester.widget<EditableText>(search).controller.text,
-        'attestation',
-      );
-      expect(scroll.position.pixels, offset);
-      await tester.tap(find.byKey(const ValueKey('home-nav-home')));
-      await tester.pumpAndSettle();
-      expect(scroll.position.pixels, 0);
-      await tester.tap(find.byKey(const ValueKey('home-view-services')));
-      await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('services-empty-screen')),
+        ),
         findsOneWidget,
       );
-      await tester.tap(find.byKey(const ValueKey('home-nav-home')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('home-sign-in')));
-      await tester.pumpAndSettle();
-      expect(getIt<AppRouter>().current.name, SignInRoute.name);
-    },
-  );
+      expect(find.byKey(const ValueKey('home-search')), findsNothing);
+      final bar = tester.widget<HomeBottomNavigation>(
+        find.byType(HomeBottomNavigation),
+      );
+      expect(bar.selected.name, tab);
+      expect(tester.takeException(), isNull);
+    }
+    await getIt<AppRouter>().maybePopTop();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('home-search')), findsOneWidget);
+    expect(tester.widget<EditableText>(search).controller.text, 'attestation');
+    expect(scroll.position.pixels, offset);
+    await tester.tap(find.byKey(const ValueKey('home-nav-home')));
+    await tester.pumpAndSettle();
+    expect(scroll.position.pixels, 0);
+    await tester.tap(find.byKey(const ValueKey('home-view-services')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('services-screen')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('home-nav-home')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('home-sign-in')));
+    await tester.pumpAndSettle();
+    expect(getIt<AppRouter>().current.name, SignInRoute.name);
+  });
 
   testWidgets('search filters bundled services and clear restores them', (
     tester,

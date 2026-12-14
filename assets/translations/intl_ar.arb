@@ -406,5 +406,34 @@
         "type": "String"
       }
     }
-  }
+  },
+  "services_title": "الخدمات",
+  "services_search": "ابحث عن خدمة",
+  "services_all": "الكل",
+  "services_immigration": "الهجرة",
+  "services_documents": "المستندات",
+  "services_wealth": "الثروات",
+  "services_legal": "القانونية",
+  "services_immigration_section": "الجنسية والهجرة",
+  "services_documents_section": "المستندات والمعلومات",
+  "services_wealth_section": "الثروات والعقارات",
+  "services_legal_section": "الخدمات القانونية",
+  "services_no_results": "لم يتم العثور على خدمات مطابقة.",
+  "services_reset_filters": "مسح عوامل التصفية",
+  "news_title": "الأخبار",
+  "news_description": "آخر أخبار الهجرة والاستثمار من مجموعة 111.",
+  "news_all": "الكل",
+  "news_country_us": "الولايات المتحدة",
+  "news_country_canada": "كندا",
+  "news_country_malta": "مالطا",
+  "news_country_uae": "الإمارات العربية المتحدة",
+  "news_empty": "لا توجد أخبار في هذا القسم حاليًا.",
+  "news_save": "حفظ المقال",
+  "news_unsave": "إلغاء حفظ المقال",
+  "news_share": "مشاركة المقال",
+  "news_reading_time": "{minutes} دقائق للقراءة",
+  "news_update": "{date} · تحديث من مجموعة 111",
+  "news_advisor": "تحدث إلى مستشار حول هذا الخبر",
+  "news_advisor_draft": "أرغب في التحدث إلى مستشار حول: {title}",
+  "news_back": "رجوع"
 }

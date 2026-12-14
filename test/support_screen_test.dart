@@ -90,7 +90,7 @@ void main() {
     final repo = fixture ?? SupportFixture();
     await pumpAuthApp(
       tester,
-      route: const SupportRoute(),
+      route: SupportRoute(),
       language: language,
       theme: theme,
       afterInjection: () async {

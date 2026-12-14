@@ -20,6 +20,8 @@ import '../../../features/calculator/presentation/screens/calculator_result_scre
 import '../../../features/visa/presentation/screens/visa_screen.dart';
 import '../../../features/visa/domain/entities/visa_selection.dart';
 import '../../../features/visa/presentation/screens/visa_requirements_screen.dart';
+import '../../../features/news/presentation/screens/news_screen.dart';
+import '../../../features/news/presentation/screens/news_article_screen.dart';
 import 'auth_guard.dart';
 import '../../../features/home/presentation/screens/home_screen.dart';
 import '../../../features/settings/presentation/screens/settings_screen.dart';
@@ -64,6 +66,8 @@ class AppRouter extends RootStackRouter {
       path: '/account/safety-box-pin',
       guards: [_authGuard],
     ),
+    AutoRoute(page: NewsRoute.page, path: '/news'),
+    AutoRoute(page: NewsArticleRoute.page, path: '/news/:articleId'),
     AutoRoute(page: SupportRoute.page, path: '/support'),
     AutoRoute(page: CalculatorRoute.page, path: '/calculator'),
     AutoRoute(page: VisaRoute.page, path: '/visa'),
