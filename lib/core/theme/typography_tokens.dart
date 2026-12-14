@@ -6,6 +6,212 @@ import '../utils/assets_generated/fonts.gen.dart';
 /// English Figma styles normalized to the 393 x 852 app viewport.
 /// See docs/design_tokens.md for sample nodes, scale and exceptions.
 abstract final class AppTypography {
+  static const paymentsCardTitle = TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w700,
+    height: 1.375,
+    letterSpacing: -0.08,
+  );
+  static const paymentsMetadata = TextStyle(
+    fontSize: 12.5,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const paymentsCardAmount = TextStyle(
+    fontSize: 17,
+    fontWeight: FontWeight.w300,
+    height: 1,
+    letterSpacing: -0.08,
+  );
+  static const paymentsAmount = TextStyle(
+    fontSize: 34,
+    fontWeight: FontWeight.w700,
+    height: 1,
+    letterSpacing: -0.34,
+  );
+  static const paymentsDetailTitle = TextStyle(
+    fontSize: 19,
+    fontWeight: FontWeight.w700,
+    height: 1.375,
+    letterSpacing: -0.08,
+  );
+  static const paymentsDetailReference = TextStyle(
+    fontSize: 13.5,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const paymentsLineLabel = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const paymentsLineValue = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const paymentsApplication = TextStyle(
+    fontSize: 14.5,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const paymentsApplicationCaption = TextStyle(
+    fontSize: 11.5,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const paymentsPay = TextStyle(
+    fontSize: 16.5,
+    fontWeight: FontWeight.w700,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const applicationsCardTitle = TextStyle(
+    fontSize: 15.5,
+    fontWeight: FontWeight.w700,
+    height: 1.375,
+    letterSpacing: -.08,
+  );
+  static const applicationsReference = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const applicationsBadge = TextStyle(
+    fontSize: 11.5,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const applicationsFactLabel = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const applicationsFactValue = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const applicationsNote = TextStyle(
+    fontSize: 12.5,
+    fontWeight: FontWeight.w300,
+    height: 1.375,
+    letterSpacing: -.08,
+  );
+  static const applicationsCount = TextStyle(
+    fontSize: 12.5,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const applicationsDetailTitle = TextStyle(
+    fontSize: 17,
+    fontWeight: FontWeight.w700,
+    height: 1.25,
+    letterSpacing: -.08,
+  );
+  static const applicationsSection = TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w700,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const applicationsStage = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    height: 1.25,
+    letterSpacing: -.08,
+  );
+  static const applicationsStagePending = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w300,
+    height: 1.25,
+    letterSpacing: -.08,
+  );
+  static const applicationsStageDescription = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const appointmentsBadgeMonth = TextStyle(
+    fontSize: 10,
+    fontWeight: FontWeight.w600,
+    height: 1,
+    letterSpacing: -.08,
+  );
+  static const appointmentsBadgeDay = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w700,
+    height: 1.25,
+    letterSpacing: -.08,
+  );
+
+  static const appointmentsTitle = TextStyle(
+    fontSize: 26,
+    fontWeight: FontWeight.w700,
+    height: 1.25,
+    letterSpacing: -0.26,
+  );
+  static const appointmentsDescription = TextStyle(
+    fontSize: 14.5,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const appointmentsTab = TextStyle(
+    fontSize: 13.5,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const appointmentsMonth = TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w700,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const appointmentsWeekday = TextStyle(
+    fontSize: 11,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const appointmentsDay = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const appointmentsDateHeading = TextStyle(
+    fontSize: 12.5,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const appointmentsItemTitle = TextStyle(
+    fontSize: 14.5,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const appointmentsMetadata = TextStyle(
+    fontSize: 12.5,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+
   static const newsArticleCountry = TextStyle(
     fontSize: 12.5,
     fontWeight: FontWeight.w600,

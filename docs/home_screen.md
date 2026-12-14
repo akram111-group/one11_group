@@ -190,3 +190,6 @@ before/after is `output/reviews/home-refinement-comparison.png`; the native
 iPhone review shows the refined design.
 
 The News shortcut now opens the public News listing route; see [news_screen.md](news_screen.md).
+
+Appointments now opens the implemented Calendar/List feature, including from the
+Calendar shortcut. See [appointments_screens.md](appointments_screens.md).

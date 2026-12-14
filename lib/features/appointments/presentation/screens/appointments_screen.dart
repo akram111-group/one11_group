@@ -1,23 +1,333 @@
+import 'dart:async';
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/domain/entities/failures.dart';
+import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
+import '../../../../core/presentation/blocs/request/request_cubit.dart';
+import '../../../../core/presentation/routes/app_router.dart';
+import '../../../../core/presentation/routes/navigation_service.dart';
+import '../../../../core/presentation/widgets/base_empty_widget.dart';
+import '../../../../core/presentation/widgets/base_error_widget.dart';
+import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
+import '../../../../core/utils/ext/failure_ext.dart';
+import '../../../../core/utils/ext/screen_utils_ext.dart';
+import '../../../../injection.dart';
+import '../blocs/appointments_cubit.dart';
+import '../widgets/appointment_calendar.dart';
+import '../widgets/appointment_item.dart';
+import '../widgets/appointments_header.dart';
+import '../widgets/appointments_list.dart';
+import '../widgets/appointments_styles.dart';
+import '../widgets/appointments_view_tabs.dart';
 
-/// Navigation destination; the feature design and data will be added separately.
 @RoutePage()
-class AppointmentsScreen extends StatelessWidget {
+class AppointmentsScreen extends StatefulWidget {
   const AppointmentsScreen({super.key});
+  @override
+  State<AppointmentsScreen> createState() => _AppointmentsScreenState();
+}
+
+class _AppointmentsScreenState extends State<AppointmentsScreen> {
+  bool _listView = false;
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_restore());
+  }
+
+  Future<void> _restore() async {
+    final auth = getIt<AuthCubit>();
+    if (auth.state != AuthStatus.unknown) return;
+    try {
+      await auth.restore();
+    } on Exception {
+      if (mounted) {
+        getIt<NavigationService>().showMessage(
+          const CacheFailure().localizedMessage(context),
+        );
+      }
+    }
+  }
 
   @override
-  Widget build(BuildContext context) => Column(
-    key: const ValueKey('appointments-empty-screen'),
+  Widget build(BuildContext context) => BlocBuilder<AuthCubit, AuthStatus>(
+    bloc: getIt<AuthCubit>(),
+    builder: (context, status) {
+      final guest = status != AuthStatus.authenticated;
+      return BlocProvider(
+        key: ValueKey('${status.name}-${getIt<AuthCubit>().revision}'),
+        create: (_) {
+          final cubit = getIt<AppointmentsCubit>()
+            ..initialize(authenticated: !guest);
+          if (_listView) cubit.loadList();
+          return cubit;
+        },
+        child: _AppointmentsView(
+          guest: guest,
+          listView: _listView,
+          onViewChanged: (value) => setState(() => _listView = value),
+        ),
+      );
+    },
+  );
+}
+
+class _AppointmentsView extends StatefulWidget {
+  const _AppointmentsView({
+    required this.guest,
+    required this.listView,
+    required this.onViewChanged,
+  });
+  final bool guest, listView;
+  final ValueChanged<bool> onViewChanged;
+  @override
+  State<_AppointmentsView> createState() => _AppointmentsViewState();
+}
+
+class _AppointmentsViewState extends State<_AppointmentsView>
+    with WidgetsBindingObserver {
+  final _calendarScroll = ScrollController(), _listScroll = ScrollController();
+  bool _signingIn = false;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _calendarScroll.dispose();
+    _listScroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      context.read<AppointmentsCubit>().updateToday();
+    }
+  }
+
+  void _pending() => getIt<NavigationService>().showMessage(
+    context.l10n.page_unavailable_message,
+  );
+  void _view(bool list) {
+    if (list == widget.listView) return;
+    widget.onViewChanged(list);
+    context.read<AppointmentsCubit>().updateToday();
+    if (list) context.read<AppointmentsCubit>().loadList();
+  }
+
+  Future<void> _signIn() async {
+    if (_signingIn) return;
+    _signingIn = true;
+    final router = context.router.root;
+    try {
+      await router.push(SignInRoute(onAuthenticated: () => router.maybePop()));
+    } finally {
+      _signingIn = false;
+    }
+  }
+
+  @override
+  Widget build(
+    BuildContext context,
+  ) => BlocConsumer<AppointmentsCubit, AppointmentsState>(
+    listenWhen: (previous, state) =>
+        previous.calendar.status != state.calendar.status ||
+        previous.day.status != state.day.status ||
+        previous.list.status != state.list.status,
+    listener: (context, state) {
+      final failure = widget.listView
+          ? (state.list.status == RequestStatus.failure &&
+                    state.list.data != null
+                ? state.list.failure
+                : null)
+          : state.calendar.status == RequestStatus.failure &&
+                state.calendar.data != null
+          ? state.calendar.failure
+          : state.day.status == RequestStatus.failure && state.day.data != null
+          ? state.day.failure
+          : null;
+      if (failure != null) {
+        getIt<NavigationService>().showMessage(
+          failure.localizedMessage(context),
+        );
+      }
+    },
+    builder: (context, state) {
+      final light = context.theme.brightness == Brightness.light;
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: (light ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light)
+            .copyWith(
+              statusBarColor: context.colors.blackAlpha0,
+              systemNavigationBarColor: context.colors.surface,
+              systemNavigationBarIconBrightness: light
+                  ? Brightness.dark
+                  : Brightness.light,
+              systemNavigationBarContrastEnforced: false,
+            ),
+        child: ColoredBox(
+          key: const ValueKey('appointments-screen'),
+          color: context.colors.surface,
+          child: SafeArea(
+            bottom: false,
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: RefreshIndicator(
+                  onRefresh: () => widget.listView
+                      ? context.read<AppointmentsCubit>().loadList(
+                          refresh: true,
+                        )
+                      : context.read<AppointmentsCubit>().refresh(),
+                  child: CustomScrollView(
+                    key: PageStorageKey(
+                      widget.listView
+                          ? 'appointments-list-scroll'
+                          : 'appointments-scroll',
+                    ),
+                    controller: widget.listView ? _listScroll : _calendarScroll,
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: AppointmentsHeader(onBook: _pending),
+                      ),
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            24.0.wMin,
+                            18.0.hMax,
+                            24.0.wMin,
+                            0,
+                          ),
+                          child: AppointmentsViewTabs(
+                            listView: widget.listView,
+                            onChanged: _view,
+                          ),
+                        ),
+                      ),
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            24.0.wMin,
+                            (widget.listView ? 18.0 : 14.0).hMax,
+                            24.0.wMin,
+                            24.0.hMax + MediaQuery.paddingOf(context).bottom,
+                          ),
+                          child: widget.listView
+                              ? _list(context, state)
+                              : _calendar(context, state),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+  Widget _guest(BuildContext context) => BaseEmptyWidget(
+    message: context.l10n.appointments_sign_in,
+    action: TextButton(
+      key: const ValueKey('appointments-sign-in'),
+      onPressed: _signIn,
+      child: Text(context.l10n.appointments_sign_in_action),
+    ),
+  );
+  Widget _list(BuildContext context, AppointmentsState state) {
+    if (widget.guest) return _guest(context);
+    if (state.list.data != null) {
+      return AppointmentsList(
+        items: state.list.data!,
+        nowUtc: state.nowUtc,
+        onSelected: (_) => _pending(),
+      );
+    }
+    if (state.list.status == RequestStatus.failure) {
+      return BaseErrorWidget(
+        failure: state.list.failure,
+        onRetry: () => context.read<AppointmentsCubit>().loadList(),
+      );
+    }
+    return const Center(child: CircularProgressIndicator.adaptive());
+  }
+
+  Widget _calendar(BuildContext context, AppointmentsState state) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: context.colors.homeBackground,
-        surfaceTintColor: context.colors.homeBackground,
-        title: Text(context.l10n.home_nav_appointments),
+      AppointmentCalendar(
+        state: state,
+        onMonth: context.read<AppointmentsCubit>().moveMonth,
+        onDay: context.read<AppointmentsCubit>().selectDay,
       ),
-      const Expanded(child: SizedBox.expand()),
+      if (state.calendar.status == RequestStatus.loading &&
+          state.calendar.data == null)
+        const LinearProgressIndicator(minHeight: 2),
+      if (state.calendar.status == RequestStatus.failure &&
+          state.calendar.data == null)
+        BaseErrorWidget(
+          failure: state.calendar.failure,
+          onRetry: context.read<AppointmentsCubit>().refresh,
+        ),
+      SizedBox(height: 16.0.hMax),
+      Padding(
+        padding: EdgeInsets.symmetric(horizontal: 4.0.wMin),
+        child: Semantics(
+          header: true,
+          liveRegion: true,
+          child: Text(
+            AppointmentsStyles.selectedDay(context, state.selectedDay),
+            key: const ValueKey('appointments-selected-date'),
+            style: AppointmentsStyles.text(
+              context,
+              AppTypography.appointmentsDateHeading,
+              color: context.colors.accountSupportingText,
+            ),
+          ),
+        ),
+      ),
+      SizedBox(height: 8.0.hMax),
+      _day(context, state),
     ],
   );
+  Widget _day(BuildContext context, AppointmentsState state) {
+    if (widget.guest) return _guest(context);
+    final items = state.day.data;
+    if (items != null) {
+      if (items.isEmpty) {
+        return BaseEmptyWidget(message: context.l10n.appointments_empty);
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var index = 0; index < items.length; index++) ...[
+            if (index > 0) SizedBox(height: 10.0.hMax),
+            AppointmentItem(appointment: items[index], onSelected: _pending),
+          ],
+        ],
+      );
+    }
+    if (state.day.status == RequestStatus.failure) {
+      return BaseErrorWidget(
+        failure: state.day.failure,
+        onRetry: context.read<AppointmentsCubit>().retryDay,
+      );
+    }
+    if (state.calendar.status == RequestStatus.failure) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: EdgeInsets.all(24.0.hMax),
+      child: const Center(child: CircularProgressIndicator.adaptive()),
+    );
+  }
 }

@@ -195,8 +195,10 @@ void main() {
           ValueKey(
             tab == 'account'
                 ? 'account-screen'
-                : tab == 'services'
-                ? 'services-screen'
+                : tab == 'services' ||
+                      tab == 'appointments' ||
+                      tab == 'applications'
+                ? '$tab-screen'
                 : '$tab-empty-screen',
           ),
         ),

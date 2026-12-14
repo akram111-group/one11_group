@@ -435,5 +435,91 @@
   "news_update": "{date} · Update from 111 Group",
   "news_advisor": "Talk to an advisor about this",
   "news_advisor_draft": "I would like to speak to an advisor about: {title}",
-  "news_back": "Back"
+  "news_back": "Back",
+  "appointments_title": "Appointments",
+  "appointments_description": "Consultations and office visits.",
+  "appointments_book": "Book an appointment",
+  "appointments_calendar": "Calendar",
+  "appointments_list": "List",
+  "appointments_previous_month": "Previous month",
+  "appointments_next_month": "Next month",
+  "appointments_empty": "No appointments for this day.",
+  "appointments_sign_in": "Sign in to view your appointments.",
+  "appointments_sign_in_action": "Sign in",
+  "appointments_video": "Video call",
+  "appointments_office": "Office visit",
+  "appointments_has_events": "Has appointments",
+  "appointments_today": "Today",
+  "appointments_monday": "M",
+  "appointments_tuesday": "T",
+  "appointments_wednesday": "W",
+  "appointments_thursday": "T",
+  "appointments_friday": "F",
+  "appointments_saturday": "S",
+  "appointments_sunday": "S",
+  "appointments_upcoming": "Upcoming",
+  "appointments_past": "Past",
+  "appointments_no_upcoming": "No upcoming appointments.",
+  "appointments_no_past": "No past appointments.",
+  "appointments_office_short": "Office",
+  "appointments_badge_september": "Sept",
+  "applications_description": "Track every step from start to passport.",
+  "applications_all": "All",
+  "applications_in_progress": "In progress",
+  "applications_action_needed": "Action needed",
+  "applications_submitted": "Submitted",
+  "applications_completed": "Completed",
+  "applications_owner": "Owner",
+  "applications_count": "{count, plural, one{1 application} other{{count} applications}}",
+  "applications_applicant": "Applicant",
+  "applications_type": "Type",
+  "applications_start": "Start new application",
+  "applications_details": "Application details",
+  "applications_reference": "Application no.",
+  "applications_office": "Office",
+  "applications_progress": "Progress",
+  "applications_documents": "Documents",
+  "applications_fees": "Fees",
+  "applications_empty": "No applications match these filters.",
+  "applications_sign_in": "Sign in to view your applications.",
+  "applications_no_progress": "Progress updates will appear here when available.",
+  "@applications_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "payments_title": "Payments",
+  "payments_description": "Fees for your applications, in one place.",
+  "payments_due": "Due",
+  "payments_overdue": "Overdue",
+  "payments_paid": "Paid",
+  "payments_due_date": "Due {date}",
+  "payments_paid_date": "Paid {date}",
+  "payments_application": "Application",
+  "payments_breakdown": "Breakdown",
+  "payments_total": "Total",
+  "payments_pay": "Pay",
+  "payments_pdf": "PDF",
+  "payments_empty": "No payments match your search or filter.",
+  "payments_sign_in": "Sign in to view your payments.",
+  "payments_checkout_pending": "Secure checkout will be available once the payment service is connected.",
+  "payments_pdf_pending": "Invoice PDF download will be available once the invoice service is connected.",
+  "payments_breakdown_pending": "The fee breakdown will appear here when available.",
+  "@payments_due_date": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@payments_paid_date": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "payments_search": "Search"
 }

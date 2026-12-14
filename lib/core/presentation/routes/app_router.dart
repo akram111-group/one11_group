@@ -22,6 +22,11 @@ import '../../../features/visa/domain/entities/visa_selection.dart';
 import '../../../features/visa/presentation/screens/visa_requirements_screen.dart';
 import '../../../features/news/presentation/screens/news_screen.dart';
 import '../../../features/news/presentation/screens/news_article_screen.dart';
+import '../../../features/applications/presentation/screens/applications_overview_screen.dart';
+import '../../../features/applications/presentation/screens/application_detail_screen.dart';
+import '../../../features/account/presentation/screens/account_overview_screen.dart';
+import '../../../features/payments/presentation/screens/payments_screen.dart';
+import '../../../features/payments/presentation/screens/payment_detail_screen.dart';
 import 'auth_guard.dart';
 import '../../../features/home/presentation/screens/home_screen.dart';
 import '../../../features/settings/presentation/screens/settings_screen.dart';
@@ -51,9 +56,35 @@ class AppRouter extends RootStackRouter {
       children: [
         AutoRoute(page: HomeOverviewRoute.page, path: ''),
         AutoRoute(page: ServicesRoute.page, path: 'services'),
-        AutoRoute(page: ApplicationsRoute.page, path: 'applications'),
+        AutoRoute(
+          page: ApplicationsRoute.page,
+          path: 'applications',
+          children: [
+            AutoRoute(
+              page: ApplicationsOverviewRoute.page,
+              path: '',
+              initial: true,
+            ),
+            AutoRoute(
+              page: ApplicationDetailRoute.page,
+              path: ':applicationId',
+              guards: [_authGuard],
+            ),
+          ],
+        ),
         AutoRoute(page: AppointmentsRoute.page, path: 'appointments'),
-        AutoRoute(page: AccountRoute.page, path: 'account'),
+        AutoRoute(
+          page: AccountRoute.page,
+          path: 'account',
+          children: [
+            AutoRoute(page: AccountOverviewRoute.page, path: '', initial: true),
+            AutoRoute(
+              page: PaymentsRoute.page,
+              path: 'payments',
+              guards: [_authGuard],
+            ),
+          ],
+        ),
       ],
     ),
     AutoRoute(
@@ -64,6 +95,11 @@ class AppRouter extends RootStackRouter {
     AutoRoute(
       page: SafetyBoxPinRoute.page,
       path: '/account/safety-box-pin',
+      guards: [_authGuard],
+    ),
+    AutoRoute(
+      page: PaymentDetailRoute.page,
+      path: '/payments/:invoiceId',
       guards: [_authGuard],
     ),
     AutoRoute(page: NewsRoute.page, path: '/news'),

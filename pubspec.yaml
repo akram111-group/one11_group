@@ -90,6 +90,9 @@ flutter:
     - assets/icons/png/services/
     - assets/icons/png/news/
     - assets/icons/svg/news/
+    - assets/icons/svg/appointments/
+    - assets/icons/svg/applications/
+    - assets/icons/svg/payments/
     - assets/icons/svg/account_details/
     - assets/icons/png/account/
 

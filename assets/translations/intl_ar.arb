@@ -435,5 +435,91 @@
   "news_update": "{date} · تحديث من مجموعة 111",
   "news_advisor": "تحدث إلى مستشار حول هذا الخبر",
   "news_advisor_draft": "أرغب في التحدث إلى مستشار حول: {title}",
-  "news_back": "رجوع"
+  "news_back": "رجوع",
+  "appointments_title": "المواعيد",
+  "appointments_description": "الاستشارات وزيارات المكتب.",
+  "appointments_book": "حجز موعد",
+  "appointments_calendar": "التقويم",
+  "appointments_list": "القائمة",
+  "appointments_previous_month": "الشهر السابق",
+  "appointments_next_month": "الشهر التالي",
+  "appointments_empty": "لا توجد مواعيد في هذا اليوم.",
+  "appointments_sign_in": "سجّل الدخول لعرض مواعيدك.",
+  "appointments_sign_in_action": "تسجيل الدخول",
+  "appointments_video": "مكالمة فيديو",
+  "appointments_office": "زيارة المكتب",
+  "appointments_has_events": "توجد مواعيد",
+  "appointments_today": "اليوم",
+  "appointments_monday": "ن",
+  "appointments_tuesday": "ث",
+  "appointments_wednesday": "ر",
+  "appointments_thursday": "خ",
+  "appointments_friday": "ج",
+  "appointments_saturday": "س",
+  "appointments_sunday": "ح",
+  "appointments_upcoming": "القادمة",
+  "appointments_past": "السابقة",
+  "appointments_no_upcoming": "لا توجد مواعيد قادمة.",
+  "appointments_no_past": "لا توجد مواعيد سابقة.",
+  "appointments_office_short": "المكتب",
+  "appointments_badge_september": "سبتمبر",
+  "applications_description": "تابع كل خطوة من بدء الطلب حتى جواز السفر.",
+  "applications_all": "الكل",
+  "applications_in_progress": "قيد التنفيذ",
+  "applications_action_needed": "إجراء مطلوب",
+  "applications_submitted": "مُقدّم",
+  "applications_completed": "مكتمل",
+  "applications_owner": "صاحب الطلب",
+  "applications_count": "{count, plural, zero{لا توجد طلبات} one{طلب واحد} two{طلبان} few{{count} طلبات} many{{count} طلبًا} other{{count} طلب}}",
+  "applications_applicant": "مقدم الطلب",
+  "applications_type": "النوع",
+  "applications_start": "بدء طلب جديد",
+  "applications_details": "تفاصيل الطلب",
+  "applications_reference": "رقم الطلب",
+  "applications_office": "المكتب",
+  "applications_progress": "التقدم",
+  "applications_documents": "المستندات",
+  "applications_fees": "الرسوم",
+  "applications_empty": "لا توجد طلبات تطابق عوامل التصفية.",
+  "applications_sign_in": "سجّل الدخول لعرض طلباتك.",
+  "applications_no_progress": "ستظهر تحديثات تقدم الطلب هنا عند توفرها.",
+  "@applications_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "payments_title": "المدفوعات",
+  "payments_description": "رسوم طلباتك، في مكان واحد.",
+  "payments_due": "مستحق",
+  "payments_overdue": "متأخر",
+  "payments_paid": "مدفوع",
+  "payments_due_date": "مستحق في {date}",
+  "payments_paid_date": "تم الدفع في {date}",
+  "payments_application": "الطلب",
+  "payments_breakdown": "تفصيل الرسوم",
+  "payments_total": "الإجمالي",
+  "payments_pay": "ادفع",
+  "payments_pdf": "PDF",
+  "payments_empty": "لا توجد مدفوعات تطابق البحث أو التصفية.",
+  "payments_sign_in": "سجّل الدخول لعرض مدفوعاتك.",
+  "payments_checkout_pending": "سيتوفر الدفع الآمن بعد ربط خدمة المدفوعات.",
+  "payments_pdf_pending": "سيتوفر تنزيل الفاتورة بصيغة PDF بعد ربط خدمة الفواتير.",
+  "payments_breakdown_pending": "سيظهر تفصيل الرسوم هنا عند توفره.",
+  "@payments_due_date": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@payments_paid_date": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "payments_search": "بحث"
 }

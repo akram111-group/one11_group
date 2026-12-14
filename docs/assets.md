@@ -71,3 +71,11 @@ cover crops and rendered slots are recorded in [news_screen.md](news_screen.md).
 
 News article detail reuses the exact listing hero export with its distinct Figma
 cover crop, plus five unchanged SVGs. See [news_article_screen.md](news_article_screen.md).
+
+Appointments Calendar and List use 25 unchanged Figma SVGs in
+assets/icons/svg/appointments. Every source node, role and effective slot is
+recorded in [appointments_screens.md](appointments_screens.md).
+
+Applications list/detail (`65:28725`, `66:29195`) use 35 unchanged Figma SVG exports in `assets/icons/svg/applications/`. OS status icons and the superseded floating Services navigation were excluded; the existing shared navigation remains in use.
+
+Payments (`64:27887`, `64:28225`) uses 15 unchanged original SVG exports in `assets/icons/svg/payments/`. Icon wrappers retain each exported root size and scale to the source slot sizes. The source OS indicators and superseded four-tab/floating Services navigation are excluded in favour of the existing platform chrome and shared five-tab bar.
