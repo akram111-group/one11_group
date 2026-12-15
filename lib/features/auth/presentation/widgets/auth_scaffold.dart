@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../../core/theme/app_system_ui.dart';
 
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
@@ -25,15 +26,8 @@ class AuthScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final overlay = context.theme.brightness == Brightness.light
-        ? SystemUiOverlayStyle.dark
-        : SystemUiOverlayStyle.light;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: overlay.copyWith(
-        statusBarColor: context.colors.blackAlpha0,
-        systemNavigationBarColor: context.colors.surface,
-        systemNavigationBarContrastEnforced: false,
-      ),
+      value: AppSystemUi.forSurface(context.colors.surface),
       child: Scaffold(
         backgroundColor: context.colors.surface,
         body: SafeArea(

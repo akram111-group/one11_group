@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:dartz/dartz.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
@@ -292,6 +293,77 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('system insets stay outside the navigation pill', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(393, 852);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewPadding);
+    await open(tester);
+    double? pillHeight;
+    for (final inset in [0.0, 24.0, 34.0, 48.0]) {
+      tester.view.padding = FakeViewPadding(top: 24, bottom: inset);
+      tester.view.viewPadding = FakeViewPadding(top: 24, bottom: inset);
+      await tester.pumpAndSettle();
+      final pill = tester.getRect(
+        find.byKey(const ValueKey('home-navigation-bar')),
+      );
+      pillHeight ??= pill.height;
+      expect(pill.height, closeTo(pillHeight, .1));
+      expect(
+        pill.bottom,
+        closeTo(852 - inset - 8, .1),
+        reason: 'Consume the system inset exactly once, outside the pill',
+      );
+    }
+    tester.view.physicalSize = const Size(568, 320);
+    tester.view.padding = const FakeViewPadding(left: 44, bottom: 24);
+    tester.view.viewPadding = const FakeViewPadding(left: 44, bottom: 24);
+    await tester.pumpAndSettle();
+    final landscape = tester.getRect(
+      find.byKey(const ValueKey('home-navigation-bar')),
+    );
+    expect(landscape.left, greaterThanOrEqualTo(44));
+    expect(landscape.bottom, lessThanOrEqualTo(320 - 24 - 4));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('system icons follow the visible tab and theme', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.padding = const FakeViewPadding(top: 24, bottom: 24);
+    tester.view.viewPadding = const FakeViewPadding(top: 24, bottom: 24);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewPadding);
+    await open(tester);
+    expect(
+      SystemChrome.latestStyle!.statusBarIconBrightness,
+      Brightness.light,
+      reason: 'Home starts with a photograph behind the status bar',
+    );
+    expect(
+      SystemChrome.latestStyle!.systemNavigationBarIconBrightness,
+      Brightness.dark,
+    );
+    await tester.tap(find.byKey(const ValueKey('home-nav-applications')));
+    await tester.pumpAndSettle();
+    expect(SystemChrome.latestStyle!.statusBarIconBrightness, Brightness.dark);
+    expect(
+      SystemChrome.latestStyle!.systemNavigationBarIconBrightness,
+      Brightness.dark,
+    );
+    await getIt<AppSettings>().setThemeMode(ThemeMode.dark);
+    await tester.pumpAndSettle();
+    expect(SystemChrome.latestStyle!.statusBarIconBrightness, Brightness.light);
+    expect(
+      SystemChrome.latestStyle!.systemNavigationBarIconBrightness,
+      Brightness.light,
+    );
+  });
+
   testWidgets(
     'keyboard hides navigation and search remains scrollable on a notched phone',
     (tester) async {
@@ -331,11 +403,13 @@ void main() {
     final repository = _Repository();
     await open(tester, repository: repository);
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(SystemChrome.latestStyle!.statusBarIconBrightness, Brightness.dark);
     repository.requests.single.complete(
       const Left(ServerFailure(errorCode: ServerErrorCode.timeout)),
     );
     await tester.pumpAndSettle();
     expect(find.byType(BaseErrorWidget), findsOneWidget);
+    expect(SystemChrome.latestStyle!.statusBarIconBrightness, Brightness.dark);
     await tester.tap(find.text('Try again'));
     await tester.pump();
     expect(repository.requests, hasLength(2));
@@ -419,7 +493,9 @@ void main() {
     }
   });
 
-  testWidgets('all five tabs share one bar and aligned icons', (tester) async {
+  testWidgets('Services is larger and centered in the shared navigation bar', (
+    tester,
+  ) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(393, 852);
     addTearDown(() {
@@ -432,7 +508,9 @@ void main() {
     );
     expect(bar.left, closeTo(20, 0.1));
     expect(bar.right, closeTo(373, 0.1));
-    double? iconTop;
+    expect(bar.height, lessThanOrEqualTo(72));
+    double? iconCenter;
+    double? labelTop;
     for (final tab in HomeTab.values) {
       final item = find.byKey(ValueKey('home-nav-${tab.name}'));
       final rect = tester.getRect(item);
@@ -442,9 +520,19 @@ void main() {
         of: item,
         matching: find.byType(BaseSvgIcon),
       );
-      expect(tester.getSize(icon), const Size(24, 24));
-      iconTop ??= tester.getTopLeft(icon).dy;
-      expect(tester.getTopLeft(icon).dy, closeTo(iconTop, 0.1));
+      expect(
+        tester.getSize(icon),
+        tab == HomeTab.services ? const Size(32, 32) : const Size(24, 24),
+      );
+      iconCenter ??= tester.getCenter(icon).dy;
+      expect(tester.getCenter(icon).dy, closeTo(iconCenter, 0.1));
+      if (tab == HomeTab.services) {
+        expect(tester.getCenter(item).dx, closeTo(bar.center.dx, 0.1));
+        expect(
+          tester.getSize(find.byKey(const ValueKey('home-services-control'))),
+          const Size(44, 44),
+        );
+      }
       final label = find.descendant(of: item, matching: find.byType(Text));
       expect(tester.widget<Text>(label).style!.fontSize, 11);
       final paragraph = tester.renderObject<RenderParagraph>(label);
@@ -457,12 +545,70 @@ void main() {
         ),
         hasLength(1),
       );
-      expect(
-        tester.getTopLeft(label).dy - tester.getBottomLeft(icon).dy,
-        closeTo(4, 0.1),
-      );
+      labelTop ??= tester.getTopLeft(label).dy;
+      expect(tester.getTopLeft(label).dy, closeTo(labelTop, 0.1));
     }
   });
+
+  testWidgets(
+    'Samsung-width navigation keeps whole labels at 110% text without reducing font size',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(384, 853);
+      tester.platformDispatcher.textScaleFactorTestValue = 1.1;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await open(tester);
+      expect(
+        tester
+            .getSize(find.byKey(const ValueKey('home-navigation-bar')))
+            .height,
+        lessThanOrEqualTo(72),
+        reason: 'The phone bar should stay close to the Figma height',
+      );
+      for (final active in HomeTab.values) {
+        await tester.tap(find.byKey(ValueKey('home-nav-${active.name}')));
+        await tester.pumpAndSettle();
+        for (final tab in HomeTab.values) {
+          final item = find.byKey(ValueKey('home-nav-${tab.name}'));
+          final label = find.descendant(of: item, matching: find.byType(Text));
+          final text = tester.widget<Text>(label);
+          final paragraph = tester.renderObject<RenderParagraph>(label);
+          expect(
+            text.style!.fontWeight,
+            tab == active ? FontWeight.w700 : FontWeight.w500,
+            reason: 'Only the selected tab should have a bold label',
+          );
+          final indicator = find.byKey(
+            tab == HomeTab.services
+                ? const ValueKey('home-services-control')
+                : ValueKey('home-nav-icon-slot-${tab.name}'),
+          );
+          expect(
+            tester.getRect(indicator).bottom,
+            lessThan(tester.getRect(label).top),
+            reason: 'The icon indicator must not surround the label',
+          );
+          expect(
+            paragraph.getBoxesForSelection(
+              TextSelection(baseOffset: 0, extentOffset: text.data!.length),
+            ),
+            hasLength(1),
+            reason: '${tab.name} should not leave an orphan letter',
+          );
+          expect(
+            MediaQuery.textScalerOf(
+              tester.element(label),
+            ).scale(text.style!.fontSize!),
+            greaterThan(text.style!.fontSize!),
+          );
+        }
+      }
+      final services = find.byKey(const ValueKey('home-nav-services'));
+      expect(tester.getCenter(services).dx, closeTo(192, .1));
+    },
+  );
 
   for (final reducedMotion in [false, true]) {
     testWidgets('hero photo respects reduced motion: $reducedMotion', (

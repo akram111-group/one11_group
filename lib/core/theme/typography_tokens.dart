@@ -6,6 +6,240 @@ import '../utils/assets_generated/fonts.gen.dart';
 /// English Figma styles normalized to the 393 x 852 app viewport.
 /// See docs/design_tokens.md for sample nodes, scale and exceptions.
 abstract final class AppTypography {
+  static const propertyTitle = TextStyle(
+    fontSize: 26,
+    fontWeight: FontWeight.w700,
+    height: 1.25,
+    letterSpacing: -.26,
+  );
+  static const propertyDescription = TextStyle(
+    fontSize: 14.5,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const propertyCountry = TextStyle(
+    fontSize: 15.5,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const propertySupporting = TextStyle(
+    fontSize: 12.5,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const propertyProgramme = TextStyle(
+    fontSize: 11.5,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const propertySection = TextStyle(
+    fontSize: 17,
+    fontWeight: FontWeight.w700,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const propertyFilter = TextStyle(
+    fontSize: 13.5,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const propertyBadge = TextStyle(
+    fontSize: 11,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const propertyCardPrice = TextStyle(
+    fontSize: 19,
+    fontWeight: FontWeight.w700,
+    height: 1,
+    letterSpacing: -.08,
+  );
+  static const propertyCardTitle = TextStyle(
+    fontSize: 14.5,
+    fontWeight: FontWeight.w600,
+    height: 1.375,
+    letterSpacing: -.08,
+  );
+  static const propertyMetric = TextStyle(
+    fontSize: 12.5,
+    fontWeight: FontWeight.w500,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const propertyPrice = TextStyle(
+    fontSize: 28,
+    fontWeight: FontWeight.w700,
+    height: 1,
+    letterSpacing: -.08,
+  );
+  static const propertyDetailTitle = TextStyle(
+    fontSize: 18,
+    fontWeight: FontWeight.w700,
+    height: 1.375,
+    letterSpacing: -.08,
+  );
+  static const propertyBody = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w300,
+    height: 1.625,
+    letterSpacing: -.08,
+  );
+  static const propertyFact = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -.08,
+  );
+  static const propertyDisclaimer = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w300,
+    height: 1.375,
+    letterSpacing: -.08,
+  );
+  static const citizenshipTitle = TextStyle(
+    fontSize: 28,
+    fontWeight: FontWeight.w700,
+    height: 1.25,
+    letterSpacing: -0.28,
+  );
+  static const citizenshipDescription = TextStyle(
+    fontSize: 14.5,
+    fontWeight: FontWeight.w300,
+    height: 1.625,
+    letterSpacing: -0.08,
+  );
+  static const citizenshipPanelTitle = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w700,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const citizenshipPanelBody = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w300,
+    height: 1.625,
+    letterSpacing: -0.08,
+  );
+  static const citizenshipHighlight = TextStyle(
+    fontSize: 12.5,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const citizenshipSection = TextStyle(
+    fontSize: 17,
+    fontWeight: FontWeight.w700,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const citizenshipBody = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const citizenshipFactCaption = TextStyle(
+    fontSize: 10.5,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const citizenshipFactValue = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const citizenshipInvestmentTitle = TextStyle(
+    fontSize: 14.5,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const citizenshipSupporting = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const citizenshipTab = TextStyle(
+    fontSize: 13.5,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const citizenshipMetricCaption = TextStyle(
+    fontSize: 11,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const citizenshipMetricValue = TextStyle(
+    fontSize: 13.5,
+    fontWeight: FontWeight.w700,
+    height: 1.25,
+    letterSpacing: -0.08,
+  );
+  static const citizenshipKicker = TextStyle(
+    fontSize: 12.5,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const citizenshipCountry = TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w700,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const citizenshipSheetHeading = TextStyle(
+    fontSize: 20,
+    fontWeight: FontWeight.w700,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const citizenshipCta = TextStyle(
+    fontSize: 16.5,
+    fontWeight: FontWeight.w700,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const citizenshipStepTitle = TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w700,
+    height: 1.25,
+    letterSpacing: -0.08,
+  );
+  static const citizenshipStepTiming = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const citizenshipStepBody = TextStyle(
+    fontSize: 13.5,
+    fontWeight: FontWeight.w300,
+    height: 1.625,
+    letterSpacing: -0.08,
+  );
+  static const citizenshipDocumentTitle = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
+  static const citizenshipDocumentCaption = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w300,
+    height: 1.5,
+    letterSpacing: -0.08,
+  );
   static const paymentsCardTitle = TextStyle(
     fontSize: 15,
     fontWeight: FontWeight.w700,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:math' as math;
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/typography_tokens.dart';
@@ -41,56 +42,95 @@ class HomeShortcuts extends StatelessWidget {
         icon: a.news,
       ),
     ];
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final item in items)
-          SizedBox(
-            width: 62.0.wMin,
-            child: Semantics(
-              button: true,
-              label: item.label,
-              excludeSemantics: true,
-              child: InkWell(
-                key: ValueKey('home-shortcut-${item.destination.name}'),
-                onTap: () => onNavigate(item.destination),
+    final style = HomeStyles.text(
+      context,
+      AppTypography.quickAction,
+      color: context.colors.homeSupportingText,
+    );
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final widths = items.map((item) {
+          final painter = TextPainter(
+            text: TextSpan(text: item.label, style: style),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+          )..layout();
+          final width = math.min(
+            bounds.maxWidth,
+            math.max(62.0.wMin, painter.width + 4.0.wMin),
+          );
+          painter.dispose();
+          return width;
+        }).toList();
+        final children = <Widget>[
+          for (var index = 0; index < items.length; index++)
+            _shortcut(
+              context,
+              items[index].destination,
+              items[index].label,
+              items[index].icon,
+              widths[index],
+              style,
+            ),
+        ];
+        if (widths.fold(0.0, (sum, width) => sum + width) > bounds.maxWidth) {
+          return Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 12.0.wMin,
+            runSpacing: 12.0.hMax,
+            children: children,
+          );
+        }
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: children,
+        );
+      },
+    );
+  }
+
+  Widget _shortcut(
+    BuildContext context,
+    HomeDestination destination,
+    String label,
+    SvgGenImage icon,
+    double width,
+    TextStyle style,
+  ) => SizedBox(
+    width: width,
+    child: Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: InkWell(
+        key: ValueKey('home-shortcut-${destination.name}'),
+        onTap: () => onNavigate(destination),
+        borderRadius: BorderRadius.circular(AppRadius.r16.r),
+        child: Column(
+          children: [
+            Material(
+              color: context.colors.homeCardSurface,
+              shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadius.r16.r),
-                child: Column(
-                  children: [
-                    Material(
-                      color: context.colors.homeCardSurface,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.r16.r),
-                        side: BorderSide(color: context.colors.homeOutline),
-                      ),
-                      child: SizedBox.square(
-                        dimension: 56.0.wMin,
-                        child: Center(
-                          child: HomeStyles.icon(
-                            item.icon,
-                            size: 28,
-                            color: context.colors.onSurface,
-                          ),
-                        ),
-                      ),
-                    ),
-                    SizedBox(height: 8.0.hMax),
-                    Text(
-                      item.label,
-                      textAlign: TextAlign.center,
-                      style: HomeStyles.text(
-                        context,
-                        AppTypography.quickAction,
-                        color: context.colors.homeSupportingText,
-                      ),
-                    ),
-                  ],
+                side: BorderSide(color: context.colors.homeOutline),
+              ),
+              child: SizedBox.square(
+                dimension: 56.0.wMin,
+                child: Center(
+                  child: HomeStyles.icon(
+                    icon,
+                    size: 28,
+                    color: context.colors.onSurface,
+                  ),
                 ),
               ),
             ),
-          ),
-      ],
-    );
-  }
+            SizedBox(height: 8.0.hMax),
+            Text(label, textAlign: TextAlign.center, style: style),
+          ],
+        ),
+      ),
+    ),
+  );
 }

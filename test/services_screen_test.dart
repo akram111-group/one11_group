@@ -143,6 +143,22 @@ void main() {
             for (final tile in find.byType(ServiceCatalogueTile).evaluate()) {
               final card = find.byWidget(tile.widget);
               final bounds = tester.getRect(card).inflate(.5);
+              final artworkBounds = tester.getRect(
+                find.descendant(of: card, matching: find.byType(Image)),
+              );
+              for (final label
+                  in find
+                      .descendant(of: card, matching: find.byType(Text))
+                      .evaluate()) {
+                expect(
+                  artworkBounds.overlaps(
+                    tester.getRect(find.byWidget(label.widget)),
+                  ),
+                  isFalse,
+                  reason:
+                      'Service artwork and titles must remain separate in every layout',
+                );
+              }
               for (final child
                   in find
                       .descendant(
@@ -219,6 +235,40 @@ void main() {
     expect(service('technology-media').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  testWidgets(
+    'Dark Services artwork retains its source slot on a light surface',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(393, 852);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final fixture = await open(tester, theme: ThemeMode.dark);
+      for (final item in fixture.catalogue.services.take(3)) {
+        await reveal(tester, service(item.id));
+        final surface = find.byKey(ValueKey('catalogue-artwork-${item.id}'));
+        final decoration =
+            tester.widget<DecoratedBox>(surface).decoration as BoxDecoration;
+        expect(decoration.color, const Color(0xFFF3F4F6));
+        final artwork = find.descendant(
+          of: surface,
+          matching: find.byType(Image),
+        );
+        final image = tester.widget<Image>(artwork);
+        expect((image.image as AssetImage).assetName, item.image.path);
+        expect(image.filterQuality, FilterQuality.high);
+        expect(
+          tester.getSize(artwork),
+          item.featured ? const Size(78, 72) : const Size(58, 54),
+        );
+        expect(
+          tester.getRect(artwork).bottom,
+          lessThan(tester.getRect(find.text(item.name)).top),
+          reason: 'The opaque image surface must stay clear of its title',
+        );
+      }
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets('All 25 original service cards render in the catalogue', (
     tester,
   ) async {

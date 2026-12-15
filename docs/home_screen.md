@@ -193,3 +193,8 @@ The News shortcut now opens the public News listing route; see [news_screen.md](
 
 Appointments now opens the implemented Calendar/List feature, including from the
 Calendar shortcut. See [appointments_screens.md](appointments_screens.md).
+
+The Citizenship card now opens the programme landing, country selector and country detail tabs. Services > Citizenship opens the same route. See [citizenship_screens.md](citizenship_screens.md).
+# Real Estate entry
+
+Home's Real Estate card now opens the public country browser. Services > Real Estate opens the same route. See [real_estate_screens.md](real_estate_screens.md).

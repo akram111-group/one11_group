@@ -4,9 +4,9 @@ import 'package:one11_group/core/theme/app_colors.dart';
 import 'package:one11_group/core/theme/app_theme.dart';
 
 void main() {
-  test('light and dark roles match the paired Figma screen colors', () {
+  test('Figma surfaces retain readable semantic foreground roles', () {
     for (final (colors, surface, card, foreground, muted) in [
-      (AppColors.light, 0xFFFFFFFF, 0xFFF3F4F6, 0xFF0E0F12, 0xFF868892),
+      (AppColors.light, 0xFFFFFFFF, 0xFFF3F4F6, 0xFF0E0F12, 0xFF4B4D55),
       (AppColors.dark, 0xFF2C2C2A, 0xFF3D3D3B, 0xFFFAF8F2, 0xFFB4B3AC),
     ]) {
       expect(colors.surface, Color(surface));
@@ -22,6 +22,10 @@ void main() {
         (colors.onWarningContainer, colors.warningContainer),
         (colors.onErrorContainer, colors.errorContainer),
         (colors.onInfoContainer, colors.infoContainer),
+        (colors.muted, colors.surface),
+        (colors.muted, colors.surfaceContainer),
+        (colors.accountSupportingText, colors.accountCardSurface),
+        (colors.accentText, colors.accountCardSurface),
       ]) {
         final a = foreground.computeLuminance();
         final b = background.computeLuminance();

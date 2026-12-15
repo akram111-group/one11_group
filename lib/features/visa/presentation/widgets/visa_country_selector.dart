@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/presentation/widgets/base_sheet/base_sheet.dart';
+import '../../../../core/presentation/widgets/dropdowns/searchable_option_list.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
@@ -36,44 +37,39 @@ class VisaCountrySelector extends StatelessWidget {
     final result = await BaseSheet.show<_Choice>(
       context,
       useRootNavigator: true,
-      builder: (context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Semantics(
-            header: true,
+      scrollable: false,
+      builder: (context) => SearchableOptionList<VisaCountry>(
+        items: choices,
+        searchTerms: (item) => [item.name, item.arabicName, item.id],
+        header: Semantics(
+          header: true,
+          child: Text(
+            label(context),
+            style: VisaStyles.text(context, AppTypography.accountDetailsTitle),
+          ),
+        ),
+        leading: field == VisaField.residency
+            ? ListTile(
+                key: const ValueKey('visa-choice-none'),
+                title: Text(context.l10n.visa_none),
+                selected: country == null,
+                onTap: () => Navigator.of(context).pop(const _Choice(null)),
+              )
+            : null,
+        itemBuilder: (context, choice) => ListTile(
+          key: ValueKey('visa-choice-${choice.id}'),
+          leading: ExcludeSemantics(
             child: Text(
-              label(context),
-              style: VisaStyles.text(
-                context,
-                AppTypography.accountDetailsTitle,
-              ),
+              choice.flag,
+              style: VisaStyles.text(context, AppTypography.visaFlag),
             ),
           ),
-          SizedBox(height: 12.0.hMax),
-          if (field == VisaField.residency)
-            ListTile(
-              key: const ValueKey('visa-choice-none'),
-              title: Text(context.l10n.visa_none),
-              selected: country == null,
-              onTap: () => Navigator.of(context).pop(const _Choice(null)),
-            ),
-          for (final choice in choices)
-            ListTile(
-              key: ValueKey('visa-choice-${choice.id}'),
-              leading: ExcludeSemantics(
-                child: Text(
-                  choice.flag,
-                  style: VisaStyles.text(context, AppTypography.visaFlag),
-                ),
-              ),
-              title: Text(
-                choice.label(Directionality.of(context) == TextDirection.rtl),
-              ),
-              selected: country?.id == choice.id,
-              onTap: () => Navigator.of(context).pop(_Choice(choice.id)),
-            ),
-        ],
+          title: Text(
+            choice.label(Directionality.of(context) == TextDirection.rtl),
+          ),
+          selected: country?.id == choice.id,
+          onTap: () => Navigator.of(context).pop(_Choice(choice.id)),
+        ),
       ),
     );
     if (context.mounted && enabled && result != null) {

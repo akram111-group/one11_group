@@ -16,7 +16,7 @@ a seed color or generated from the reference app's palette.
 | Card / field / neutral chip | `#F3F4F6` | `#3D3D3B` |
 | Main text / icons | `#0E0F12` | `#FAF8F2` |
 | Supporting text | `#4B4D55` | `#E0DFD8` |
-| Muted text / icons | `#868892` | `#B4B3AC` |
+| Muted text / icons | `#4B4D55` | `#B4B3AC` |
 | Raised / selected neutral surface | `#F3F4F6` | `#4A4A48` |
 | Border | `#0E0F12` at about 12% | White at about 16% |
 | Subtle border | `#0E0F12` at about 7% | White at about 10% |
@@ -31,6 +31,12 @@ a seed color or generated from the reference app's palette.
 
 The welcome screen keeps a gold background in both variants. Black device shells,
 outer mockup backgrounds and thumbnail artwork are not app scaffold colors.
+
+On 15 December the user requested the readability refinements: light-mode muted
+and account-supporting text now use the existing Figma `#4B4D55` paint. Accent
+labels use `#5C4E10` in light mode and `#E7BD05` in dark mode. The raw `gray500`
+paint remains `#868892` in the source palette/inventory; its low-contrast role is
+not used for small active captions. See [visual_polish.md](visual_polish.md).
 
 ## Evidence and coverage
 

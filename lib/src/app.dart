@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:auto_route/auto_route.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:reactive_forms/reactive_forms.dart';
@@ -10,6 +12,7 @@ import '../core/utils/forms/validators/max_platform_file_size_validator.dart';
 import '../core/utils/forms/validators/password_pattern_validator.dart';
 import '../core/utils/forms/validators/url_validator.dart';
 import '../core/theme/app_theme.dart';
+import '../core/theme/app_system_ui.dart';
 import '../core/theme/dimensions.dart';
 import '../core/utils/ext/build_context_ext.dart';
 import '../gen/localizations_generated/l10n.dart';
@@ -24,7 +27,9 @@ class App extends StatefulWidget {
 
 class _AppState extends State<App> {
   final _router = getIt<AppRouter>();
-  late final _routerConfig = _router.config();
+  late final _routerConfig = _router.config(
+    navigatorObservers: () => [AutoRouteObserver()],
+  );
   final _settings = getIt<AppSettings>();
 
   @override
@@ -56,38 +61,44 @@ class _AppState extends State<App> {
         ],
         supportedLocales: AppLocalizations.delegate.supportedLocales,
         routerConfig: _routerConfig,
-        builder: (context, child) => ReactiveFormConfig(
-          validationMessages: {
-            MaxPlatformFileSizeValidator.validationKey: (_) =>
-                context.l10n.file_too_large_message,
-            PasswordPatternValidator.validationKey: (error) => context.l10n
-                .password_pattern_message((error as Map)['minLength'] as int),
-            UrlValidator.validationKey: (_) => context.l10n.invalid_url_message,
-            ValidationMessage.required: (_) =>
-                context.l10n.field_required_message,
-            ValidationMessage.email: (_) => context.l10n.invalid_email_message,
-            ValidationMessage.minLength: (_) =>
-                context.l10n.invalid_value_message,
-            ValidationMessage.maxLength: (_) =>
-                context.l10n.invalid_value_message,
-            ValidationMessage.min: (_) => context.l10n.invalid_value_message,
-            ValidationMessage.max: (_) => context.l10n.invalid_value_message,
-            ValidationMessage.pattern: (_) =>
-                context.l10n.invalid_value_message,
-            ValidationMessage.requiredTrue: (_) =>
-                context.l10n.field_required_message,
-            ValidationMessage.mustMatch: (_) =>
-                context.l10n.values_must_match_message,
-            ValidationMessage.number: (_) => context.l10n.invalid_value_message,
-          },
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-            child: ScrollConfiguration(
-              behavior: const ScrollBehavior().copyWith(
-                physics: const BouncingScrollPhysics(),
+        builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: AppSystemUi.forSurface(context.colors.surface),
+          child: ReactiveFormConfig(
+            validationMessages: {
+              MaxPlatformFileSizeValidator.validationKey: (_) =>
+                  context.l10n.file_too_large_message,
+              PasswordPatternValidator.validationKey: (error) => context.l10n
+                  .password_pattern_message((error as Map)['minLength'] as int),
+              UrlValidator.validationKey: (_) =>
+                  context.l10n.invalid_url_message,
+              ValidationMessage.required: (_) =>
+                  context.l10n.field_required_message,
+              ValidationMessage.email: (_) =>
+                  context.l10n.invalid_email_message,
+              ValidationMessage.minLength: (_) =>
+                  context.l10n.invalid_value_message,
+              ValidationMessage.maxLength: (_) =>
+                  context.l10n.invalid_value_message,
+              ValidationMessage.min: (_) => context.l10n.invalid_value_message,
+              ValidationMessage.max: (_) => context.l10n.invalid_value_message,
+              ValidationMessage.pattern: (_) =>
+                  context.l10n.invalid_value_message,
+              ValidationMessage.requiredTrue: (_) =>
+                  context.l10n.field_required_message,
+              ValidationMessage.mustMatch: (_) =>
+                  context.l10n.values_must_match_message,
+              ValidationMessage.number: (_) =>
+                  context.l10n.invalid_value_message,
+            },
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+              child: ScrollConfiguration(
+                behavior: const ScrollBehavior().copyWith(
+                  physics: const BouncingScrollPhysics(),
+                ),
+                child: child ?? const SizedBox.shrink(),
               ),
-              child: child ?? const SizedBox.shrink(),
             ),
           ),
         ),

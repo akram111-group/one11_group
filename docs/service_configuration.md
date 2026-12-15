@@ -68,7 +68,7 @@ cold/warm starts and duplicate delivery.
 ## Deployment inputs still required
 
 Real API endpoints/contracts, Apple/Android release signing, APNs keys, verified
-link hosts, release launcher/splash artwork, and a chosen Arabic brand font remain
+link hosts and release launcher/splash artwork remain
 project-specific inputs. Payment gateways, location, NFC, document scanning, and
 identity verification are feature-specific integrations; add their SDKs and
 permissions when their requirements and provider credentials exist.

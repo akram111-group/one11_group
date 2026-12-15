@@ -40,19 +40,28 @@ class BaseReactiveTextField extends StatelessWidget {
   final bool enableSuggestions;
   final TextDirection? textDirection;
   @override
-  Widget build(BuildContext context) => ReactiveTextField<String>(
-    formControl: control,
-    validationMessages: validationMessages,
-    style: textStyle ?? context.textStyles.input,
-    decoration: decoration ?? InputDecoration(labelText: label, hintText: hint),
-    autofillHints: autofillHints,
-    autocorrect: autocorrect,
-    enableSuggestions: enableSuggestions,
-    textDirection: textDirection,
-    keyboardType: keyboardType,
-    textInputAction: textInputAction,
-    maxLines: maxLines,
-    inputFormatters: inputFormatters,
-    onSubmitted: (_) => onSubmitted?.call(),
-  );
+  Widget build(BuildContext context) {
+    final field = ReactiveTextField<String>(
+      formControl: control,
+      validationMessages: validationMessages,
+      style: textStyle ?? context.textStyles.input,
+      decoration:
+          decoration ?? InputDecoration(labelText: label, hintText: hint),
+      autofillHints: autofillHints,
+      autocorrect: autocorrect,
+      enableSuggestions: enableSuggestions,
+      textDirection: textDirection,
+      textAlign: textDirection == TextDirection.ltr
+          ? TextAlign.left
+          : TextAlign.start,
+      keyboardType: keyboardType,
+      textInputAction: textInputAction,
+      maxLines: maxLines,
+      inputFormatters: inputFormatters,
+      onSubmitted: (_) => onSubmitted?.call(),
+    );
+    return textDirection == TextDirection.ltr
+        ? Directionality(textDirection: TextDirection.ltr, child: field)
+        : field;
+  }
 }

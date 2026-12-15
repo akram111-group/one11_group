@@ -117,9 +117,11 @@ void main() {
     const Size(393, 852),
     const Size(852, 393),
     const Size(768, 1024),
+    const Size(280, 653),
+    const Size(568, 320),
   ]) {
     for (final language in LanguageEnum.values) {
-      for (final scale in [1.0, 2.0]) {
+      for (final scale in [1.0, 2.0, 3.0]) {
         for (final theme in [ThemeMode.light, ThemeMode.dark]) {
           testWidgets('sign-in fits $size ${language.code} $scale $theme', (
             tester,
@@ -200,6 +202,40 @@ void main() {
   }
 
   testWidgets(
+    'country search cancels without changes and supports Arabic names',
+    (tester) async {
+      await open(tester);
+      final field = find.byType(BaseReactiveDropDown<DialingCountry>);
+      final control = tester
+          .widget<BaseReactiveDropDown<DialingCountry>>(field)
+          .control;
+      final original = control.value;
+      await tester.ensureVisible(field);
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      final search = find.byKey(const ValueKey('selection-search'));
+      await tester.enterText(search, 'India');
+      await tester.pumpAndSettle();
+      Navigator.of(tester.element(search)).pop();
+      await tester.pumpAndSettle();
+      expect(control.value, original);
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(search).controller!.text, isEmpty);
+      await tester.enterText(search, 'الهند');
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('India'));
+      await tester.pumpAndSettle();
+      expect(control.value, DialingCountry.india);
+      control.markAsDisabled();
+      await tester.pumpAndSettle();
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      expect(search, findsNothing);
+    },
+  );
+
+  testWidgets(
     'phone validation, visibility, country selection and duplicate submission',
     (tester) async {
       final repository = _ControlledSignInRepository();
@@ -230,7 +266,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(country);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('+966').last);
+      await tester.enterText(
+        find.byKey(const ValueKey('selection-search')),
+        '966',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Saudi Arabia'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(submit);
       await tester.pumpAndSettle();

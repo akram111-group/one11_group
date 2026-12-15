@@ -14,8 +14,8 @@ enum LanguageEnum {
   bool get isEnglish => this == english;
   LanguageEnum get opposite => isArabic ? english : arabic;
   String get translate => isArabic ? 'العربية' : 'English';
-  // Poppins matches the audited Figma screens. No Arabic typography is provided
-  // in that file, so retain the existing Arabic family/platform glyph fallback.
+  // English follows Figma; Arabic follows the user-approved mutant_biometrics
+  // Nunito configuration, including its bundled weights and glyph fallback.
   String get fontFamily => switch (this) {
     english => FontFamily.poppins,
     arabic => FontFamily.nunito,

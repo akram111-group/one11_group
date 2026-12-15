@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/presentation/widgets/base_sheet/base_sheet.dart';
+import '../../../../core/presentation/widgets/dropdowns/searchable_option_list.dart';
+import '../../domain/entities/calculator_applicant.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
@@ -24,36 +26,32 @@ class CalculatorApplicantFields extends StatelessWidget {
     final id = await BaseSheet.show<String>(
       context,
       useRootNavigator: true,
-      builder: (context) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            context.l10n.calculator_nationality,
-            style: CalculatorStyles.text(
-              context,
-              AppTypography.accountDetailsTitle,
-            ),
+      scrollable: false,
+      builder: (context) => SearchableOptionList<CalculatorNationality>(
+        items: data.options.nationalities,
+        searchTerms: (item) => [item.name, item.arabicName, item.id],
+        header: Text(
+          context.l10n.calculator_nationality,
+          style: CalculatorStyles.text(
+            context,
+            AppTypography.accountDetailsTitle,
           ),
-          SizedBox(height: 12.0.hMax),
-          for (final nationality in data.options.nationalities)
-            ListTile(
-              key: ValueKey('nationality-${nationality.id}'),
-              title: Text(
-                nationality.label(
-                  Directionality.of(context) == TextDirection.rtl,
-                ),
-              ),
-              selected: nationality.id == data.draft.nationalityId,
-              trailing: nationality.id == data.draft.nationalityId
-                  ? CalculatorStyles.icon(
-                      context,
-                      Assets.icons.svg.calculator.selected,
-                      size: 15,
-                    )
-                  : null,
-              onTap: () => Navigator.of(context).pop(nationality.id),
-            ),
-        ],
+        ),
+        itemBuilder: (context, nationality) => ListTile(
+          key: ValueKey('nationality-${nationality.id}'),
+          title: Text(
+            nationality.label(Directionality.of(context) == TextDirection.rtl),
+          ),
+          selected: nationality.id == data.draft.nationalityId,
+          trailing: nationality.id == data.draft.nationalityId
+              ? CalculatorStyles.icon(
+                  context,
+                  Assets.icons.svg.calculator.selected,
+                  size: 15,
+                )
+              : null,
+          onTap: () => Navigator.of(context).pop(nationality.id),
+        ),
       ),
     );
     if (context.mounted && enabled && id != null) onNationality(id);

@@ -128,7 +128,7 @@ class SafetyBoxSheet extends StatelessWidget {
             style: _text(
               context,
               AppTypography.safetyBoxDescription,
-              color: light ? colors.gray600 : colors.homeSupportingText,
+              color: colors.homeSupportingText,
             ),
           ),
           SizedBox(height: 12.0.hMax),

@@ -113,6 +113,10 @@ class PersonalDetailsForm extends StatelessWidget {
     final country = BaseReactiveDropDown<DialingCountry>(
       control: form.countryControl,
       label: context.l10n.country_calling_code,
+      searchTerms: (item) => item?.searchTerms ?? [],
+      optionLabel: (item) => item == null
+          ? ''
+          : '${item.flag} ${item.label(Directionality.of(context) == TextDirection.rtl)}',
       textStyle: AccountStyles.text(context, AppTypography.phonePrefix),
       decoration: PersonalDetailsStyles.field(context),
       icon: PersonalDetailsStyles.icon(context, a.chevron, size: 14),

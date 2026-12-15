@@ -52,9 +52,11 @@ registry at normal app startup.
   frame using it; it is not substituted globally for Poppins.
 - Typography sizes, weights, line heights and tracking now follow the normalized
   token audit in `design_tokens.md`. Color roles follow `colors.md`.
-- Arabic retains its existing `FontFamily.nunito` setting and platform Arabic
-  glyph fallback. The Figma file contains no Arabic text; ask the designer for
-  the intended Arabic font before choosing a replacement.
+- Arabic uses `FontFamily.nunito`, explicitly selected by the user on
+  15 December to match `mutant_biometrics`. The reference language mapping,
+  bundled font bytes and weight declarations were checked and are identical.
+  This retains the reference project's platform fallback for Arabic glyphs;
+  Nunito is not presented as a newly added Arabic-glyph typeface.
 - Existing Nunito assets remain available for compatibility.
 
 Regenerate font constants after editing `pubspec.yaml` with

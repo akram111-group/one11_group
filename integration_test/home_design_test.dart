@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
@@ -38,6 +39,42 @@ void main() {
         await tester.pumpAndSettle();
       }
       await binding.takeScreenshot('home-$platform-en');
+      final initialPillHeight = tester
+          .getSize(find.byKey(const ValueKey('home-navigation-bar')))
+          .height;
+      for (final tab in [
+        'applications',
+        'services',
+        'appointments',
+        'account',
+        'home',
+      ]) {
+        await tester.tap(find.byKey(ValueKey('home-nav-$tab')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        final bar = find.byKey(const ValueKey('home-navigation-bar'));
+        final media = MediaQuery.of(tester.element(find.byType(HomeScreen)));
+        expect(tester.getSize(bar).height, closeTo(initialPillHeight, .1));
+        expect(
+          tester.getRect(bar).bottom,
+          lessThan(media.size.height - media.viewPadding.bottom),
+        );
+        if (Platform.isAndroid) {
+          expect(
+            SystemChrome.latestStyle!.systemNavigationBarIconBrightness,
+            Brightness.dark,
+          );
+        }
+        expect(
+          SystemChrome.latestStyle!.statusBarIconBrightness,
+          tab == 'home' ? Brightness.light : Brightness.dark,
+        );
+        expect(
+          SystemChrome.latestStyle!.statusBarBrightness,
+          tab == 'home' ? Brightness.dark : Brightness.light,
+        );
+        await binding.takeScreenshot('navigation-$platform-$tab-en');
+      }
       await tester.tap(find.byKey(const ValueKey('home-view-services')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('services-screen')), findsOneWidget);
@@ -95,6 +132,29 @@ void main() {
       expect(find.text('الخدمات'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await binding.takeScreenshot('home-$platform-ar-dark');
+      for (final tab in [
+        'applications',
+        'services',
+        'appointments',
+        'account',
+        'home',
+      ]) {
+        await tester.tap(find.byKey(ValueKey('home-nav-$tab')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(
+          SystemChrome.latestStyle!.statusBarIconBrightness,
+          Brightness.light,
+        );
+        expect(SystemChrome.latestStyle!.statusBarBrightness, Brightness.dark);
+        if (Platform.isAndroid) {
+          expect(
+            SystemChrome.latestStyle!.systemNavigationBarIconBrightness,
+            Brightness.light,
+          );
+        }
+        await binding.takeScreenshot('navigation-$platform-$tab-ar-dark');
+      }
       await tester.tap(find.byKey(const ValueKey('home-nav-account')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('account-screen')), findsOneWidget);

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 import '../../../../core/presentation/widgets/base_sheet/base_sheet.dart';
+import '../../../../core/presentation/widgets/dropdowns/searchable_option_list.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
@@ -28,40 +29,32 @@ class CommunitySelector extends StatelessWidget {
     final selected = await BaseSheet.show<String>(
       context,
       useRootNavigator: true,
-      builder: (context) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(
-              label,
-              style: CommunityStyles.text(
-                context,
-                AppTypography.communityTitle,
-              ),
-            ),
+      scrollable: false,
+      builder: (context) => SearchableOptionList<CommunityChoice>(
+        items: choices,
+        searchTerms: (item) => [item.name, item.arabicName ?? '', item.id],
+        header: Semantics(
+          header: true,
+          child: Text(
+            label,
+            style: CommunityStyles.text(context, AppTypography.communityTitle),
           ),
-          SizedBox(height: 12.0.hMax),
-          if (choices.isEmpty)
-            Text(context.l10n.community_no_choices, style: context.bodyMedium),
-          for (final choice in choices)
-            ListTile(
-              key: ValueKey('community-choice-${choice.id}'),
-              title: Text(
-                choice.label(Directionality.of(context) == TextDirection.rtl),
-              ),
-              selected: choice.id == control.value,
-              trailing: choice.id == control.value
-                  ? CommunityStyles.icon(
-                      context,
-                      Assets.icons.svg.community.join,
-                      size: 18,
-                    )
-                  : null,
-              onTap: () => Navigator.of(context).pop(choice.id),
-            ),
-        ],
+        ),
+        itemBuilder: (context, choice) => ListTile(
+          key: ValueKey('community-choice-${choice.id}'),
+          title: Text(
+            choice.label(Directionality.of(context) == TextDirection.rtl),
+          ),
+          selected: choice.id == control.value,
+          trailing: choice.id == control.value
+              ? CommunityStyles.icon(
+                  context,
+                  Assets.icons.svg.community.join,
+                  size: 18,
+                )
+              : null,
+          onTap: () => Navigator.of(context).pop(choice.id),
+        ),
       ),
     );
     if (context.mounted && control.enabled && selected != null) {

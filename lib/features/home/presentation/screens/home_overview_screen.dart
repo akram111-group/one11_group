@@ -179,6 +179,10 @@ class _HomeViewState extends State<_HomeView> {
       context.router.root.push(VisaRoute());
     } else if (destination == HomeDestination.calculator) {
       context.router.root.push(CalculatorRoute());
+    } else if (destination == HomeDestination.citizenship) {
+      context.router.root.push(const CitizenshipRoute());
+    } else if (destination == HomeDestination.realEstate) {
+      context.router.root.push(const RealEstateRoute());
     } else if (destination == HomeDestination.signIn) {
       context.router.root.push(SignInRoute());
     } else {
@@ -191,8 +195,10 @@ class _HomeViewState extends State<_HomeView> {
   @override
   Widget build(BuildContext context) {
     final settings = getIt<AppSettings>();
+    final hasHero = context.watch<HomeCubit>().state.data != null;
     final overlay =
-        _heroBehindStatusBar || context.theme.brightness == Brightness.dark
+        (hasHero && _heroBehindStatusBar) ||
+            context.theme.brightness == Brightness.dark
         ? SystemUiOverlayStyle.light
         : SystemUiOverlayStyle.dark;
     return AnnotatedRegion<SystemUiOverlayStyle>(

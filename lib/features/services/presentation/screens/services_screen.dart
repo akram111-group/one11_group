@@ -65,7 +65,21 @@ class _ServicesViewState extends State<_ServicesView> {
   Future<void> _open(CatalogueService service) async {
     FocusManager.instance.primaryFocus?.unfocus();
     if (_openingService) return;
-    if (service.action == ServiceAction.visaInformation) {
+    if (service.id == 'citizenship') {
+      _openingService = true;
+      try {
+        await context.router.root.push(const CitizenshipRoute());
+      } finally {
+        _openingService = false;
+      }
+    } else if (service.id == 'real-estate') {
+      _openingService = true;
+      try {
+        await context.router.root.push(const RealEstateRoute());
+      } finally {
+        _openingService = false;
+      }
+    } else if (service.action == ServiceAction.visaInformation) {
       _openingService = true;
       try {
         await context.router.root.push(VisaRoute());

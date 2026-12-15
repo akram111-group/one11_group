@@ -93,6 +93,10 @@ flutter:
     - assets/icons/svg/appointments/
     - assets/icons/svg/applications/
     - assets/icons/svg/payments/
+    - assets/icons/svg/citizenship/
+    - assets/icons/png/citizenship/
+    - assets/icons/png/real_estate/
+    - assets/icons/svg/real_estate/
     - assets/icons/svg/account_details/
     - assets/icons/png/account/
 

@@ -1,6 +1,8 @@
 {
   "@@locale": "en",
   "app_name": "One11 Group",
+  "selection_search": "Search",
+  "selection_no_results": "No matching options found.",
   "welcome_headline": "Your second home\nstarts here.",
   "welcome_description": "Citizenship, residency, visas and attestation, handled by one team you can trust.",
   "welcome_residency": "Residency",
@@ -521,5 +523,106 @@
       }
     }
   },
-  "payments_search": "Search"
+  "payments_search": "Search",
+  "citizenship_choose_country": "Choose a country",
+  "citizenship_choose_description": "Costs, timelines and documents differ by country.",
+  "citizenship_not_sure": "Not sure which country?",
+  "citizenship_qualification_hint": "Take the 2-minute qualification check",
+  "citizenship_from": "From",
+  "citizenship_from_amount": "From US${amount}",
+  "citizenship_visa_free_summary": "{count} visa-free",
+  "citizenship_visa_free": "Visa-free",
+  "citizenship_country_count": "{count} countries",
+  "citizenship_timeline": "Timeline",
+  "citizenship_overview": "Overview",
+  "citizenship_steps": "Steps",
+  "citizenship_documents": "Documents",
+  "citizenship_investment": "Investment options",
+  "citizenship_eligibility": "Who is eligible",
+  "citizenship_before_apply": "Before you apply",
+  "citizenship_qualify": "Check if you qualify",
+  "citizenship_estimate": "Estimate the cost",
+  "citizenship_start_application": "Start application",
+  "citizenship_documents_intro": "We help you collect and certify each of these. Originals are returned after submission.",
+  "citizenship_details_pending": "More programme details will appear here when available.",
+  "citizenship_qualify_pending": "A qualification check needs an adviser’s review. Contact us to discuss this programme.",
+  "citizenship_application_pending": "The application form is being prepared. You can contact an adviser to get started.",
+  "citizenship_adviser": "Contact an adviser",
+  "citizenship_adviser_draft": "I would like advice about Citizenship by Investment in {country}.",
+  "citizenship_application_title": "Citizenship application",
+  "citizenship_qualification_title": "Qualification check",
+  "@citizenship_from_amount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@citizenship_visa_free_summary": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "@citizenship_country_count": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "@citizenship_adviser_draft": {
+    "placeholders": {
+      "country": {
+        "type": "String"
+      }
+    }
+  },
+  "property_title": "Real estate",
+  "property_description": "Homes and investment properties, many of which qualify for residency or citizenship programmes.",
+  "property_search": "Search by country or city",
+  "property_browse": "Browse by country",
+  "property_country_summary": "{count} properties · from {amount}",
+  "property_listing_summary": "{count} properties · {programme}",
+  "property_adviser_title": "Not sure where to buy?",
+  "property_adviser_subtitle": "Talk to a property advisor, free of charge",
+  "property_adviser_draft": "I would like to speak to a property advisor about buying a property.",
+  "property_enquiry_draft": "I am interested in {title} (reference: {reference}). Please share more details.",
+  "property_all": "All",
+  "property_sale": "For sale",
+  "property_rent": "For rent",
+  "property_apartment": "Apartment",
+  "property_villa": "Villa",
+  "property_house": "House",
+  "property_filters": "Filters",
+  "property_eligible": "Residency eligible",
+  "property_save": "Save property",
+  "property_unsave": "Remove saved property",
+  "property_share": "Share property",
+  "property_photos": "Property photos",
+  "property_photos_pending": "Only the cover photo is available at the moment. More photos will appear when provided.",
+  "property_monthly_price": "{amount} / month",
+  "property_beds": "{count} bed",
+  "property_baths": "{count} bath",
+  "property_area": "{area} sqm",
+  "property_bedrooms": "{count} Bedroom",
+  "property_bathrooms": "{count} Bathroom",
+  "property_square_metres": "{area} m²",
+  "property_about": "About this property",
+  "property_details": "Details",
+  "property_reference": "Reference",
+  "property_type": "Type",
+  "property_status": "Status",
+  "property_community": "Community",
+  "property_city": "City",
+  "property_country": "Country",
+  "property_address_note": "Exact address shared on request",
+  "property_open_map": "Open map",
+  "property_desk": "111 Group property desk",
+  "property_desk_subtitle": "Licensed agent · English and Arabic",
+  "property_disclaimer": "Prices are indicative and exclude purchase taxes and fees. Residency eligibility is subject to programme rules at the time of purchase.",
+  "property_contact": "Ask about this property",
+  "property_no_countries": "No countries match your search.",
+  "property_no_properties": "No matching properties are available here yet."
 }

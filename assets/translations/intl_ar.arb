@@ -1,6 +1,8 @@
 {
   "@@locale": "ar",
   "app_name": "ون إليفن جروب",
+  "selection_search": "بحث",
+  "selection_no_results": "لا توجد خيارات مطابقة.",
   "welcome_headline": "وطنك الثاني\nيبدأ من هنا.",
   "welcome_description": "الجنسية والإقامة والتأشيرات وتصديق المستندات، مع فريق واحد يمكنك الوثوق به.",
   "welcome_residency": "الإقامة",
@@ -521,5 +523,106 @@
       }
     }
   },
-  "payments_search": "بحث"
+  "payments_search": "بحث",
+  "citizenship_choose_country": "اختر دولة",
+  "citizenship_choose_description": "تختلف التكاليف والمواعيد والمستندات حسب الدولة.",
+  "citizenship_not_sure": "لست متأكدًا من الدولة المناسبة؟",
+  "citizenship_qualification_hint": "تحقق من أهليتك خلال دقيقتين",
+  "citizenship_from": "ابتداءً من",
+  "citizenship_from_amount": "ابتداءً من {amount} دولار أمريكي",
+  "citizenship_visa_free_summary": "{count} دولة دون تأشيرة",
+  "citizenship_visa_free": "دون تأشيرة",
+  "citizenship_country_count": "{count} دولة",
+  "citizenship_timeline": "المدة",
+  "citizenship_overview": "نظرة عامة",
+  "citizenship_steps": "الخطوات",
+  "citizenship_documents": "المستندات",
+  "citizenship_investment": "خيارات الاستثمار",
+  "citizenship_eligibility": "من المؤهل؟",
+  "citizenship_before_apply": "قبل التقديم",
+  "citizenship_qualify": "تحقق من أهليتك",
+  "citizenship_estimate": "احسب التكلفة",
+  "citizenship_start_application": "ابدأ الطلب",
+  "citizenship_documents_intro": "نساعدك في جمع كل هذه المستندات وتصديقها. تُعاد الأصول بعد التقديم.",
+  "citizenship_details_pending": "ستظهر تفاصيل إضافية عن البرنامج عند توفرها.",
+  "citizenship_qualify_pending": "يتطلب التحقق من الأهلية مراجعة مستشار. تواصل معنا لمناقشة هذا البرنامج.",
+  "citizenship_application_pending": "يجري إعداد نموذج التقديم. يمكنك التواصل مع مستشار للبدء.",
+  "citizenship_adviser": "تواصل مع مستشار",
+  "citizenship_adviser_draft": "أرغب في استشارة حول الجنسية بالاستثمار في {country}.",
+  "citizenship_application_title": "طلب الجنسية",
+  "citizenship_qualification_title": "التحقق من الأهلية",
+  "@citizenship_from_amount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@citizenship_visa_free_summary": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "@citizenship_country_count": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "@citizenship_adviser_draft": {
+    "placeholders": {
+      "country": {
+        "type": "String"
+      }
+    }
+  },
+  "property_title": "العقارات",
+  "property_description": "منازل وعقارات استثمارية، يؤهل العديد منها لبرامج الإقامة أو الجنسية.",
+  "property_search": "ابحث حسب الدولة أو المدينة",
+  "property_browse": "تصفح حسب الدولة",
+  "property_country_summary": "{count} عقارات · ابتداءً من {amount}",
+  "property_listing_summary": "{count} عقارات · {programme}",
+  "property_adviser_title": "لست متأكداً أين تشتري؟",
+  "property_adviser_subtitle": "تحدث إلى مستشار عقاري مجاناً",
+  "property_adviser_draft": "أرغب في التحدث إلى مستشار عقاري بشأن شراء عقار.",
+  "property_enquiry_draft": "أنا مهتم بالعقار {title} (المرجع: {reference}). يرجى مشاركة المزيد من التفاصيل.",
+  "property_all": "الكل",
+  "property_sale": "للبيع",
+  "property_rent": "للإيجار",
+  "property_apartment": "شقة",
+  "property_villa": "فيلا",
+  "property_house": "منزل",
+  "property_filters": "تصفية",
+  "property_eligible": "مؤهل للإقامة",
+  "property_save": "حفظ العقار",
+  "property_unsave": "إلغاء حفظ العقار",
+  "property_share": "مشاركة العقار",
+  "property_photos": "صور العقار",
+  "property_photos_pending": "تتوفر صورة الغلاف فقط حالياً. ستظهر الصور الإضافية عند توفرها.",
+  "property_monthly_price": "{amount} / شهر",
+  "property_beds": "{count} غرف نوم",
+  "property_baths": "{count} حمام",
+  "property_area": "{area} متر مربع",
+  "property_bedrooms": "{count} غرف نوم",
+  "property_bathrooms": "{count} حمام",
+  "property_square_metres": "{area} م²",
+  "property_about": "عن هذا العقار",
+  "property_details": "التفاصيل",
+  "property_reference": "المرجع",
+  "property_type": "النوع",
+  "property_status": "الحالة",
+  "property_community": "الحي",
+  "property_city": "المدينة",
+  "property_country": "الدولة",
+  "property_address_note": "يُشارك العنوان الدقيق عند الطلب",
+  "property_open_map": "فتح الخريطة",
+  "property_desk": "قسم العقارات في 111 Group",
+  "property_desk_subtitle": "وكيل مرخص · الإنجليزية والعربية",
+  "property_disclaimer": "الأسعار استرشادية ولا تشمل ضرائب ورسوم الشراء. تخضع أهلية الإقامة لقواعد البرنامج وقت الشراء.",
+  "property_contact": "استفسر عن هذا العقار",
+  "property_no_countries": "لا توجد دول تطابق بحثك.",
+  "property_no_properties": "لا تتوفر عقارات مطابقة هنا حالياً."
 }

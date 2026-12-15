@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../../../../core/theme/app_system_ui.dart';
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../home_destination.dart';
@@ -45,35 +47,59 @@ class _HomeScreenState extends State<HomeScreen> {
       ],
       builder: (context, child) {
         final router = AutoTabsRouter.of(context);
-        return Scaffold(
-          backgroundColor: context.colors.homeBackground,
-          extendBody: true,
-          body: child,
-          bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
-              ? null
-              : HomeBottomNavigation(
-                  selected: _tabs[router.activeIndex],
-                  onSelected: (tab) {
-                    FocusManager.instance.primaryFocus?.unfocus();
-                    final index = _tabs.indexOf(tab);
-                    if (index == 0 &&
-                        router.activeIndex == 0 &&
-                        _homeScroll.hasClients) {
-                      if (MediaQuery.disableAnimationsOf(context)) {
-                        _homeScroll.jumpTo(0);
-                      } else {
-                        unawaited(
-                          _homeScroll.animateTo(
-                            0,
-                            duration: const Duration(milliseconds: 320),
-                            curve: Curves.easeOutCubic,
-                          ),
-                        );
-                      }
-                    }
-                    router.setActiveIndex(index);
-                  },
-                ),
+        final viewport = MediaQuery.sizeOf(context);
+        final compact =
+            viewport.height < 450 && viewport.width > viewport.height;
+        final background = router.activeIndex == 0
+            ? context.colors.homeBackground
+            : context.colors.surface;
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: AppSystemUi.forSurface(background),
+          child: Scaffold(
+            backgroundColor: background,
+            // A short landscape viewport must scroll within the space above the
+            // bar so ensureVisible and focus cannot place controls behind it.
+            extendBody: !compact,
+            body: child,
+            bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
+                ? null
+                : ColoredBox(
+                    color: background,
+                    child: HomeBottomNavigation(
+                      selected: _tabs[router.activeIndex],
+                      onSelected: (tab) {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        if (tab == HomeTab.account) {
+                          unawaited(
+                            router.navigate(
+                              const AccountRoute(
+                                children: [AccountOverviewRoute()],
+                              ),
+                            ),
+                          );
+                          return;
+                        }
+                        final index = _tabs.indexOf(tab);
+                        if (index == 0 &&
+                            router.activeIndex == 0 &&
+                            _homeScroll.hasClients) {
+                          if (MediaQuery.disableAnimationsOf(context)) {
+                            _homeScroll.jumpTo(0);
+                          } else {
+                            unawaited(
+                              _homeScroll.animateTo(
+                                0,
+                                duration: const Duration(milliseconds: 320),
+                                curve: Curves.easeOutCubic,
+                              ),
+                            );
+                          }
+                        }
+                        router.setActiveIndex(index);
+                      },
+                    ),
+                  ),
+          ),
         );
       },
     ),

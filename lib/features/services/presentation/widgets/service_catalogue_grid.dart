@@ -36,14 +36,37 @@ class ServiceCatalogueGrid extends StatelessWidget {
                 featured ? largeStyle.fontSize! : smallStyle.fontSize!,
               ) <=
               (featured ? 20 : 14);
-      final columns = featured
+      var columns = featured
           ? (standard ? 2 : 1)
           : (standard ? 4 : (scaler.scale(largeStyle.fontSize!) > 22 ? 1 : 2));
       final style = featured || !standard ? largeStyle : smallStyle;
       final gap = 10.0.wMin;
-      final width = (bounds.maxWidth - gap * (columns - 1)) / columns;
       final rtl = Directionality.of(context) == TextDirection.rtl;
       final inset = (featured ? 14.0 : 8.0).wMin;
+      if (standard &&
+          !featured &&
+          scaler.scale(style.fontSize!) > style.fontSize! * 1.01) {
+        columns = math.min(columns, 3);
+        var minimumLabelWidth = 0.0;
+        for (final service in services) {
+          final painter = TextPainter(
+            text: TextSpan(text: service.label(rtl), style: style),
+            textScaler: scaler,
+            textDirection: Directionality.of(context),
+          )..layout();
+          minimumLabelWidth = math.max(
+            minimumLabelWidth,
+            painter.minIntrinsicWidth,
+          );
+          painter.dispose();
+        }
+        while (columns > 1 &&
+            (bounds.maxWidth - gap * (columns - 1)) / columns - inset * 2 <
+                minimumLabelWidth) {
+          columns--;
+        }
+      }
+      final width = (bounds.maxWidth - gap * (columns - 1)) / columns;
       final horizontal =
           !standard &&
           bounds.maxWidth >= 300 &&
@@ -73,11 +96,7 @@ class ServiceCatalogueGrid extends StatelessWidget {
             8.0.hMax +
             labelHeight +
             10.0.hMax;
-        return standard &&
-                featured &&
-                labelHeight <= scaler.scale(style.fontSize!) * 2 * style.height!
-            ? math.max(minHeight, labelHeight + 20.0.hMax)
-            : math.max(minHeight, clearHeight);
+        return math.max(minHeight, clearHeight);
       }
 
       return Column(
@@ -143,21 +162,35 @@ class ServiceCatalogueTile extends StatelessWidget {
     final ImageProvider provider = image.scheme == 'asset'
         ? AssetImage(image.path)
         : CachedNetworkImageProvider(image.toString());
-    final artwork = Image(
+    final imageWidget = Image(
       image: provider,
       width: (featured ? 78.0 : 58.0).wMin,
       height: (featured ? 72.0 : 54.0).wMin,
       fit: BoxFit.cover,
+      filterQuality: FilterQuality.high,
       excludeFromSemantics: true,
       errorBuilder: (_, error, stack) => SizedBox(
         width: (featured ? 78.0 : 58.0).wMin,
         height: (featured ? 72.0 : 54.0).wMin,
         child: Icon(
           Icons.image_outlined,
-          color: context.colors.accountSupportingText,
+          color: context.colors.gray700,
         ),
       ),
     );
+    final artwork = context.theme.brightness == Brightness.dark
+        ? DecoratedBox(
+            key: ValueKey('catalogue-artwork-${service.id}'),
+            decoration: BoxDecoration(
+              color: context.colors.gray100,
+              borderRadius: BorderRadius.circular(12.0.r),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12.0.r),
+              child: imageWidget,
+            ),
+          )
+        : imageWidget;
     return Semantics(
       button: true,
       label: title,

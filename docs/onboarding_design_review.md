@@ -42,10 +42,10 @@ dates, and cancellation retaining the previous value.
 
 ## Recommended design improvements, in priority order
 
-1. **Define welcome's continuation.** The supplied frame and its descendants
-   have no prototype reactions, button or timer. The current initial route is
-   therefore a static introduction. Specify whether it should automatically
-   advance or expose an explicit action before treating onboarding as complete.
+1. **Welcome continuation resolved.** The supplied frame has no continuation
+   action. During the full app audit, the user approved automatically opening
+   Home after three seconds. This behaviour is implemented and tested; see
+   [app_design_audit.md](app_design_audit.md).
 2. **Enlarge small touch areas.** At the 393 x 852 reference size, the measured
    inline Create an account/Sign in controls are 22 units high, Forgot password
    is 24 high, and the checkbox occupies 24 x 28 before its visual transform.

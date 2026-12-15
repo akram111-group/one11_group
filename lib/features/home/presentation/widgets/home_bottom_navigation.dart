@@ -9,8 +9,8 @@ import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../home_destination.dart';
 import 'home_styles.dart';
 
-/// One balanced bar. The shared label height keeps every icon on one baseline,
-/// including when translated labels wrap or platform text size is enlarged.
+/// Services stays at the physical center in both reading directions. Shared
+/// icon slots and label heights preserve alignment as translated labels wrap.
 class HomeBottomNavigation extends StatelessWidget {
   const HomeBottomNavigation({
     required this.onSelected,
@@ -23,55 +23,67 @@ class HomeBottomNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = Assets.icons.svg.home;
+    final viewport = MediaQuery.sizeOf(context);
+    final compact = viewport.height < 450 && viewport.width > viewport.height;
+    final iconSlot = compact ? 40.0 : 44.0;
+    // Each side totals 235 so the larger Services control stays centered.
     final items = [
       (
         tab: HomeTab.home,
         label: context.l10n.home_nav_home,
         icon: a.navHome,
-        flex: 90,
-      ),
-      (
-        tab: HomeTab.services,
-        label: context.l10n.home_nav_services,
-        icon: a.navServices,
         flex: 95,
       ),
       (
         tab: HomeTab.applications,
         label: context.l10n.home_nav_applications,
         icon: a.navApplications,
-        flex: 135,
+        flex: 140,
+      ),
+      (
+        tab: HomeTab.services,
+        label: context.l10n.home_nav_services,
+        icon: a.navServices,
+        flex: 100,
       ),
       (
         tab: HomeTab.appointments,
         label: context.l10n.home_nav_appointments,
         icon: a.navAppointments,
-        flex: 150,
+        flex: 145,
       ),
       (
         tab: HomeTab.account,
         label: context.l10n.home_nav_account,
         icon: a.navAccount,
-        flex: 100,
+        flex: 90,
       ),
     ];
-    final style = HomeStyles.text(context, AppTypography.homeNavigation);
+    final style = HomeStyles.text(
+      context,
+      AppTypography.homeNavigation,
+    ).copyWith(height: compact ? 1 : AppTypography.homeNavigation.height);
+    final enlargedPhoneText =
+        viewport.width < 450 &&
+        MediaQuery.textScalerOf(context).scale(style.fontSize!) >
+            style.fontSize! * 1.01;
+    final horizontalInset = compact
+        ? 8.0.wMin
+        : enlargedPhoneText
+        ? 8.0.wMin
+        : context.dimens.compactPageInset.w;
     return SafeArea(
       top: false,
-      bottom: false,
       child: Center(
         heightFactor: 1,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 600),
           child: Padding(
             padding: EdgeInsets.fromLTRB(
-              context.dimens.compactPageInset.w,
-              8.0.hMax,
-              context.dimens.compactPageInset.w,
-              math.max(
-                12.0.hMax,
-                MediaQuery.viewPaddingOf(context).bottom + 8.0.hMax,
-              ),
+              horizontalInset,
+              (compact ? 4.0 : 8.0).hMax,
+              horizontalInset,
+              (compact ? 4.0 : 8.0).hMax,
             ),
             child: DecoratedBox(
               key: const ValueKey('home-navigation-bar'),
@@ -79,18 +91,11 @@ class HomeBottomNavigation extends StatelessWidget {
                 color: context.colors.homeCardSurface,
                 borderRadius: BorderRadius.circular(AppRadius.navigation.r),
                 border: Border.all(color: context.colors.homeOutline),
-                boxShadow: [
-                  BoxShadow(
-                    color: context.colors.blackAlpha5,
-                    offset: Offset(0, 2.0.hMax),
-                    blurRadius: 8.0.r,
-                  ),
-                ],
               ),
               child: Padding(
                 padding: EdgeInsets.symmetric(
-                  horizontal: 6.0.wMin,
-                  vertical: 6.0.hMax,
+                  horizontal: (compact ? 4.0 : 6.0).wMin,
+                  vertical: 2.0.hMax,
                 ),
                 child: LayoutBuilder(
                   builder: (context, bounds) {
@@ -127,15 +132,15 @@ class HomeBottomNavigation extends StatelessWidget {
                               label: item.label,
                               excludeSemantics: true,
                               child: Material(
-                                color: selected == item.tab
-                                    ? context.colors.homeSelectedSurface
-                                    : context.colors.blackAlpha0,
+                                color: context.colors.blackAlpha0,
                                 borderRadius: BorderRadius.circular(
                                   AppRadius.r20.r,
                                 ),
                                 child: InkWell(
                                   key: ValueKey('home-nav-${item.tab.name}'),
                                   onTap: () => onSelected(item.tab),
+                                  splashFactory: NoSplash.splashFactory,
+                                  highlightColor: context.colors.blackAlpha0,
                                   borderRadius: BorderRadius.circular(
                                     AppRadius.r20.r,
                                   ),
@@ -146,23 +151,83 @@ class HomeBottomNavigation extends StatelessWidget {
                                     child: Padding(
                                       padding: EdgeInsets.symmetric(
                                         horizontal: 2.0.wMin,
-                                        vertical: 8.0.hMax,
+                                        vertical: 2.0.hMax,
                                       ),
                                       child: Column(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          HomeStyles.icon(
-                                            item.icon,
-                                            size: 24,
-                                            color: selected == item.tab
-                                                ? context
-                                                      .colors
-                                                      .homeSelectedForeground
-                                                : context
-                                                      .colors
-                                                      .homeSupportingText,
+                                          SizedBox.square(
+                                            dimension: iconSlot.wMin,
+                                            child: Center(
+                                              child:
+                                                  item.tab == HomeTab.services
+                                                  ? Container(
+                                                      key: const ValueKey(
+                                                        'home-services-control',
+                                                      ),
+                                                      width: iconSlot.wMin,
+                                                      height: iconSlot.wMin,
+                                                      decoration: BoxDecoration(
+                                                        color: context
+                                                            .colors
+                                                            .gold500,
+                                                        shape: BoxShape.circle,
+                                                        border:
+                                                            selected == item.tab
+                                                            ? Border.all(
+                                                                color: context
+                                                                    .colors
+                                                                    .brown950,
+                                                                width: 2.0.wMin,
+                                                              )
+                                                            : null,
+                                                      ),
+                                                      alignment:
+                                                          Alignment.center,
+                                                      child: HomeStyles.icon(
+                                                        item.icon,
+                                                        size: 32,
+                                                        color: context
+                                                            .colors
+                                                            .brown950,
+                                                      ),
+                                                    )
+                                                  : Container(
+                                                      key: ValueKey(
+                                                        'home-nav-icon-slot-${item.tab.name}',
+                                                      ),
+                                                      width: 40.0.wMin,
+                                                      height: 40.0.wMin,
+                                                      decoration: BoxDecoration(
+                                                        shape: BoxShape.circle,
+                                                        color:
+                                                            selected == item.tab
+                                                            ? context
+                                                                  .colors
+                                                                  .homeSelectedSurface
+                                                            : context
+                                                                  .colors
+                                                                  .blackAlpha0,
+                                                      ),
+                                                      child: Center(
+                                                        child: HomeStyles.icon(
+                                                          item.icon,
+                                                          size: 24,
+                                                          color:
+                                                              selected ==
+                                                                  item.tab
+                                                              ? context
+                                                                    .colors
+                                                                    .homeSelectedForeground
+                                                              : context
+                                                                    .colors
+                                                                    .homeSupportingText,
+                                                        ),
+                                                      ),
+                                                    ),
+                                            ),
                                           ),
-                                          SizedBox(height: 4.0.hMax),
+                                          SizedBox(height: 2.0.hMax),
                                           SizedBox(
                                             height: labelHeight,
                                             child: Align(

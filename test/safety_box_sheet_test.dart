@@ -168,6 +168,7 @@ void main() {
     const Size(393, 852),
     const Size(568, 320),
     const Size(768, 1024),
+    const Size(280, 653),
   ]) {
     for (final language in LanguageEnum.values) {
       for (final theme in [ThemeMode.light, ThemeMode.dark]) {

@@ -8,6 +8,7 @@ import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
+import '../../../../core/utils/forms/formatters/latin_digits_input_formatter.dart';
 import '../../domain/entities/dialing_country.dart';
 import 'auth_styles.dart';
 
@@ -35,6 +36,10 @@ class AuthPhoneField extends StatelessWidget {
       child: BaseReactiveDropDown<DialingCountry>(
         control: countryControl,
         label: context.l10n.country_calling_code,
+        searchTerms: (item) => item?.searchTerms ?? [],
+        optionLabel: (item) => item == null
+            ? ''
+            : '${item.flag} ${item.label(Directionality.of(context) == TextDirection.rtl)}',
         textStyle: AuthStyles.text(context, AppTypography.phonePrefix),
         decoration: AuthStyles.field(context).copyWith(
           contentPadding: EdgeInsets.symmetric(
@@ -71,6 +76,7 @@ class AuthPhoneField extends StatelessWidget {
       textInputAction: TextInputAction.next,
       autofillHints: const [AutofillHints.telephoneNumberNational],
       inputFormatters: [
+        const LatinDigitsInputFormatter(),
         FilteringTextInputFormatter.digitsOnly,
         LengthLimitingTextInputFormatter(15),
       ],
@@ -78,29 +84,32 @@ class AuthPhoneField extends StatelessWidget {
       enableSuggestions: false,
       textDirection: TextDirection.ltr,
     );
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final stackFields =
-            constraints.maxWidth < 300 ||
-            MediaQuery.textScalerOf(context).scale(16) > 20;
-        if (stackFields) {
-          return Column(
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final stackFields =
+              constraints.maxWidth < 300 ||
+              MediaQuery.textScalerOf(context).scale(16) > 20;
+          if (stackFields) {
+            return Column(
+              children: [
+                country,
+                SizedBox(height: 8.0.hMax),
+                phone,
+              ],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              country,
-              SizedBox(height: 8.0.hMax),
-              phone,
+              SizedBox(width: 130.0.wMin, child: country),
+              SizedBox(width: 8.0.wMin),
+              Expanded(child: phone),
             ],
           );
-        }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(width: 130.0.wMin, child: country),
-            SizedBox(width: 8.0.wMin),
-            Expanded(child: phone),
-          ],
-        );
-      },
+        },
+      ),
     );
   }
 }

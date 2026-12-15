@@ -249,7 +249,8 @@ class AppColors extends ColorScheme {
   Color get accountToggleTrack =>
       brightness == Brightness.light ? gray100 : warmGray700;
   Color get accountSupportingText =>
-      brightness == Brightness.light ? gray500 : warmGray200;
+      brightness == Brightness.light ? gray700 : warmGray200;
+  Color get accentText => brightness == Brightness.light ? gold900 : gold500;
 
   // Home surfaces use the existing palette with explicit light/dark separation.
   Color get homeBackground =>
@@ -327,7 +328,7 @@ class AppColors extends ColorScheme {
     onBackground: Color(0xFF0E0F12),
     surfaceVariant: Color(0xFFE4E4E2),
     secondaryText: Color(0xFF4B4D55),
-    muted: Color(0xFF868892),
+    muted: Color(0xFF4B4D55),
     warning: Color(0xFF5C4E10),
     onWarning: Color(0xFFFBF3CC),
     warningContainer: Color(0xFFFBF3CC),

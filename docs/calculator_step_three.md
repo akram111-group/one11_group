@@ -20,7 +20,7 @@ Draft counts survive Back to applicant details and programme selection, and are
 validated against the current programme's options on re-entry. They stay only
 in calculator memory. `CalculatorRepository.getHouseholdOptions(programmeId)`
 is the API boundary. The bundled preview sets spouse maximum 1 to match Figma;
-Parents stop at 2 as requested; the children counters have a preview input maximum of 20. These are replaceable UI
+Parents stop at 4; both children counters (under 18 and 18–30) stop at 10. These are replaceable UI
 configuration, not eligibility or legal rules. No formula, fee or endpoint is
 invented. `CalculatorEstimateRequest` carries applicant details and household
 counts to an optional estimate callback. The default action now opens CalculatorResultRoute. See calculator_estimate.md
@@ -61,8 +61,6 @@ passes and the Android dev debug APK builds. Android device rendering and real
 API responses remain unverified. Captures are in
 output/screenshots/calculator-household-ios-{en,retained,ar-dark}.png.
 
-Latest review: Parents are limited to 0–2. Tapping + again at 2 and − again at
-0 leaves the count and application total unchanged. Host and native iPhone
-checks cover 0 → 2 → 0, plus total updates. All 261 calculator checks pass and
-analysis is clean. Review captures are calculator-review-ios-{programmes,
-applicant,household,parents-limit}.png in output/screenshots.
+Current input limits: spouse 0–1, each children category 0–10, parents 0–4.
+The + button disables at each maximum; the minus button stops at zero.
+Existing counter checks cover the upper bounds and total updates.

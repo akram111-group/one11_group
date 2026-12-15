@@ -71,7 +71,7 @@ class CalculatorProgrammeCard extends StatelessWidget {
                 children: [
                   Column(
                     mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisAlignment: MainAxisAlignment.start,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Opacity(
@@ -91,39 +91,43 @@ class CalculatorProgrammeCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 12.0.wMin,
-                          vertical: 12.0.hMax,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              title,
-                              style: CalculatorStyles.text(
-                                context,
-                                AppTypography.calculatorProgrammeTitle,
+                      Flexible(
+                        fit: FlexFit.loose,
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 12.0.wMin,
+                            vertical: 12.0.hMax,
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                title,
+                                style: CalculatorStyles.text(
+                                  context,
+                                  AppTypography.calculatorProgrammeTitle,
+                                ),
                               ),
-                            ),
-                            SizedBox(height: 2.0.hMax),
-                            Text(
-                              category,
-                              style: CalculatorStyles.text(
-                                context,
-                                AppTypography.calculatorProgrammeDescription,
-                                color: context.colors.accountSupportingText,
+                              SizedBox(height: 2.0.hMax),
+                              Text(
+                                category,
+                                style: CalculatorStyles.text(
+                                  context,
+                                  AppTypography.calculatorProgrammeDescription,
+                                  color: context.colors.accountSupportingText,
+                                ),
                               ),
-                            ),
-                            SizedBox(height: 6.0.hMax),
-                            Text(
-                              price,
-                              style: CalculatorStyles.text(
-                                context,
-                                AppTypography.calculatorProgrammePrice,
+                              SizedBox(height: 6.0.hMax),
+                              Text(
+                                price,
+                                style: CalculatorStyles.text(
+                                  context,
+                                  AppTypography.calculatorProgrammePrice,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ],

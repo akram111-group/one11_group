@@ -27,6 +27,11 @@ import '../../../features/applications/presentation/screens/application_detail_s
 import '../../../features/account/presentation/screens/account_overview_screen.dart';
 import '../../../features/payments/presentation/screens/payments_screen.dart';
 import '../../../features/payments/presentation/screens/payment_detail_screen.dart';
+import '../../../features/citizenship/presentation/screens/citizenship_screen.dart';
+import '../../../features/citizenship/presentation/screens/citizenship_country_screen.dart';
+import '../../../features/real_estate/presentation/screens/real_estate_screen.dart';
+import '../../../features/real_estate/presentation/screens/property_listing_screen.dart';
+import '../../../features/real_estate/presentation/screens/property_detail_screen.dart';
 import 'auth_guard.dart';
 import '../../../features/home/presentation/screens/home_screen.dart';
 import '../../../features/settings/presentation/screens/settings_screen.dart';
@@ -102,7 +107,21 @@ class AppRouter extends RootStackRouter {
       path: '/payments/:invoiceId',
       guards: [_authGuard],
     ),
+    AutoRoute(page: CitizenshipRoute.page, path: '/citizenship'),
+    AutoRoute(
+      page: CitizenshipCountryRoute.page,
+      path: '/citizenship/:countryId',
+    ),
     AutoRoute(page: NewsRoute.page, path: '/news'),
+    AutoRoute(page: RealEstateRoute.page, path: '/real-estate'),
+    AutoRoute(
+      page: PropertyListingRoute.page,
+      path: '/real-estate/countries/:countryId',
+    ),
+    AutoRoute(
+      page: PropertyDetailRoute.page,
+      path: '/real-estate/properties/:propertyId',
+    ),
     AutoRoute(page: NewsArticleRoute.page, path: '/news/:articleId'),
     AutoRoute(page: SupportRoute.page, path: '/support'),
     AutoRoute(page: CalculatorRoute.page, path: '/calculator'),

@@ -118,7 +118,7 @@ void main() {
     expect(result!.applicant.nationality.id, 'AE');
     expect(result!.applicant.age, 38);
   });
-  testWidgets('Default spouse plus and zero-count minus do not change totals', (
+  testWidgets('Spouse and both children counters respect their limits', (
     tester,
   ) async {
     await open(tester);
@@ -130,8 +130,22 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('family-parent-plus')));
     await tester.pumpAndSettle();
     expect(find.text('5 people on this application'), findsOneWidget);
+    for (final member in ['childUnder18', 'childAdult']) {
+      final plus = find.byKey(ValueKey('family-$member-plus'));
+      await reveal(tester, plus);
+      for (var i = 0; i < 11; i++) {
+        await tester.tap(plus);
+        await tester.pumpAndSettle();
+      }
+      expect(
+        tester.widget<Text>(find.byKey(ValueKey('family-$member-count'))).data,
+        '10',
+      );
+      expect(tester.widget<InkResponse>(plus).onTap, isNull);
+    }
+    expect(find.text('23 people on this application'), findsOneWidget);
   });
-  testWidgets('Parents stop at two, stop at zero and update the total', (
+  testWidgets('Parents stop at four, stop at zero and update the total', (
     tester,
   ) async {
     await open(tester);
@@ -139,13 +153,13 @@ void main() {
     final minus = find.byKey(const ValueKey('family-parent-minus'));
     final count = find.byKey(const ValueKey('family-parent-count'));
     await reveal(tester, plus);
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < 5; i++) {
       await tester.tap(plus);
       await tester.pumpAndSettle();
     }
-    expect(tester.widget<Text>(count).data, '2');
-    expect(find.text('6 people on this application'), findsOneWidget);
-    for (var i = 0; i < 3; i++) {
+    expect(tester.widget<Text>(count).data, '4');
+    expect(find.text('8 people on this application'), findsOneWidget);
+    for (var i = 0; i < 5; i++) {
       await tester.tap(minus);
       await tester.pumpAndSettle();
     }

@@ -82,7 +82,7 @@ class AccountProfileCard extends StatelessWidget {
                                 style: AccountStyles.text(
                                   context,
                                   AppTypography.accountBadge,
-                                  color: context.colors.gold500,
+                                  color: context.colors.accentText,
                                 ),
                               ),
                             ),

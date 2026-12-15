@@ -149,7 +149,7 @@ class CalculatorEstimateBreakdown extends StatelessWidget {
           style: CalculatorStyles.text(
             context,
             AppTypography.calculatorResultCaption,
-            color: context.colors.gray500,
+            color: context.colors.brown950,
           ),
         ),
         SizedBox(height: 2.0.hMax),

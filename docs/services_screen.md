@@ -59,6 +59,15 @@ The first two use 78×72 cover slots at top 4/end 7.5 inside featured cards.
 Others use 58×54 cover slots centered at top 2 inside compact cards. Image sizes
 use responsive finite bounds, with the source's cover fit and unchanged bytes.
 
+Dark-mode refinement, 15 December: the original images now sit on rounded
+`#F3F4F6` image surfaces with high-quality filtering. This blends the rough pale
+edges present in Figma's own dark variant without recolouring or replacing the
+artwork. Image slot sizes and typography are retained.
+
+Featured rows now reserve the complete artwork height, an explicit gap and the
+measured title height in both themes. This prevents the new opaque image surface
+from covering the Citizenship label; sizes and font metrics remain shared.
+
 | Service | Figma image node | PNG |
 | --- | --- | --- |
 | Citizenship by Investment | 48:11090 | citizenship.png |

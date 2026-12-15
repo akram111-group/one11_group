@@ -1,5 +1,6 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/presentation/widgets/dropdowns/searchable_option_list.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/presentation/blocs/request/request_cubit.dart';
 import '../../../../core/presentation/routes/app_router.dart';
@@ -79,29 +80,31 @@ class _ApplicationsOverviewState extends State<_ApplicationsOverview> {
     final value = await BaseSheet.show<String>(
       context,
       useRootNavigator: true,
-      builder: (sheet) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            context.l10n.applications_owner,
-            style: ApplicationsStyles.text(
-              context,
-              AppTypography.applicationsSection,
-            ),
+      scrollable: false,
+      builder: (sheet) => SearchableOptionList<String?>(
+        items: <String?>[null, ...owners.keys],
+        searchEnabled: owners.length >= 8,
+        searchTerms: (id) => id == null
+            ? [context.l10n.applications_all]
+            : [owners[id]!.label(false), owners[id]!.label(true), id],
+        header: Text(
+          context.l10n.applications_owner,
+          style: ApplicationsStyles.text(
+            context,
+            AppTypography.applicationsSection,
           ),
-          for (final id in <String?>[null, ...owners.keys])
-            ListTile(
-              key: ValueKey('applications-owner-${id ?? 'all'}'),
-              title: Text(
-                id == null
-                    ? context.l10n.applications_all
-                    : owners[id]!.label(ApplicationsStyles.rtl(context)),
-              ),
-              selected: _owner == id,
-              trailing: _owner == id ? const Icon(Icons.check) : null,
-              onTap: () => Navigator.of(sheet).pop(id ?? ''),
-            ),
-        ],
+        ),
+        itemBuilder: (sheet, id) => ListTile(
+          key: ValueKey('applications-owner-${id ?? 'all'}'),
+          title: Text(
+            id == null
+                ? context.l10n.applications_all
+                : owners[id]!.label(ApplicationsStyles.rtl(context)),
+          ),
+          selected: _owner == id,
+          trailing: _owner == id ? const Icon(Icons.check) : null,
+          onTap: () => Navigator.of(sheet).pop(id ?? ''),
+        ),
       ),
     );
     if (mounted && value != null) {

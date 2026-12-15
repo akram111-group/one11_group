@@ -17,6 +17,9 @@ void main() {
     'Appointments Calendar and List source, navigation and retained selection',
     (tester) async {
       final fixture = await startFixtureApp();
+      // Mount the initial router before replacing its stack. Without this,
+      // startup navigation can race the explicit Appointments route.
+      await tester.pumpAndSettle();
       await fixture.signIn();
       await getIt.unregister<AppointmentsClock>();
       getIt.registerSingleton<AppointmentsClock>(AppointmentsFixtureClock());

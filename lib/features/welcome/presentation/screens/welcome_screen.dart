@@ -1,28 +1,79 @@
 import 'dart:math' as math;
+import 'dart:async';
 
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/theme/dimensions.dart';
+import '../../../../core/theme/app_system_ui.dart';
+import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../widgets/welcome_branding.dart';
 import '../widgets/welcome_service_collage.dart';
 
-/// Brand introduction. The source frame has no actions or timed navigation.
-/// Startup/session routing can be connected when that flow is specified.
+/// Source artwork with the user-approved automatic transition to Home.
 @RoutePage()
-class WelcomeScreen extends StatelessWidget {
+class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
 
   @override
+  State<WelcomeScreen> createState() => _WelcomeScreenState();
+}
+
+class _WelcomeScreenState extends State<WelcomeScreen>
+    with AutoRouteAwareStateMixin<WelcomeScreen>, WidgetsBindingObserver {
+  Timer? _timer;
+  bool _leaving = false;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  void _start() {
+    _timer?.cancel();
+    if (_leaving) return;
+    _timer = Timer(const Duration(seconds: 3), () {
+      final lifecycle = WidgetsBinding.instance.lifecycleState;
+      if (!mounted ||
+          ModalRoute.of(context)?.isCurrent != true ||
+          (lifecycle != null && lifecycle != AppLifecycleState.resumed)) {
+        return;
+      }
+      _leaving = true;
+      unawaited(context.router.replace(const HomeRoute()));
+    });
+  }
+
+  @override
+  void didPush() => _start();
+  @override
+  void didPopNext() => _start();
+  @override
+  void didPushNext() => _timer?.cancel();
+  @override
+  void didPop() => _timer?.cancel();
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        ModalRoute.of(context)?.isCurrent == true) {
+      _start();
+    } else {
+      _timer?.cancel();
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: SystemUiOverlayStyle.light.copyWith(
-      statusBarColor: context.colors.blackAlpha0,
-      systemNavigationBarColor: context.colors.gold500,
-      systemNavigationBarIconBrightness: Brightness.dark,
-      systemNavigationBarContrastEnforced: false,
-    ),
+    value: AppSystemUi.forSurface(context.colors.gold500),
     child: Scaffold(
       backgroundColor: context.colors.gold500,
       body: LayoutBuilder(

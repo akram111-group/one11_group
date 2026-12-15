@@ -33,14 +33,72 @@ void main() {
     await nunito.load();
   });
 
+  Future<void> launch(WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
+    await configureInjection('dev');
+    addTearDown(resetInjection);
+    await tester.pumpWidget(const App());
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+    'introduction opens Home automatically without keeping Welcome in Back history',
+    (tester) async {
+      await launch(tester);
+      expect(getIt<AppRouter>().current.name, WelcomeRoute.name);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(getIt<AppRouter>().current.name, HomeRoute.name);
+      expect(
+        getIt<AppRouter>().stack.where(
+          (route) => route.name == WelcomeRoute.name,
+        ),
+        isEmpty,
+      );
+    },
+  );
+
+  testWidgets(
+    'introduction never replaces another screen and restarts when returning',
+    (tester) async {
+      await launch(tester);
+      getIt<AppRouter>().push(SignInRoute());
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 4));
+      expect(getIt<AppRouter>().current.name, SignInRoute.name);
+      await getIt<AppRouter>().maybePop();
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(getIt<AppRouter>().current.name, HomeRoute.name);
+    },
+  );
+
+  testWidgets(
+    'backgrounding pauses the introduction until the app is resumed',
+    (tester) async {
+      await launch(tester);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump(const Duration(seconds: 4));
+      expect(getIt<AppRouter>().current.name, WelcomeRoute.name);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(getIt<AppRouter>().current.name, HomeRoute.name);
+    },
+  );
+
   for (final size in [
     const Size(320, 568),
     const Size(393, 852),
     const Size(852, 393),
     const Size(768, 1024),
+    const Size(280, 653),
+    const Size(568, 320),
   ]) {
     for (final language in LanguageEnum.values) {
-      for (final textScale in [1.0, 2.0]) {
+      for (final textScale in [1.0, 2.0, 3.0]) {
         testWidgets('welcome fits $size ${language.code} textScale=$textScale', (
           tester,
         ) async {

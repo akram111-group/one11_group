@@ -1,10 +1,10 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../data/models/enum/languages_enum.dart';
 import 'app_colors.dart';
+import 'app_system_ui.dart';
 import 'app_radius.dart';
 import 'dimensions.dart';
 import 'text_styles.dart';
@@ -73,9 +73,7 @@ abstract final class AppTheme {
         backgroundColor: colors.surface,
         foregroundColor: colors.onSurface,
         titleTextStyle: styles.titleLarge,
-        systemOverlayStyle: brightness == Brightness.light
-            ? SystemUiOverlayStyle.dark
-            : SystemUiOverlayStyle.light,
+        systemOverlayStyle: AppSystemUi.forSurface(colors.surface),
       ),
       cardTheme: CardThemeData(
         elevation: 0,

@@ -52,18 +52,18 @@ void main() {
     await tapVisible('calculator-continue');
     await binding.takeScreenshot('calculator-review-$platform-applicant');
     await tapVisible('calculator-continue');
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < 5; i++) {
       await tapVisible('family-parent-plus');
     }
     expect(
       tester
           .widget<Text>(find.byKey(const ValueKey('family-parent-count')))
           .data,
-      '2',
+      '4',
     );
-    expect(find.text('6 people on this application'), findsOneWidget);
+    expect(find.text('8 people on this application'), findsOneWidget);
     await binding.takeScreenshot('calculator-review-$platform-parents-limit');
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < 5; i++) {
       await tapVisible('family-parent-minus');
     }
     expect(

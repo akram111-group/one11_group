@@ -38,7 +38,7 @@ void main() {
       );
       final lightTheme = Theme.of(tester.element(find.byType(WelcomeScreen)));
       expect(lightTheme.colorScheme.surface, const Color(0xFFFFFFFF));
-      expect(lightTheme.colors.muted, const Color(0xFF868892));
+      expect(lightTheme.colors.muted, const Color(0xFF4B4D55));
 
       await settings.setLanguage(LanguageEnum.arabic);
       await settings.setThemeMode(ThemeMode.dark);

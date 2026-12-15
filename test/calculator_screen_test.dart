@@ -86,6 +86,29 @@ void main() {
   }
 
   Finder card(String id) => find.byKey(ValueKey('calculator-programme-$id'));
+  testWidgets('programme photos stay aligned when a neighbouring title wraps', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(384, 853);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await open(tester);
+    Rect photo(String id) => tester.getRect(
+      find.descendant(of: card(id), matching: find.byType(Image)).first,
+    );
+    expect(
+      photo('st-kitts-nevis').top,
+      closeTo(photo('antigua-barbuda').top, .1),
+    );
+    expect(photo('turkiye').top, closeTo(photo('portugal').top, .1));
+    expect(
+      photo('st-kitts-nevis').height,
+      closeTo(photo('antigua-barbuda').height, .1),
+    );
+  });
   for (final size in [
     const Size(280, 653),
     const Size(320, 568),

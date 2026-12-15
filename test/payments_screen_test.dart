@@ -209,6 +209,15 @@ void main() {
     expect(find.byKey(const ValueKey('account-screen')), findsOneWidget);
     await tap(tester, 'account-row-payments');
     expect(find.byKey(const ValueKey('payments-screen')), findsOneWidget);
+    await tap(tester, 'home-nav-home');
+    await tap(tester, 'home-nav-account');
+    expect(find.byKey(const ValueKey('account-screen')), findsOneWidget);
+    expect(find.byKey(const ValueKey('payments-screen')), findsNothing);
+    await tap(tester, 'account-row-payments');
+    expect(find.byKey(const ValueKey('payments-screen')), findsOneWidget);
+    await tap(tester, 'home-nav-account');
+    expect(find.byKey(const ValueKey('account-screen')), findsOneWidget);
+    expect(find.byKey(const ValueKey('payments-screen')), findsNothing);
   });
   testWidgets('guests cannot request invoices through guarded routes', (
     tester,
@@ -267,10 +276,11 @@ void main() {
     const Size(430, 932),
     const Size(852, 393),
     const Size(768, 1024),
+    const Size(568, 320),
   ]) {
     for (final language in LanguageEnum.values) {
       for (final theme in [ThemeMode.light, ThemeMode.dark]) {
-        for (final scale in [1.0, 1.5, 2.0]) {
+        for (final scale in [1.0, 1.5, 2.0, 3.0]) {
           for (final detail in [false, true]) {
             testWidgets(
               'Payments responsive $size ${language.name} $theme scale $scale detail $detail',
