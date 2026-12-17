@@ -4,7 +4,7 @@ Original Figma exports are preserved unchanged. SVG root bounds are retained; `B
 
 | Local asset | Source frame / variable | Original bounds |
 |---|---|---|
-| `landing_hero.png` | `53:13009` / `imgImage` | 65536 × 4292542596 pixels |
+| `landing_hero.png` | `53:13009` / `imgImage` | 616 × 880 pixels |
 | `landing_back.svg` | `53:13009` / `imgIcon2` | 18.6697 × 18.6697 |
 | `programme_overview.svg` | `53:13009` / `imgIcon3` | 20.5367 × 20.5367 |
 | `investment_options.svg` | `53:13009` / `imgIcon4` | 20.5367 × 20.5367 |
@@ -22,10 +22,10 @@ Original Figma exports are preserved unchanged. SVG root bounds are retained; `B
 | `travel_check.svg` | `53:13009` / `imgIcon16` | 14.9358 × 14.9358 |
 | `education_check.svg` | `53:13009` / `imgIcon17` | 14.9358 × 14.9358 |
 | `future_check.svg` | `53:13009` / `imgIcon18` | 14.9358 × 14.9358 |
-| `antigua.png` | `52:12732` / `imgImage1` | 65536 × 4292542596 pixels |
-| `dominica.png` | `52:12732` / `imgImage2` | 65536 × 4292542596 pixels |
-| `turkiye.png` | `52:12732` / `imgImage3` | 65536 × 4292542531 pixels |
-| `egypt.png` | `52:12732` / `imgImage4` | 65536 × 4292542531 pixels |
+| `antigua.png` | `52:12732` / `imgImage1` | 900 × 282 pixels |
+| `dominica.png` | `52:12732` / `imgImage2` | 616 × 880 pixels |
+| `turkiye.png` | `52:12732` / `imgImage3` | 900 × 1663 pixels |
+| `egypt.png` | `52:12732` / `imgImage4` | 900 × 1285 pixels |
 | `choose_arrow.svg` | `52:12732` / `imgIcon20` | 16.8027 × 16.8027 |
 | `close.svg` | `52:12732` / `imgIcon21` | 14.9358 × 14.9358 |
 | `antigua_chevron.svg` | `52:12732` / `imgIcon22` | 14.9358 × 14.9358 |

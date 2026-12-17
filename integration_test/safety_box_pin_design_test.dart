@@ -89,6 +89,18 @@ void main() {
       await settings.setThemeMode(ThemeMode.dark);
       await tester.pumpAndSettle();
       await binding.takeScreenshot('safety-box-pin-$platform-ar-dark');
+      await tester.enterText(field('pin-new'), '٥٨٢٦');
+      await tester.enterText(field('pin-confirm'), '۵۸۲۶');
+      expect(
+        tester.widget<EditableText>(field('pin-new')).controller.text,
+        '5826',
+      );
+      expect(
+        tester.widget<EditableText>(field('pin-confirm')).controller.text,
+        '5826',
+      );
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     },
   );

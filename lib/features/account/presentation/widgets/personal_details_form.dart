@@ -8,6 +8,7 @@ import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
+import '../../../../core/utils/forms/formatters/latin_digits_input_formatter.dart';
 import '../../../auth/domain/entities/dialing_country.dart';
 import '../../../auth/presentation/ui-models/birth_date_validator.dart';
 import '../../domain/entities/personal_details.dart';
@@ -51,6 +52,9 @@ class PersonalDetailsForm extends StatelessWidget {
       textStyle: style,
       decoration: PersonalDetailsStyles.field(context, hint: label, icon: icon),
       keyboardType: type,
+      textDirection: type == TextInputType.emailAddress
+          ? TextDirection.ltr
+          : null,
       textInputAction: TextInputAction.next,
       autofillHints: autofill,
       autocorrect: false,
@@ -106,6 +110,7 @@ class PersonalDetailsForm extends StatelessWidget {
       autocorrect: false,
       enableSuggestions: false,
       inputFormatters: [
+        const LatinDigitsInputFormatter(),
         FilteringTextInputFormatter.allow(RegExp(r'[0-9 ]')),
         LengthLimitingTextInputFormatter(20),
       ],

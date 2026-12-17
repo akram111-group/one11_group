@@ -1,5 +1,7 @@
 # App design and responsive audit
 
+Latest follow-up: [17 December screen review](app_review_2026_12_17.md).
+
 Latest complete pre-commit findings: [final_app_review.md](final_app_review.md).
 The results below record the earlier implementation audit and its follow-ups.
 

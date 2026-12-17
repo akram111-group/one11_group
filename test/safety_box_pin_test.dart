@@ -164,6 +164,25 @@ void main() {
     expect(find.text('The PINs do not match.'), findsOneWidget);
     expect(repo.pinSaves, 0);
   });
+  testWidgets('Arabic and Persian PIN digits normalize before validation', (
+    tester,
+  ) async {
+    final repo = await open(tester, language: LanguageEnum.arabic);
+    await enter(tester, '٥٨٢٦', '۵۸۲۶');
+    expect(
+      tester.widget<EditableText>(field('pin-new')).controller.text,
+      '5826',
+    );
+    expect(
+      tester.widget<EditableText>(field('pin-confirm')).controller.text,
+      '5826',
+    );
+    await revealSave(tester);
+    await tester.tap(find.byKey(const ValueKey('pin-save')));
+    await tester.pumpAndSettle();
+    expect(repo.pinSaves, 1);
+  });
+
   testWidgets('numeric paste is limited to four digits and moves focus', (
     tester,
   ) async {

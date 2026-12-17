@@ -1,5 +1,7 @@
 # Final app review — 15 December 2026
 
+Latest follow-up: [17 December screen review](app_review_2026_12_17.md).
+
 Branch: `feature/design`. Main was not changed. No commit or push was made.
 
 ## Verdict

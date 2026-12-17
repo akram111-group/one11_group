@@ -13,6 +13,7 @@ import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
+import '../../../../core/utils/forms/formatters/latin_digits_input_formatter.dart';
 import '../../../../injection.dart';
 import '../../domain/entities/suggestion.dart';
 import '../blocs/suggestion_cubit.dart';
@@ -216,6 +217,7 @@ class SuggestionSheet extends StatelessWidget {
                         AppTypography.input,
                       ),
                       keyboardType: TextInputType.phone,
+                      inputFormatters: const [LatinDigitsInputFormatter()],
                       textInputAction: TextInputAction.next,
                       autofillHints: const [AutofillHints.telephoneNumber],
                       autocorrect: false,

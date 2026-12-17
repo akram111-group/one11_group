@@ -85,6 +85,15 @@ void main() {
     await tester.pumpAndSettle();
     await open();
     await binding.takeScreenshot('suggestion-$platform-ar-dark');
+    final mobile = field('suggestion-mobile');
+    await tester.ensureVisible(mobile);
+    await tester.enterText(mobile, '+٩٧١ ۵۰ ١٢٣ ٤٥٦٧');
+    expect(
+      tester.widget<EditableText>(mobile).controller.text,
+      '+971 50 123 4567',
+    );
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('suggestion-close')));
     await tester.pumpAndSettle();
     expect(find.byType(SuggestionSheet), findsNothing);

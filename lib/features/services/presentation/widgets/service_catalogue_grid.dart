@@ -172,10 +172,7 @@ class ServiceCatalogueTile extends StatelessWidget {
       errorBuilder: (_, error, stack) => SizedBox(
         width: (featured ? 78.0 : 58.0).wMin,
         height: (featured ? 72.0 : 54.0).wMin,
-        child: Icon(
-          Icons.image_outlined,
-          color: context.colors.gray700,
-        ),
+        child: Icon(Icons.image_outlined, color: context.colors.gray700),
       ),
     );
     final artwork = context.theme.brightness == Brightness.dark

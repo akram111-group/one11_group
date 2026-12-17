@@ -254,6 +254,28 @@ void main() {
       expect(find.byType(PersonalDetailsScreen), findsNothing);
     },
   );
+  testWidgets(
+    'Arabic contact editing keeps email LTR and normalizes phone digits',
+    (tester) async {
+      final result = await open(tester, language: LanguageEnum.arabic);
+      final email = field('details-email');
+      await reveal(tester, email);
+      expect(
+        tester.widget<EditableText>(email).textDirection,
+        TextDirection.ltr,
+      );
+      expect(tester.widget<EditableText>(email).textAlign, TextAlign.left);
+      await tester.enterText(email, 'name+tag@example.com');
+      final phone = field('details-phone');
+      await reveal(tester, phone);
+      await tester.enterText(phone, '٥٠ ۱۲۳ ٤٥٦٧');
+      expect(tester.widget<EditableText>(phone).controller.text, '50 123 4567');
+      await save(tester);
+      expect(result.$2.lastSaved!.nationalNumber, '501234567');
+      expect(result.$2.lastSaved!.email, 'name+tag@example.com');
+    },
+  );
+
   testWidgets('profile load failure supports retry', (tester) async {
     final fixture = AccountDesignFixture()
       ..detailsFailure = const ServerFailure(

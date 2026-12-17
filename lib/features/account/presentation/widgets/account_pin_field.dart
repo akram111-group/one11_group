@@ -6,6 +6,7 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
+import '../../../../core/utils/forms/formatters/latin_digits_input_formatter.dart';
 import 'account_styles.dart';
 
 /// One native secure input preserves paste, deletion and keyboard behavior while
@@ -107,6 +108,7 @@ class _AccountPinFieldState extends State<AccountPinField> {
                     contentPadding: EdgeInsets.symmetric(vertical: 12.0.hMax),
                   ),
                   inputFormatters: [
+                    const LatinDigitsInputFormatter(),
                     FilteringTextInputFormatter.digitsOnly,
                     LengthLimitingTextInputFormatter(4),
                   ],

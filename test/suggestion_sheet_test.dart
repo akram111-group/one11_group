@@ -178,6 +178,16 @@ void main() {
       );
     },
   );
+  testWidgets('Arabic mobile digits preserve international phone formatting', (
+    tester,
+  ) async {
+    final repo = await open(tester, language: LanguageEnum.arabic);
+    await fill(tester, mobile: '+٩٧١ ۵۰ ١٢٣ ٤٥٦٧');
+    await send(tester);
+    expect(repo.sends, 1);
+    expect(repo.last!.mobile, '+971 50 123 4567');
+  });
+
   testWidgets('failure stays visible in modal and preserves input for retry', (
     tester,
   ) async {

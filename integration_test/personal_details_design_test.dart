@@ -74,6 +74,22 @@ void main() {
     await binding.takeScreenshot(
       'personal-details-${Platform.isIOS ? 'ios' : 'android'}-ar-dark',
     );
+    final email = find.descendant(
+      of: find.byKey(const ValueKey('details-email')),
+      matching: find.byType(EditableText),
+    );
+    await tester.ensureVisible(email);
+    expect(tester.widget<EditableText>(email).textDirection, TextDirection.ltr);
+    expect(tester.widget<EditableText>(email).textAlign, TextAlign.left);
+    final phone = find.descendant(
+      of: find.byKey(const ValueKey('details-phone')),
+      matching: find.byType(EditableText),
+    );
+    await tester.ensureVisible(phone);
+    await tester.enterText(phone, '٥٠ ۱۲۳ ٤٥٦٧');
+    expect(tester.widget<EditableText>(phone).controller.text, '50 123 4567');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 }

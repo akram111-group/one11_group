@@ -46,6 +46,8 @@ dependencies:
   retrofit: 4.4.2
 
 dev_dependencies:
+  flutter_driver:
+    sdk: flutter
   integration_test:
     sdk: flutter
   flutter_test:
