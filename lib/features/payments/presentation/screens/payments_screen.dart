@@ -1,0 +1,207 @@
+import 'dart:async';
+import 'package:auto_route/auto_route.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:reactive_forms/reactive_forms.dart';
+import '../../../../core/presentation/blocs/request/request_cubit.dart';
+import '../../../../core/presentation/routes/app_router.dart';
+import '../../../../core/presentation/widgets/base_empty_widget.dart';
+import '../../../../core/presentation/widgets/base_error_widget.dart';
+import '../../../../core/theme/typography_tokens.dart';
+import '../../../../core/utils/ext/build_context_ext.dart';
+import '../../../../core/utils/ext/screen_utils_ext.dart';
+import '../../../../injection.dart';
+import '../../domain/entities/invoice.dart';
+import '../../domain/repositories/payments_repository.dart';
+import '../widgets/payment_request.dart';
+import '../widgets/payment_components.dart';
+import '../widgets/payments_search.dart';
+import '../widgets/payments_styles.dart';
+
+@RoutePage()
+class PaymentsScreen extends StatelessWidget {
+  const PaymentsScreen({
+    @QueryParam('applicationId') this.applicationId,
+    super.key,
+  });
+  final String? applicationId;
+  @override
+  Widget build(BuildContext context) => PaymentRequest<List<Invoice>>(
+    requestKey: applicationId,
+    load: () =>
+        getIt<PaymentsRepository>().getInvoices(applicationId: applicationId),
+    builder: (context, state, authenticated) => _PaymentsView(
+      key: ValueKey(applicationId),
+      state: state,
+      authenticated: authenticated,
+      applicationId: applicationId,
+    ),
+  );
+}
+
+class _PaymentsView extends StatefulWidget {
+  const _PaymentsView({
+    required this.state,
+    required this.authenticated,
+    this.applicationId,
+    super.key,
+  });
+  final RequestState<List<Invoice>> state;
+  final bool authenticated;
+  final String? applicationId;
+  @override
+  State<_PaymentsView> createState() => _PaymentsViewState();
+}
+
+class _PaymentsViewState extends State<_PaymentsView> {
+  final _scroll = ScrollController(), _search = FormControl<String>(value: '');
+  late final StreamSubscription<String?> _searchSubscription;
+  InvoiceStatus? _status;
+  bool _opening = false;
+  @override
+  void initState() {
+    super.initState();
+    _searchSubscription = _search.valueChanges.listen((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchSubscription.cancel();
+    _search.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    if (widget.authenticated) {
+      await context.read<RequestCubit<List<Invoice>>>().run(
+        () => getIt<PaymentsRepository>().getInvoices(
+          applicationId: widget.applicationId,
+        ),
+      );
+    }
+  }
+
+  Future<void> _open(Invoice invoice) async {
+    if (_opening) return;
+    _opening = true;
+    FocusManager.instance.primaryFocus?.unfocus();
+    try {
+      await context.router.root.push(PaymentDetailRoute(invoiceId: invoice.id));
+    } finally {
+      _opening = false;
+    }
+  }
+
+  Future<void> _back() async {
+    if (context.router.canPop(ignoreParentRoutes: true)) {
+      await context.router.maybePop();
+    } else {
+      await context.router.replace(const AccountOverviewRoute());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final invoices = widget.state.data
+        ?.where(
+          (invoice) =>
+              (_status == null || invoice.status == _status) &&
+              invoice.matches(_search.value ?? ''),
+        )
+        .toList();
+    return PaymentsSurface(
+      child: RefreshIndicator(
+        onRefresh: _refresh,
+        child: SingleChildScrollView(
+          key: const ValueKey('payments-screen'),
+          controller: _scroll,
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.only(
+            bottom: 24.0.hMax + MediaQuery.paddingOf(context).bottom,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PaymentHeader(onBack: _back),
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  24.0.wMin,
+                  16.0.hMax,
+                  24.0.wMin,
+                  0,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.l10n.payments_title,
+                      style: PaymentsStyles.text(
+                        context,
+                        AppTypography.newsTitle,
+                      ),
+                    ),
+                    SizedBox(height: 4.0.hMax),
+                    Text(
+                      context.l10n.payments_description,
+                      style: PaymentsStyles.text(
+                        context,
+                        AppTypography.newsDescription,
+                        color: context.colors.secondaryText,
+                      ),
+                    ),
+                    SizedBox(height: 20.0.hMax),
+                    PaymentsSearch(control: _search),
+                  ],
+                ),
+              ),
+              SizedBox(height: 6.0.hMax),
+              PaymentsFilters(
+                selected: _status,
+                onSelected: (value) {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  setState(() => _status = value);
+                },
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  24.0.wMin,
+                  10.0.hMax,
+                  24.0.wMin,
+                  0,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (!widget.authenticated)
+                      const PaymentGuest()
+                    else if (invoices == null &&
+                        widget.state.status == RequestStatus.failure)
+                      BaseErrorWidget(
+                        failure: widget.state.failure,
+                        onRetry: _refresh,
+                      )
+                    else if (invoices == null)
+                      const Center(child: CircularProgressIndicator.adaptive())
+                    else if (invoices.isEmpty)
+                      BaseEmptyWidget(message: context.l10n.payments_empty)
+                    else
+                      for (var i = 0; i < invoices.length; i++) ...[
+                        if (i > 0) SizedBox(height: 12.0.hMax),
+                        InvoiceCard(
+                          invoice: invoices[i],
+                          onPressed: () => _open(invoices[i]),
+                        ),
+                      ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

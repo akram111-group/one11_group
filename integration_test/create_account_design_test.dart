@@ -1,0 +1,86 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:one11_group/core/data/models/enum/languages_enum.dart';
+import 'package:one11_group/core/data/utils/app_settings.dart';
+import 'package:one11_group/core/presentation/routes/app_router.dart';
+import 'package:one11_group/core/presentation/routes/navigation_service.dart';
+import 'package:one11_group/features/auth/presentation/screens/create_account_screen.dart';
+import 'package:one11_group/injection.dart';
+import 'package:one11_group/main.dart' as application;
+
+void main() {
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('native registration navigation, keyboard and Arabic layout', (
+    tester,
+  ) async {
+    await application.main();
+    await tester.pumpAndSettle();
+    final settings = getIt<AppSettings>();
+    final originalLanguage = settings.language;
+    final originalTheme = settings.themeMode;
+    addTearDown(() async {
+      await settings.setLanguage(originalLanguage);
+      await settings.setThemeMode(originalTheme);
+    });
+    await settings.setLanguage(LanguageEnum.english);
+    await settings.setThemeMode(ThemeMode.light);
+    unawaited(getIt<AppRouter>().push(SignInRoute()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Create an account'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CreateAccountScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await binding.takeScreenshot('create-account-ios-en');
+
+    for (final entry in {
+      'name': 'Alex Demo',
+      'phone': '501234567',
+      'email': 'demo@example.com',
+      'password': 'test-only-password',
+    }.entries) {
+      final input = find.descendant(
+        of: find.byKey(ValueKey('create-account-${entry.key}')),
+        matching: find.byType(EditableText),
+      );
+      await tester.ensureVisible(input);
+      await tester.pumpAndSettle();
+      await tester.tap(input);
+      await tester.enterText(input, entry.value);
+      await tester.pumpAndSettle();
+    }
+    await tester.ensureVisible(find.byType(Checkbox));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Checkbox));
+    await tester.pumpAndSettle();
+    final submit = find.byKey(const ValueKey('create-account-submit'));
+    await tester.ensureVisible(submit);
+    await tester.pumpAndSettle();
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'This service is currently unavailable. Please try again later.',
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+
+    getIt<NavigationService>().messengerKey.currentState?.clearSnackBars();
+    await tester.pumpAndSettle();
+    await getIt<AppRouter>().maybePop();
+    await settings.setLanguage(LanguageEnum.arabic);
+    await settings.setThemeMode(ThemeMode.dark);
+    unawaited(getIt<AppRouter>().push(CreateAccountRoute()));
+    await tester.pumpAndSettle();
+    expect(
+      Directionality.of(tester.element(find.byType(CreateAccountScreen))),
+      TextDirection.rtl,
+    );
+    expect(tester.takeException(), isNull);
+    await binding.takeScreenshot('create-account-ios-ar-dark');
+  });
+}

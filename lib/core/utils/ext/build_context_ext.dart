@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:one11_group/core/theme/app_theme.dart';
+import 'package:one11_group/core/theme/app_colors.dart';
 import 'package:one11_group/core/theme/dimensions.dart';
 import 'package:one11_group/core/theme/text_styles.dart';
 import 'package:one11_group/gen/localizations_generated/l10n.dart';
@@ -20,7 +21,7 @@ extension BuildContextExt on BuildContext {
   AppBodyStyles get body => textTheme.body;
 
   /// Returns the [ColorScheme] of the current [BuildContext].
-  ColorScheme get colors => theme.colors;
+  AppColors get colors => theme.colors;
 
   //* TYPOGRAPHY *//
 

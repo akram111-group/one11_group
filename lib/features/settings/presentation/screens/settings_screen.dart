@@ -5,6 +5,7 @@ import '../../../../core/data/models/enum/languages_enum.dart';
 import '../../../../core/data/utils/app_settings.dart';
 import '../../../../core/presentation/widgets/dropdowns/base_reactive_drop_down.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
+import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../../../injection.dart';
 import '../ui-models/settings_input.dart';
 
@@ -24,7 +25,7 @@ class SettingsScreen extends StatelessWidget {
         builder: (context, formModel, child) => Scaffold(
           appBar: AppBar(title: Text(context.l10n.settings_title)),
           body: ListView(
-            padding: const EdgeInsets.all(24),
+            padding: EdgeInsets.all(24.0.wMin),
             children: [
               BaseReactiveDropDown<LanguageEnum>(
                 control: formModel.languageControl,
@@ -42,7 +43,7 @@ class SettingsScreen extends StatelessWidget {
                   }
                 },
               ),
-              const SizedBox(height: 24),
+              SizedBox(height: 24.0.hMax),
               BaseReactiveDropDown<ThemeMode>(
                 control: formModel.themeModeControl,
                 label: context.l10n.theme_title,

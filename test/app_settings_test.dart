@@ -4,7 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/utils/app_settings.dart';
-import 'package:one11_group/features/home/presentation/screens/home_screen.dart';
+import 'package:one11_group/core/theme/app_theme.dart';
+import 'package:one11_group/features/welcome/presentation/screens/welcome_screen.dart';
+import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/injection.dart';
 import 'package:one11_group/src/app.dart';
 import 'package:one11_group/core/presentation/widgets/dropdowns/base_reactive_drop_down.dart';
@@ -28,14 +30,25 @@ void main() {
       final settings = getIt<AppSettings>();
       expect(settings.language, LanguageEnum.english);
       expect(settings.themeMode, ThemeMode.light);
+      expect(
+        Theme.of(
+          tester.element(find.byType(WelcomeScreen)),
+        ).textTheme.bodyMedium?.fontFamily,
+        'Poppins',
+      );
+      final lightTheme = Theme.of(tester.element(find.byType(WelcomeScreen)));
+      expect(lightTheme.colorScheme.surface, const Color(0xFFFFFFFF));
+      expect(lightTheme.colors.muted, const Color(0xFF4B4D55));
 
       await settings.setLanguage(LanguageEnum.arabic);
       await settings.setThemeMode(ThemeMode.dark);
       await tester.pumpAndSettle();
-      var context = tester.element(find.byType(HomeScreen));
-      expect(find.text('مرحباً بكم في ون إليفن جروب'), findsOneWidget);
+      var context = tester.element(find.byType(WelcomeScreen));
+      expect(find.text('وطنك الثاني\nيبدأ من هنا.'), findsOneWidget);
       expect(Directionality.of(context), TextDirection.rtl);
       expect(Theme.of(context).brightness, Brightness.dark);
+      expect(Theme.of(context).colorScheme.surface, const Color(0xFF2C2C2A));
+      expect(Theme.of(context).colors.muted, const Color(0xFFB4B3AC));
       expect(Theme.of(context).textTheme.bodyMedium?.fontFamily, 'Nunito');
 
       await tester.pumpWidget(const SizedBox.shrink());
@@ -45,15 +58,15 @@ void main() {
       expect(getIt<AppSettings>().themeMode, ThemeMode.dark);
       await tester.pumpWidget(const App());
       await tester.pumpAndSettle();
-      expect(find.text('مرحباً بكم في ون إليفن جروب'), findsOneWidget);
+      expect(find.text('وطنك الثاني\nيبدأ من هنا.'), findsOneWidget);
 
       await getIt<AppSettings>().setLanguage(LanguageEnum.english);
       await getIt<AppSettings>().setThemeMode(ThemeMode.light);
       await tester.pumpAndSettle();
-      context = tester.element(find.byType(HomeScreen));
+      context = tester.element(find.byType(WelcomeScreen));
       expect(Directionality.of(context), TextDirection.ltr);
       expect(Theme.of(context).brightness, Brightness.light);
-      expect(find.text('Welcome to One11 Group'), findsOneWidget);
+      expect(find.text('Your second home\nstarts here.'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -99,7 +112,7 @@ void main() {
     await configureInjection('dev');
     await tester.pumpWidget(const App());
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Settings'));
+    getIt<AppRouter>().push(const SettingsRoute());
     await tester.pumpAndSettle();
     expect(find.byType(SettingsScreen), findsOneWidget);
     await tester.tap(find.byType(BaseReactiveDropDown<LanguageEnum>));
@@ -119,6 +132,6 @@ void main() {
     );
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    expect(find.text('مرحباً بكم في ون إليفن جروب'), findsOneWidget);
+    expect(find.text('وطنك الثاني\nيبدأ من هنا.'), findsOneWidget);
   });
 }

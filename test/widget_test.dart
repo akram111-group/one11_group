@@ -17,7 +17,7 @@ void main() {
     addTearDown(resetInjection);
     await tester.pumpWidget(const App());
     await tester.pumpAndSettle();
-    expect(find.text('One11 Group'), findsOneWidget);
-    expect(find.text('Welcome to One11 Group'), findsOneWidget);
+    expect(find.bySemanticsLabel('One11 Group'), findsOneWidget);
+    expect(find.text('Your second home\nstarts here.'), findsOneWidget);
   });
 }

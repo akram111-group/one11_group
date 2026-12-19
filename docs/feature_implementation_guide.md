@@ -98,10 +98,13 @@ calls `refresh()` or `loadMore()`; the list does not silently start requests in 
 Use `NavigationService.showMessage` for app-level messages.
 
 Keep all visible text in both ARBs. Use `context.colors`, typography helpers,
-`AppRadius`, dimensions, spacers, and generated assets. New semantic colors must
+`AppRadius`, dimensions, spacers, and generated assets. Color roles follow
+`docs/colors.md`; AppColors extends ColorScheme, so pass `context.colors` directly
+when an API requires ColorScheme. New semantic colors must
 work in both light and dark themes. Arabic is RTL; directional padding/alignment
-keeps layouts correct. Nunito uses platform Arabic glyph fallback until an Arabic
-brand font is supplied.
+keeps layouts correct. Poppins is the English default from the Figma font audit;
+Inter is available for the specific frames using it. Arabic retains Nunito with
+platform glyph fallback until an Arabic brand font is supplied. See `docs/fonts.md`.
 
 ## Register and validate
 
@@ -123,3 +126,9 @@ Upgrade localization, routing, Retrofit, Freezed, and Reactive Forms generators 
 a compatible set when moving that baseline. Reactive Forms 18.1.1, annotations
 8.0.1 and generator 8.0.3 are pinned together because newer annotation interfaces
 are incompatible with this generator. Never hand-edit generated Dart files.
+
+## Typography and layout evidence
+
+See `docs/design_tokens.md` before implementing a screen. The Figma phone mockups
+are scaled; app tokens normalize to 393 × 852. Use AppStyles/context typography,
+AppDimens/spacers and AppRadius instead of pasting raw mockup measurements.

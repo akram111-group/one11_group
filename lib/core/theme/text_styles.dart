@@ -1,18 +1,24 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'typography_tokens.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
-import 'package:one11_group/core/utils/assets_generated/fonts.gen.dart';
 
 abstract class AppFontSize {
-  static const double xxSmall = 10.0;
-  static const double xSmall = 12.0;
-  static const double small = 14.0;
-  static const double medium = 16.0;
-  static const double xMed = 18.0;
-  static const double large = 20.0;
-  static const double xLarge = 24.0;
-  static const double xxLarge = 40.0;
-  static const double xxxLarge = 48.0;
+  static const double xxSmall = 10;
+  static const double xSmall = 12;
+  static const double small = 14;
+  static const double medium = 16;
+  static const double xMed = 18;
+  static const double large = 20;
+  static const double xLarge = 24;
+  static const double xxLarge = 40;
+  static const double xxxLarge = 48;
+  static const double pageTitle = 26;
+  static const double pageStatus = 28;
+  static const double pageLarge = 30;
+  static const double hero = 36;
+  static const double caption = 12.5;
+  static const double tab = 13.5;
+  static const double button = 16.5;
 }
 
 class AppStyles extends TextTheme {
@@ -32,9 +38,24 @@ class AppStyles extends TextTheme {
     super.displayLarge,
     super.displayMedium,
     super.displaySmall,
+    required this.input,
     required this.headings,
     required this.body,
   });
+
+  /// Figma field text uses font-defined AUTO line height.
+  final TextStyle input;
+
+  /// Resolve every feature-specific token using the same spMin convention as
+  /// the reference project. Platform text scaling remains enabled.
+  TextStyle resolve(TextStyle token, {Color? color}) => AppTypography.resolve(
+    token,
+    fontFamily: input.fontFamily,
+    color: color ?? input.color,
+  );
+
+  TextStyle get welcomeBody => resolve(AppTypography.welcomeBody);
+  TextStyle get serviceBadge => resolve(AppTypography.serviceBadge);
 
   final AppHeadingStyles headings;
 
@@ -59,8 +80,17 @@ class AppStyles extends TextTheme {
     displayLarge: textTheme.displayLarge,
     displayMedium: textTheme.displayMedium,
     displaySmall: textTheme.displaySmall,
-    headings: AppHeadingStyles.build(fontFamily: fontFamily),
-    body: AppBodyStyles.build(fontFamily: fontFamily),
+    input: AppTypography.resolve(
+      AppTypography.input,
+      fontFamily: fontFamily ?? textTheme.bodyMedium?.fontFamily,
+      color: textTheme.bodyLarge?.color,
+    ),
+    headings: AppHeadingStyles.build(
+      fontFamily: fontFamily ?? textTheme.bodyMedium?.fontFamily,
+    ),
+    body: AppBodyStyles.build(
+      fontFamily: fontFamily ?? textTheme.bodyMedium?.fontFamily,
+    ),
   );
 
   static AppStyles getAppStyles(
@@ -70,109 +100,29 @@ class AppStyles extends TextTheme {
     String? fontFamily,
   }) {
     final resolvedFontFamily = fontFamily ?? languageEnum.fontFamily;
+    TextStyle resolve(TextStyle token) => AppTypography.resolve(
+      token,
+      fontFamily: resolvedFontFamily,
+      color: textColor,
+    );
     return AppStyles.fromTextTheme(
-      textTheme: textTheme
-          .copyWith(
-            displayLarge: textTheme.displayLarge?.copyWith(
-              fontSize: 32.0.spMin,
-              fontWeight: FontWeight.w800,
-              height: 1.2,
-              letterSpacing: 0,
-            ),
-            displayMedium: textTheme.displayMedium?.copyWith(
-              fontSize: 28.0.spMin,
-              fontWeight: FontWeight.w800,
-              height: 1.2,
-              letterSpacing: 0,
-            ),
-            displaySmall: textTheme.displaySmall?.copyWith(
-              fontSize: 26.0.spMin,
-              fontWeight: FontWeight.w800,
-              height: 1.2,
-              letterSpacing: 0,
-            ),
-            //
-            headlineLarge: textTheme.headlineLarge?.copyWith(
-              fontSize: 20.0.spMin,
-              fontWeight: FontWeight.w700,
-              height: 1.3,
-              letterSpacing: 0,
-            ),
-            headlineMedium: textTheme.headlineMedium?.copyWith(
-              fontSize: 15.0.spMin,
-              fontWeight: FontWeight.w700,
-              height: 1.5,
-              letterSpacing: 0,
-            ),
-            headlineSmall: textTheme.headlineSmall?.copyWith(
-              fontSize: 14.0.spMin,
-              fontWeight: FontWeight.w600,
-              height: 1.45,
-              letterSpacing: 0,
-            ),
-            //
-            titleLarge: textTheme.titleLarge?.copyWith(
-              fontSize: 18.0.spMin,
-              fontWeight: FontWeight.w700,
-              height: 1.35,
-              letterSpacing: 0,
-            ),
-            titleMedium: textTheme.titleMedium?.copyWith(
-              fontSize: 16.0.spMin,
-              fontWeight: FontWeight.w600,
-              height: 1.4,
-              letterSpacing: 0,
-            ),
-            titleSmall: textTheme.titleSmall?.copyWith(
-              fontSize: 14.0.spMin,
-              fontWeight: FontWeight.w600,
-              height: 1.4,
-              letterSpacing: 0,
-            ),
-            //
-            labelLarge: textTheme.labelLarge?.copyWith(
-              fontSize: 16.0.spMin,
-              fontWeight: FontWeight.w500,
-              height: 1.5,
-              letterSpacing: 0,
-            ),
-            labelMedium: textTheme.labelMedium?.copyWith(
-              fontSize: 14.0.spMin,
-              fontWeight: FontWeight.w500,
-              height: 1.4,
-              letterSpacing: 0,
-            ),
-            labelSmall: textTheme.labelSmall?.copyWith(
-              fontSize: 12.0.spMin,
-              fontWeight: FontWeight.w500,
-              height: 1.35,
-              letterSpacing: 0,
-            ),
-            //
-            bodyLarge: textTheme.bodyLarge?.copyWith(
-              fontSize: 15.0.spMin,
-              fontWeight: FontWeight.w400,
-              height: 1.4,
-              letterSpacing: 0,
-            ),
-            bodyMedium: textTheme.bodyMedium?.copyWith(
-              fontSize: 14.0.spMin,
-              fontWeight: FontWeight.w400,
-              height: 1.5,
-              letterSpacing: 0,
-            ),
-            bodySmall: textTheme.bodySmall?.copyWith(
-              fontSize: 13.0.spMin,
-              fontWeight: FontWeight.w400,
-              height: 1.4,
-              letterSpacing: 0,
-            ),
-          )
-          .apply(
-            fontFamily: resolvedFontFamily,
-            displayColor: textColor,
-            bodyColor: textColor,
-          ),
+      textTheme: textTheme.copyWith(
+        displayLarge: resolve(AppTypography.hero),
+        displayMedium: resolve(AppTypography.amountLarge),
+        displaySmall: resolve(AppTypography.amount),
+        headlineLarge: resolve(AppTypography.pageLarge),
+        headlineMedium: resolve(AppTypography.pageStatus),
+        headlineSmall: resolve(AppTypography.pageTitle),
+        titleLarge: resolve(AppTypography.sectionTitle),
+        titleMedium: resolve(AppTypography.sectionCompact),
+        titleSmall: resolve(AppTypography.cardTitle),
+        labelLarge: resolve(AppTypography.button),
+        labelMedium: resolve(AppTypography.tab),
+        labelSmall: resolve(AppTypography.tag),
+        bodyLarge: resolve(AppTypography.bodyLarge),
+        bodyMedium: resolve(AppTypography.body),
+        bodySmall: resolve(AppTypography.caption),
+      ),
       fontFamily: resolvedFontFamily,
     );
   }
@@ -199,54 +149,30 @@ class AppHeadingStyles {
   });
 
   factory AppHeadingStyles.build({String? fontFamily}) => AppHeadingStyles._(
-    display1: TextStyle(
-      fontSize: 44.spMin,
-      fontWeight: FontWeight.w800,
-      fontFamily: fontFamily ?? FontFamily.nunito,
-      height: 1.2,
-      letterSpacing: 0,
+    display1: AppTypography.resolve(
+      AppTypography.metric,
+      fontFamily: fontFamily,
     ),
-    display2: TextStyle(
-      fontSize: 40.spMin,
-      fontWeight: FontWeight.w800,
-      fontFamily: fontFamily ?? FontFamily.nunito,
-      height: 1.2,
-      letterSpacing: 0,
+    display2: AppTypography.resolve(AppTypography.hero, fontFamily: fontFamily),
+    display3: AppTypography.resolve(
+      AppTypography.articleTitle,
+      fontFamily: fontFamily,
     ),
-    display3: TextStyle(
-      fontSize: 32.spMin,
-      fontWeight: FontWeight.w800,
-      fontFamily: fontFamily ?? FontFamily.nunito,
-      height: 1.2,
-      letterSpacing: 0,
+    heading1: AppTypography.resolve(
+      AppTypography.pageLarge,
+      fontFamily: fontFamily,
     ),
-    heading1: TextStyle(
-      fontSize: 28.spMin,
-      fontWeight: FontWeight.w800,
-      fontFamily: fontFamily ?? FontFamily.nunito,
-      height: 1.2,
-      letterSpacing: 0,
+    heading2: AppTypography.resolve(
+      AppTypography.pageTitle,
+      fontFamily: fontFamily,
     ),
-    heading2: TextStyle(
-      fontSize: 26.spMin,
-      fontWeight: FontWeight.w800,
-      fontFamily: fontFamily ?? FontFamily.nunito,
-      height: 1.2,
-      letterSpacing: 0,
+    heading3: AppTypography.resolve(
+      AppTypography.sectionTitle,
+      fontFamily: fontFamily,
     ),
-    heading3: TextStyle(
-      fontSize: 20.spMin,
-      fontWeight: FontWeight.w700,
-      fontFamily: fontFamily ?? FontFamily.nunito,
-      height: 1.3,
-      letterSpacing: 0,
-    ),
-    heading4: TextStyle(
-      fontSize: 18.spMin,
-      fontWeight: FontWeight.w700,
-      fontFamily: fontFamily ?? FontFamily.nunito,
-      height: 1.35,
-      letterSpacing: 0,
+    heading4: AppTypography.resolve(
+      AppTypography.modalTitle,
+      fontFamily: fontFamily,
     ),
   );
 }
@@ -294,127 +220,77 @@ class AppBodyStyles {
   });
 
   factory AppBodyStyles.build({String? fontFamily}) => AppBodyStyles._(
-    featureBold: TextStyle(
-      fontSize: 15.spMin,
-      fontWeight: FontWeight.w700,
-      fontFamily: fontFamily ?? FontFamily.nunito,
-      height: 1.5,
-      letterSpacing: 0,
+    featureBold: AppTypography.resolve(
+      AppTypography.button,
+      fontFamily: fontFamily,
     ),
-    featureAccent: TextStyle(
-      fontSize: 15.spMin,
-      fontWeight: FontWeight.w600,
-      fontFamily: fontFamily ?? FontFamily.nunito,
-      height: 1.5,
-      letterSpacing: 0,
+    featureAccent: AppTypography.resolve(
+      AppTypography.selectedValue,
+      fontFamily: fontFamily,
     ),
-    featureEmphasis: TextStyle(
-      fontSize: 15.spMin,
-      fontWeight: FontWeight.w500,
-      fontFamily: fontFamily ?? FontFamily.nunito,
-      height: 1.5,
-      letterSpacing: 0,
+    featureEmphasis: AppTypography.resolve(
+      AppTypography.phonePrefix,
+      fontFamily: fontFamily,
     ),
-    featureStandard: TextStyle(
-      fontSize: 15.spMin,
-      fontFamily: fontFamily ?? FontFamily.nunito,
-      height: 1.5,
-      letterSpacing: 0,
+    featureStandard: AppTypography.resolve(
+      AppTypography.bodyLarge,
+      fontFamily: fontFamily,
     ),
-    highlightBold: TextStyle(
-      fontSize: 16.spMin,
-      fontWeight: FontWeight.w700,
-      fontFamily: fontFamily ?? FontFamily.nunito,
-      height: 1.5,
-      letterSpacing: 0,
+    highlightBold: AppTypography.resolve(
+      AppTypography.cardSection,
+      fontFamily: fontFamily,
     ),
-    highlightAccent: TextStyle(
-      fontSize: 16.spMin,
-      fontWeight: FontWeight.w600,
-      fontFamily: fontFamily ?? FontFamily.nunito,
-      height: 1.5,
-      letterSpacing: 0,
+    highlightAccent: AppTypography.resolve(
+      AppTypography.sectionCompact,
+      fontFamily: fontFamily,
     ),
-    highlightEmphasis: TextStyle(
-      fontSize: 16.spMin,
-      fontWeight: FontWeight.w500,
-      fontFamily: fontFamily ?? FontFamily.nunito,
-      height: 1.5,
-      letterSpacing: 0,
+    highlightEmphasis: AppTypography.resolve(
+      AppTypography.phonePrefix,
+      fontFamily: fontFamily,
     ),
-    highlightStandard: TextStyle(
-      fontSize: 16.spMin,
-      fontFamily: fontFamily ?? FontFamily.nunito,
-      height: 1.5,
-      letterSpacing: 0,
-      fontWeight: FontWeight.w400,
+    highlightStandard: AppTypography.resolve(
+      AppTypography.bodyLarge,
+      fontFamily: fontFamily,
     ),
-    contentBold: TextStyle(
-      fontSize: 14.spMin,
-      fontWeight: FontWeight.w700,
-      fontFamily: fontFamily ?? FontFamily.nunito,
-      height: 1.5,
-      letterSpacing: 0,
+    contentBold: AppTypography.resolve(
+      AppTypography.cardTitle,
+      fontFamily: fontFamily,
     ),
-    contentAccent: TextStyle(
-      fontSize: 14.spMin,
-      fontWeight: FontWeight.w600,
-      fontFamily: fontFamily ?? FontFamily.nunito,
-      height: 1.5,
-      letterSpacing: 0,
+    contentAccent: AppTypography.resolve(
+      AppTypography.contentAccent,
+      fontFamily: fontFamily,
     ),
-    contentEmphasis: TextStyle(
-      fontSize: 14.spMin,
-      fontWeight: FontWeight.w500,
-      fontFamily: fontFamily ?? FontFamily.nunito,
-      height: 1.5,
-      letterSpacing: 0,
+    contentEmphasis: AppTypography.resolve(
+      AppTypography.accountOption,
+      fontFamily: fontFamily,
     ),
-    contentRegular: TextStyle(
-      fontSize: 14.spMin,
-      fontFamily: fontFamily ?? FontFamily.nunito,
-      height: 1.5,
-      letterSpacing: 0,
+    contentRegular: AppTypography.resolve(
+      AppTypography.body,
+      fontFamily: fontFamily,
     ),
-    captionAccent: TextStyle(
-      fontSize: 13.spMin,
-      fontWeight: FontWeight.w600,
-      fontFamily: fontFamily ?? FontFamily.nunito,
-      height: 1.4,
-      letterSpacing: 0,
+    captionAccent: AppTypography.resolve(
+      AppTypography.tab,
+      fontFamily: fontFamily,
     ),
-    captionEmphasis: TextStyle(
-      fontSize: 13.spMin,
-      fontWeight: FontWeight.w500,
-      fontFamily: fontFamily ?? FontFamily.nunito,
-      height: 1.4,
-      letterSpacing: 0,
+    captionEmphasis: AppTypography.resolve(
+      AppTypography.statusBar,
+      fontFamily: fontFamily,
     ),
-    captionRegular: TextStyle(
-      fontSize: 13.spMin,
-      fontFamily: fontFamily ?? FontFamily.nunito,
-      height: 1.4,
-      letterSpacing: 0,
+    captionRegular: AppTypography.resolve(
+      AppTypography.caption,
+      fontFamily: fontFamily,
     ),
-    fotonoteAccent: TextStyle(
-      fontSize: 10.spMin,
-      fontWeight: FontWeight.w600,
-      fontFamily: fontFamily ?? FontFamily.nunito,
-      height: 1.35,
-      letterSpacing: 0,
+    fotonoteAccent: AppTypography.resolve(
+      AppTypography.tag,
+      fontFamily: fontFamily,
     ),
-    fotonoteEmphasis: TextStyle(
-      fontSize: 10.spMin,
-      fontWeight: FontWeight.w500,
-      fontFamily: fontFamily ?? FontFamily.nunito,
-      height: 1.35,
-      letterSpacing: 0,
+    fotonoteEmphasis: AppTypography.resolve(
+      AppTypography.quickAction,
+      fontFamily: fontFamily,
     ),
-    fotonoteRegular: TextStyle(
-      fontSize: 10.spMin,
-      fontFamily: fontFamily ?? FontFamily.nunito,
-      height: 1.35,
-      letterSpacing: 0,
+    fotonoteRegular: AppTypography.resolve(
+      AppTypography.meta,
+      fontFamily: fontFamily,
     ),
   );
 }

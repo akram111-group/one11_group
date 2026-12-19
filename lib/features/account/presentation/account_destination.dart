@@ -1,0 +1,18 @@
+enum AccountDestination {
+  notifications,
+  personalDetails,
+  emailMobile,
+  payments,
+  password,
+  safetyBoxPin,
+  biometric,
+  language,
+  darkAppearance,
+  notificationPreference,
+  support,
+  community,
+  suggestion,
+  contact,
+  signOut,
+  deleteAccount,
+}

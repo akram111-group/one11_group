@@ -9,10 +9,22 @@ class PasswordField extends StatefulWidget {
     required this.control,
     required this.label,
     this.newPassword = false,
+    this.decoration,
+    this.textStyle,
+    this.visibilityIcon,
+    this.textInputAction,
+    this.onSubmitted,
+    this.validationMessages,
   });
   final FormControl<String> control;
   final String label;
   final bool newPassword;
+  final InputDecoration? decoration;
+  final TextStyle? textStyle;
+  final Widget? visibilityIcon;
+  final TextInputAction? textInputAction;
+  final VoidCallback? onSubmitted;
+  final Map<String, ValidationMessageFunction>? validationMessages;
   @override
   State<PasswordField> createState() => _PasswordFieldState();
 }
@@ -20,25 +32,40 @@ class PasswordField extends StatefulWidget {
 class _PasswordFieldState extends State<PasswordField> {
   bool _obscure = true;
   @override
-  Widget build(BuildContext context) => ReactiveTextField<String>(
-    formControl: widget.control,
-    obscureText: _obscure,
-    autocorrect: false,
-    enableSuggestions: false,
-    autofillHints: [
-      widget.newPassword ? AutofillHints.newPassword : AutofillHints.password,
-    ],
-    decoration: InputDecoration(
-      labelText: widget.label,
-      suffixIcon: IconButton(
-        tooltip: _obscure
-            ? context.l10n.show_password_action
-            : context.l10n.hide_password_action,
-        icon: Icon(
-          _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-        ),
-        onPressed: () => setState(() => _obscure = !_obscure),
-      ),
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.ltr,
+    child: ReactiveTextField<String>(
+      formControl: widget.control,
+      validationMessages: widget.validationMessages,
+      style: widget.textStyle ?? context.textStyles.input,
+      obscureText: _obscure,
+      autocorrect: false,
+      enableSuggestions: false,
+      textDirection: TextDirection.ltr,
+      textAlign: TextAlign.left,
+      keyboardType: TextInputType.visiblePassword,
+      autofillHints: [
+        widget.newPassword ? AutofillHints.newPassword : AutofillHints.password,
+      ],
+      textInputAction: widget.textInputAction,
+      onSubmitted: (_) => widget.onSubmitted?.call(),
+      decoration:
+          (widget.decoration ?? InputDecoration(labelText: widget.label))
+              .copyWith(
+                suffixIcon: IconButton(
+                  tooltip: _obscure
+                      ? context.l10n.show_password_action
+                      : context.l10n.hide_password_action,
+                  icon: _obscure && widget.visibilityIcon != null
+                      ? widget.visibilityIcon!
+                      : Icon(
+                          _obscure
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                        ),
+                  onPressed: () => setState(() => _obscure = !_obscure),
+                ),
+              ),
     ),
   );
 }

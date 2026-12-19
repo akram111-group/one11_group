@@ -54,6 +54,7 @@ scripts/firebase.env
 # Local diagnostic scripts, renders, and raw test evidence
 /tmp/
 /output/foundation-tests/
+/output/app-audit/
 # Generated Dart sources
 *.g.dart
 *.freezed.dart

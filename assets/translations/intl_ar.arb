@@ -1,6 +1,61 @@
 {
   "@@locale": "ar",
   "app_name": "ون إليفن جروب",
+  "selection_search": "بحث",
+  "selection_no_results": "لا توجد خيارات مطابقة.",
+  "welcome_headline": "وطنك الثاني\nيبدأ من هنا.",
+  "welcome_description": "الجنسية والإقامة والتأشيرات وتصديق المستندات، مع فريق واحد يمكنك الوثوق به.",
+  "welcome_residency": "الإقامة",
+  "welcome_real_estate": "العقارات",
+  "welcome_citizenship": "الجنسية",
+  "welcome_advisory": "الاستشارات",
+  "welcome_visas": "التأشيرات",
+  "welcome_attestation": "التصديق",
+  "sign_in_title": "تسجيل الدخول",
+  "new_user": "مستخدم جديد؟",
+  "create_account": "إنشاء حساب",
+  "mobile_number": "رقم الهاتف المتحرك",
+  "country_calling_code": "رمز الاتصال الدولي",
+  "email_address": "البريد الإلكتروني",
+  "password": "كلمة المرور",
+  "forgot_password": "نسيت كلمة المرور؟",
+  "sign_in_or": "أو",
+  "continue_with_uae_pass": "المتابعة باستخدام UAE PASS",
+  "sign_in_with_email": "الدخول بالبريد الإلكتروني",
+  "sign_in_with_phone": "الدخول برقم الهاتف المتحرك",
+  "sign_in_legal_prefix": "بتسجيل الدخول، فإنك توافق على ",
+  "terms_of_service": "شروط استخدام ون إليفن جروب",
+  "sign_in_legal_and": " و",
+  "privacy_policy": "سياسة الخصوصية",
+  "sign_in_legal_end": ".",
+  "service_unavailable_message": "هذه الخدمة غير متاحة حاليًا. يرجى المحاولة لاحقًا.",
+  "page_unavailable_message": "هذه الصفحة غير متاحة بعد.",
+  "already_have_account": "لديك حساب بالفعل؟",
+  "full_name": "الاسم الكامل",
+  "passport_name_hint": "كما هو مكتوب في جواز سفرك",
+  "registration_password_hint": "كلمة المرور (8 أحرف على الأقل)",
+  "registration_password_error": "استخدم 8 أحرف على الأقل.",
+  "registration_agree_prefix": "أوافق على ",
+  "accept_terms_label": "الموافقة على شروط الاستخدام وسياسة الخصوصية",
+  "accept_terms_error": "يرجى الموافقة على شروط الاستخدام وسياسة الخصوصية.",
+  "continue_action": "متابعة",
+  "create_with_uae_pass": "إنشاء حساب باستخدام UAE PASS",
+  "registration_privacy_note": "سنرسل رمزًا إلى هاتفك المتحرك للتحقق من هويتك. ستبقى بياناتك خاصة.",
+  "verification_code_sent_message": "تحقق من هاتفك لاستلام رمز التحقق.",
+  "uae_pass_sign_up_title": "التسجيل باستخدام UAE PASS",
+  "already_registered": "مسجل بالفعل؟",
+  "about_you_section": "نبذة عنك",
+  "contact_section": "بيانات التواصل",
+  "password_section": "كلمة المرور",
+  "emirates_id_optional": "الهوية الإماراتية (اختياري)",
+  "first_name": "الاسم الأول",
+  "last_name": "اسم العائلة",
+  "date_of_birth": "تاريخ الميلاد",
+  "confirm_password": "تأكيد كلمة المرور",
+  "register_action": "تسجيل",
+  "passwords_do_not_match": "كلمتا المرور غير متطابقتين.",
+  "birth_date_future_error": "لا يمكن أن يكون تاريخ الميلاد في المستقبل.",
+  "uae_pass_legal_prefix": "بالتسجيل، فإنك توافق على ",
   "welcome_message": "مرحباً بكم في ون إليفن جروب",
   "field_required_message": "هذا الحقل مطلوب",
   "invalid_email_message": "أدخل عنوان بريد إلكتروني صالحاً",
@@ -33,5 +88,541 @@
       }
     }
   },
-  "values_must_match_message": "يجب أن تتطابق القيم."
+  "values_must_match_message": "يجب أن تتطابق القيم.",
+  "home_welcome": "مرحبًا بك في 111 GROUP",
+  "home_find_programme": "اعثر على برنامج الجنسية أو الإقامة المناسب لك",
+  "home_intro": "أجب عن بعض الأسئلة واكتشف البرامج المناسبة لك خلال دقائق. احفظ نتائجك بحساب مجاني.",
+  "home_view_services": "عرض الخدمات",
+  "home_stat_programmes": "البرامج",
+  "home_stat_countries": "الدول",
+  "home_stat_experience": "الخبرة",
+  "home_years": "{count} سنة",
+  "@home_years": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "home_search_hint": "ابحث عن الخدمات",
+  "home_no_results": "لم يتم العثور على خدمات مطابقة.",
+  "home_clear_search": "مسح البحث",
+  "home_shortcut_visa": "التأشيرات",
+  "home_shortcut_calculator": "الحاسبة",
+  "home_shortcut_calendar": "التقويم",
+  "home_shortcut_support": "الدعم",
+  "home_shortcut_news": "الأخبار",
+  "home_quick_access": "الوصول السريع",
+  "home_suggestion": "اقتراح",
+  "home_citizenship": "الجنسية عن طريق الاستثمار",
+  "home_programme_count": "{count} برنامجًا",
+  "@home_programme_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "home_attestation": "تصديق المستندات",
+  "home_same_day": "خيارات في اليوم نفسه",
+  "home_real_estate": "العقارات",
+  "home_curated_portfolio": "عقارات مختارة",
+  "home_visa_application": "طلب تأشيرة",
+  "home_destination_count": "أكثر من {count} وجهة",
+  "@home_destination_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "home_explore": "استكشف",
+  "home_start": "ابدأ",
+  "home_browse": "تصفح",
+  "home_apply": "قدّم طلبًا",
+  "home_join_community": "انضم إلى المجتمع",
+  "home_community_description": "تعرّف على أعضاء 111 Group حسب الجنسية والمدينة.",
+  "home_nearby": "اكتشف الأعضاء بالقرب منك",
+  "home_dismiss_community": "إخفاء دعوة الانضمام إلى المجتمع",
+  "home_nav_home": "الرئيسية",
+  "home_nav_applications": "الطلبات",
+  "home_nav_appointments": "المواعيد",
+  "home_nav_account": "الحساب",
+  "home_nav_services": "الخدمات",
+  "home_switch_to_dark": "التبديل إلى الوضع الداكن",
+  "home_switch_to_light": "التبديل إلى الوضع الفاتح",
+  "home_switch_language": "التبديل إلى الإنجليزية",
+  "home_safety_box": "صندوق الأمان",
+  "safety_box_title": "خزنتك الآمنة",
+  "safety_box_description": "خزنة محمية برمز PIN لجوازات سفرك وشهاداتك ومستندات طلباتك. متاحة بعد تسجيل الدخول.",
+  "safety_box_benefit_storage": "تخزين مشفّر يُفتح باستخدام رمز PIN الخاص بك",
+  "safety_box_benefit_sharing": "شارك المستندات مع مستشارك بضغطة واحدة",
+  "safety_box_benefit_ready": "كل مستنداتك جاهزة عند تقديم الطلب",
+  "safety_box_sign_in": "سجّل الدخول لفتح الخزنة",
+  "safety_box_create_account": "أنشئ حسابًا مجانيًا",
+  "safety_box_close": "إغلاق الخزنة الآمنة",
+  "safety_box_pin_required": "لم تُعدّ رمز PIN بعد. انتقل إلى حسابك لإعداد الرمز والوصول إلى خزنتك الآمنة.",
+  "safety_box_go_to_account": "انتقل إلى الحساب",
+  "account_profile": "الملف الشخصي",
+  "account_billing": "الفوترة",
+  "account_security": "الأمان",
+  "account_preferences": "التفضيلات",
+  "account_help": "المساعدة",
+  "account_personal_details": "البيانات الشخصية",
+  "account_email_mobile": "البريد الإلكتروني والجوال",
+  "account_payments": "المدفوعات",
+  "account_password": "كلمة المرور",
+  "account_pin": "رمز PIN للخزنة الآمنة",
+  "account_pin_set": "تم الإعداد",
+  "account_pin_not_set": "غير مُعدّ",
+  "account_face_id": "تسجيل الدخول باستخدام Face ID",
+  "account_biometrics": "تسجيل الدخول باستخدام البصمة",
+  "account_dark": "المظهر الداكن",
+  "account_notifications": "الإشعارات",
+  "account_support": "الدعم الفني",
+  "account_community": "انضم إلى المجتمع",
+  "account_suggestion": "شارك اقتراحًا",
+  "account_contact": "تواصل معنا",
+  "account_sign_out": "تسجيل الخروج",
+  "account_delete": "حذف حسابي",
+  "account_verified": "تم التحقق عبر الهوية الرقمية",
+  "account_guest_description": "سجّل الدخول لإدارة حسابك",
+  "account_cancel": "إلغاء",
+  "account_sign_out_question": "هل تريد تسجيل الخروج من حسابك؟",
+  "account_app_label": "تطبيق 111 Group",
+  "account_overdue_count": "{count} متأخرة",
+  "@account_overdue_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "account_password_months": "تم التغيير منذ {months} أشهر",
+  "@account_password_months": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "account_app_version": "تطبيق 111 Group · الإصدار {version}",
+  "@account_app_version": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "details_description": "حافظ على تحديث بياناتك لضمان تعبئة طلباتك بشكل صحيح.",
+  "details_photo": "صورة الملف الشخصي",
+  "details_photo_hint": "اختيارية. JPG أو PNG، بحد أقصى 5 ميجابايت.",
+  "details_change_photo": "تغيير صورة الملف الشخصي",
+  "details_name": "الاسم",
+  "details_contact": "بيانات التواصل",
+  "details_save": "حفظ التغييرات",
+  "details_back": "العودة إلى الحساب",
+  "details_photo_format": "اختر صورة بصيغة JPG أو PNG.",
+  "details_photo_size": "اختر صورة لا يزيد حجمها على 5 ميجابايت.",
+  "details_photo_error": "تعذّر اختيار هذه الصورة. حاول مجددًا.",
+  "pin_description": "رمز من 4 أرقام لفتح مستنداتك، يختلف عن كلمة المرور.",
+  "pin_new": "الرمز الجديد",
+  "pin_confirm": "تأكيد الرمز",
+  "pin_hint": "تجنب الرموز المتوقعة مثل 1234 أو سنة ميلادك. سيُطلب منك هذا الرمز كل مرة تفتح فيها صندوق الأمان.",
+  "pin_save": "حفظ الرمز",
+  "pin_length_error": "أدخل رمزًا من 4 أرقام.",
+  "pin_match_error": "الرمزان غير متطابقين.",
+  "suggestion_description": "أخبرنا بما يمكن أن يجعل ⁦111 Group⁩ أفضل لك. أفكار، مشكلات، أو أي اقتراح.",
+  "suggestion_mobile": "رقم الجوال (اختياري)",
+  "suggestion_message": "اقتراحك…",
+  "suggestion_send": "إرسال الاقتراح",
+  "suggestion_close": "إغلاق نموذج الاقتراح",
+  "suggestion_success": "شكرًا لك. تم إرسال اقتراحك.",
+  "suggestion_mobile_error": "أدخل رقم جوال صحيحًا.",
+  "community_description": "حدد جنسيتك ومجتمعك للتعرف على أعضاء ⁦111 Group⁩ بالقرب منك. سيظهر اسمك وصورتك ومهنتك فقط.",
+  "community_nationality": "الجنسية",
+  "community_location": "المجتمع",
+  "community_occupation": "المهنة أو المسمى الوظيفي (اختياري)",
+  "community_change_photo": "تغيير الصورة",
+  "community_later": "لاحقًا",
+  "community_join": "انضمام",
+  "community_close": "إغلاق نموذج المجتمع",
+  "community_choose": "اختر خيارًا",
+  "community_no_choices": "لا توجد خيارات متاحة. يرجى المحاولة لاحقًا.",
+  "community_required": "اختر الجنسية والمجتمع.",
+  "community_success": "تم انضمامك إلى المجتمع.",
+  "support_title": "الدعم",
+  "support_description": "نرد على جميع الاستفسارات خلال 24 ساعة في أيام العمل.",
+  "support_call": "اتصل بنا",
+  "support_call_detail": "⁦+971 4 385 1115⁩ · 9 صباحًا–6 مساءً",
+  "support_whatsapp": "واتساب",
+  "support_whatsapp_detail": "نرد عادةً خلال ساعة",
+  "support_email": "البريد الإلكتروني",
+  "support_tickets": "تذاكر الدعم",
+  "support_new_ticket": "تذكرة جديدة",
+  "support_my_tickets": "تذاكري",
+  "support_topic": "الموضوع",
+  "support_message": "الرسالة",
+  "support_message_hint": "صف ما حدث والقسم الذي كنت تستخدمه في التطبيق.",
+  "support_technical": "مشكلة تقنية",
+  "support_application": "طلبي",
+  "support_payments": "المدفوعات",
+  "support_account": "الحساب",
+  "support_other": "أخرى",
+  "support_add_screenshot": "إضافة لقطة شاشة",
+  "support_remove_screenshot": "إزالة لقطة الشاشة",
+  "support_open_ticket": "فتح تذكرة",
+  "support_required": "اختر موضوعًا وأدخل رسالة.",
+  "support_visit": "زرنا",
+  "support_office": "⁦111 Group⁩، دبي",
+  "support_address": "مكتب 1201، برج SIT، واحة دبي للسيليكون، دبي، الإمارات\nصندوق بريد 474451",
+  "support_hours": "الاثنين–الجمعة، 9 صباحًا–6 مساءً",
+  "support_directions": "الاتجاهات",
+  "support_link_pending": "رابط التواصل هذا غير متاح حاليًا.",
+  "support_launch_error": "تعذر فتح هذا الإجراء على جهازك.",
+  "support_empty_tickets": "ليس لديك تذاكر دعم حتى الآن.",
+  "support_sign_in": "سجّل الدخول لعرض تذاكرك وإدارتها.",
+  "support_ticket_opened": "تم فتح تذكرة الدعم.",
+  "support_status_open": "مفتوحة",
+  "support_status_progress": "قيد المعالجة",
+  "support_status_resolved": "تم الحل",
+  "support_back": "رجوع",
+  "calculator_title": "حاسبة البرامج",
+  "calculator_question": "ما البرنامج الذي تفكر فيه؟",
+  "calculator_description": "يمكنك مقارنة البرامج الأخرى لاحقًا.",
+  "calculator_step": "1 من 3",
+  "calculator_selected": "محدد",
+  "calculator_citizenship": "الجنسية عن طريق الاستثمار",
+  "calculator_golden_visa": "التأشيرة الذهبية",
+  "calculator_continue": "متابعة",
+  "calculator_back": "رجوع",
+  "calculator_from": "ابتداءً من ⁦{amount}⁩",
+  "@calculator_from": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "calculator_progress": "{step} من 3",
+  "calculator_about_title": "أخبرنا عن نفسك",
+  "calculator_about_description": "تُستخدم للتحقق من الأهلية والرسوم المرتبطة بالعمر.",
+  "calculator_nationality": "الجنسية",
+  "calculator_your_age": "عمرك",
+  "calculator_age_increase": "زيادة العمر",
+  "calculator_age_decrease": "تقليل العمر",
+  "@calculator_progress": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "calculator_family_title": "من سيتقدم معك؟",
+  "calculator_family_description": "أضف جميع من تود إدراجهم في الطلب.",
+  "calculator_spouse": "الزوج أو الزوجة",
+  "calculator_children_under18": "الأبناء دون 18 سنة",
+  "calculator_children_adult": "الأبناء من 18 إلى 30 سنة",
+  "calculator_parents": "الوالدان",
+  "calculator_estimate": "عرض تقديري للتكلفة",
+  "calculator_family_total": "{count, plural, =1{شخص واحد في هذا الطلب} =2{شخصان في هذا الطلب} few{{count} أشخاص في هذا الطلب} many{{count} شخصًا في هذا الطلب} other{{count} شخص في هذا الطلب}}",
+  "calculator_family_increase": "إضافة {member}",
+  "calculator_family_decrease": "إزالة {member}",
+  "@calculator_family_total": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@calculator_family_increase": {
+    "placeholders": {
+      "member": {
+        "type": "String"
+      }
+    }
+  },
+  "@calculator_family_decrease": {
+    "placeholders": {
+      "member": {
+        "type": "String"
+      }
+    }
+  },
+  "calculator_result_header": "حاسبة البرامج",
+  "calculator_result_total": "الإجمالي التقديري",
+  "calculator_result_timing": "{count} أشخاص · نحو ⁦{minimum}–{maximum}⁩ أشهر",
+  "calculator_result_investment": "الاستثمار",
+  "calculator_result_investment_description": "مساهمة حكومية أو عقار",
+  "calculator_result_family": "أفراد الأسرة",
+  "calculator_result_dependants": "{count, plural, =0{لم تتم إضافة أفراد تابعين} =1{تمت إضافة تابع واحد} =2{تمت إضافة تابعين} few{تمت إضافة {count} تابعين} many{تمت إضافة {count} تابعًا} other{تمت إضافة {count} تابع}}",
+  "calculator_result_fees": "التحقق والرسوم",
+  "calculator_result_fees_description": "التحقق والمعالجة والإجراءات القانونية",
+  "calculator_result_disclaimer": "*للاسترشاد فقط. تعتمد التكاليف النهائية على قواعد البرنامج وقت تقديم الطلب.",
+  "calculator_result_consultation": "احجز استشارة مجانية",
+  "calculator_result_restart": "البدء من جديد",
+  "calculator_result_close": "إغلاق الحاسبة",
+  "calculator_result_unavailable": "لا يتوفر تقدير لهذه التفاصيل بعد.",
+  "@calculator_result_timing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "minimum": {
+        "type": "int"
+      },
+      "maximum": {
+        "type": "int"
+      }
+    }
+  },
+  "@calculator_result_dependants": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "visa_title": "هل أحتاج إلى تأشيرة؟",
+  "visa_description": "تحقق من شروط الدخول لأي وجهة خلال ثوانٍ.",
+  "visa_passport": "جواز السفر",
+  "visa_residency": "تصريح الإقامة · اختياري",
+  "visa_destination": "وجهة السفر",
+  "visa_none": "لا يوجد",
+  "visa_choose": "اختر دولة",
+  "visa_hint": "أضف تصريح الإقامة إن كنت تحمله. تعفي بعض الدول المقيمين في الإمارات أو دول مجلس التعاون الخليجي من التأشيرة.",
+  "visa_check": "تحقق من المتطلبات",
+  "visa_disclaimer": "تُستمد متطلبات السفر من إياتا وقد تتغير دون إشعار مسبق.",
+  "visa_back": "رجوع",
+  "visa_share": "مشاركة",
+  "visa_help_apply": "ساعدني في التقديم لهذه التأشيرة",
+  "visa_results_unavailable": "لا تتوفر المتطلبات لهذه التفاصيل بعد.",
+  "visa_preview_share": "معاينة تصميم — متطلبات نموذجية، وليست إرشادات سفر موثقة.",
+  "visa_route_summary": "من {passport} إلى {destination}",
+  "@visa_route_summary": {
+    "placeholders": {
+      "passport": {
+        "type": "String"
+      },
+      "destination": {
+        "type": "String"
+      }
+    }
+  },
+  "services_title": "الخدمات",
+  "services_search": "ابحث عن خدمة",
+  "services_all": "الكل",
+  "services_immigration": "الهجرة",
+  "services_documents": "المستندات",
+  "services_wealth": "الثروات",
+  "services_legal": "القانونية",
+  "services_immigration_section": "الجنسية والهجرة",
+  "services_documents_section": "المستندات والمعلومات",
+  "services_wealth_section": "الثروات والعقارات",
+  "services_legal_section": "الخدمات القانونية",
+  "services_no_results": "لم يتم العثور على خدمات مطابقة.",
+  "services_reset_filters": "مسح عوامل التصفية",
+  "news_title": "الأخبار",
+  "news_description": "آخر أخبار الهجرة والاستثمار من مجموعة 111.",
+  "news_all": "الكل",
+  "news_country_us": "الولايات المتحدة",
+  "news_country_canada": "كندا",
+  "news_country_malta": "مالطا",
+  "news_country_uae": "الإمارات العربية المتحدة",
+  "news_empty": "لا توجد أخبار في هذا القسم حاليًا.",
+  "news_save": "حفظ المقال",
+  "news_unsave": "إلغاء حفظ المقال",
+  "news_share": "مشاركة المقال",
+  "news_reading_time": "{minutes} دقائق للقراءة",
+  "news_update": "{date} · تحديث من مجموعة 111",
+  "news_advisor": "تحدث إلى مستشار حول هذا الخبر",
+  "news_advisor_draft": "أرغب في التحدث إلى مستشار حول: {title}",
+  "news_back": "رجوع",
+  "appointments_title": "المواعيد",
+  "appointments_description": "الاستشارات وزيارات المكتب.",
+  "appointments_book": "حجز موعد",
+  "appointments_calendar": "التقويم",
+  "appointments_list": "القائمة",
+  "appointments_previous_month": "الشهر السابق",
+  "appointments_next_month": "الشهر التالي",
+  "appointments_empty": "لا توجد مواعيد في هذا اليوم.",
+  "appointments_sign_in": "سجّل الدخول لعرض مواعيدك.",
+  "appointments_sign_in_action": "تسجيل الدخول",
+  "appointments_video": "مكالمة فيديو",
+  "appointments_office": "زيارة المكتب",
+  "appointments_has_events": "توجد مواعيد",
+  "appointments_today": "اليوم",
+  "appointments_monday": "ن",
+  "appointments_tuesday": "ث",
+  "appointments_wednesday": "ر",
+  "appointments_thursday": "خ",
+  "appointments_friday": "ج",
+  "appointments_saturday": "س",
+  "appointments_sunday": "ح",
+  "appointments_upcoming": "القادمة",
+  "appointments_past": "السابقة",
+  "appointments_no_upcoming": "لا توجد مواعيد قادمة.",
+  "appointments_no_past": "لا توجد مواعيد سابقة.",
+  "appointments_office_short": "المكتب",
+  "appointments_badge_september": "سبتمبر",
+  "applications_description": "تابع كل خطوة من بدء الطلب حتى جواز السفر.",
+  "applications_all": "الكل",
+  "applications_in_progress": "قيد التنفيذ",
+  "applications_action_needed": "إجراء مطلوب",
+  "applications_submitted": "مُقدّم",
+  "applications_completed": "مكتمل",
+  "applications_owner": "صاحب الطلب",
+  "applications_count": "{count, plural, zero{لا توجد طلبات} one{طلب واحد} two{طلبان} few{{count} طلبات} many{{count} طلبًا} other{{count} طلب}}",
+  "applications_applicant": "مقدم الطلب",
+  "applications_type": "النوع",
+  "applications_start": "بدء طلب جديد",
+  "applications_details": "تفاصيل الطلب",
+  "applications_reference": "رقم الطلب",
+  "applications_office": "المكتب",
+  "applications_progress": "التقدم",
+  "applications_documents": "المستندات",
+  "applications_fees": "الرسوم",
+  "applications_empty": "لا توجد طلبات تطابق عوامل التصفية.",
+  "applications_sign_in": "سجّل الدخول لعرض طلباتك.",
+  "applications_no_progress": "ستظهر تحديثات تقدم الطلب هنا عند توفرها.",
+  "@applications_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "payments_title": "المدفوعات",
+  "payments_description": "رسوم طلباتك، في مكان واحد.",
+  "payments_due": "مستحق",
+  "payments_overdue": "متأخر",
+  "payments_paid": "مدفوع",
+  "payments_due_date": "مستحق في {date}",
+  "payments_paid_date": "تم الدفع في {date}",
+  "payments_application": "الطلب",
+  "payments_breakdown": "تفصيل الرسوم",
+  "payments_total": "الإجمالي",
+  "payments_pay": "ادفع",
+  "payments_pdf": "PDF",
+  "payments_empty": "لا توجد مدفوعات تطابق البحث أو التصفية.",
+  "payments_sign_in": "سجّل الدخول لعرض مدفوعاتك.",
+  "payments_checkout_pending": "سيتوفر الدفع الآمن بعد ربط خدمة المدفوعات.",
+  "payments_pdf_pending": "سيتوفر تنزيل الفاتورة بصيغة PDF بعد ربط خدمة الفواتير.",
+  "payments_breakdown_pending": "سيظهر تفصيل الرسوم هنا عند توفره.",
+  "@payments_due_date": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@payments_paid_date": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "payments_search": "بحث",
+  "citizenship_choose_country": "اختر دولة",
+  "citizenship_choose_description": "تختلف التكاليف والمواعيد والمستندات حسب الدولة.",
+  "citizenship_not_sure": "لست متأكدًا من الدولة المناسبة؟",
+  "citizenship_qualification_hint": "تحقق من أهليتك خلال دقيقتين",
+  "citizenship_from": "ابتداءً من",
+  "citizenship_from_amount": "ابتداءً من {amount} دولار أمريكي",
+  "citizenship_visa_free_summary": "{count} دولة دون تأشيرة",
+  "citizenship_visa_free": "دون تأشيرة",
+  "citizenship_country_count": "{count} دولة",
+  "citizenship_timeline": "المدة",
+  "citizenship_overview": "نظرة عامة",
+  "citizenship_steps": "الخطوات",
+  "citizenship_documents": "المستندات",
+  "citizenship_investment": "خيارات الاستثمار",
+  "citizenship_eligibility": "من المؤهل؟",
+  "citizenship_before_apply": "قبل التقديم",
+  "citizenship_qualify": "تحقق من أهليتك",
+  "citizenship_estimate": "احسب التكلفة",
+  "citizenship_start_application": "ابدأ الطلب",
+  "citizenship_documents_intro": "نساعدك في جمع كل هذه المستندات وتصديقها. تُعاد الأصول بعد التقديم.",
+  "citizenship_details_pending": "ستظهر تفاصيل إضافية عن البرنامج عند توفرها.",
+  "citizenship_qualify_pending": "يتطلب التحقق من الأهلية مراجعة مستشار. تواصل معنا لمناقشة هذا البرنامج.",
+  "citizenship_application_pending": "يجري إعداد نموذج التقديم. يمكنك التواصل مع مستشار للبدء.",
+  "citizenship_adviser": "تواصل مع مستشار",
+  "citizenship_adviser_draft": "أرغب في استشارة حول الجنسية بالاستثمار في {country}.",
+  "citizenship_application_title": "طلب الجنسية",
+  "citizenship_qualification_title": "التحقق من الأهلية",
+  "@citizenship_from_amount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@citizenship_visa_free_summary": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "@citizenship_country_count": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "@citizenship_adviser_draft": {
+    "placeholders": {
+      "country": {
+        "type": "String"
+      }
+    }
+  },
+  "property_title": "العقارات",
+  "property_description": "منازل وعقارات استثمارية، يؤهل العديد منها لبرامج الإقامة أو الجنسية.",
+  "property_search": "ابحث حسب الدولة أو المدينة",
+  "property_browse": "تصفح حسب الدولة",
+  "property_country_summary": "{count} عقارات · ابتداءً من {amount}",
+  "property_listing_summary": "{count} عقارات · {programme}",
+  "property_adviser_title": "لست متأكداً أين تشتري؟",
+  "property_adviser_subtitle": "تحدث إلى مستشار عقاري مجاناً",
+  "property_adviser_draft": "أرغب في التحدث إلى مستشار عقاري بشأن شراء عقار.",
+  "property_enquiry_draft": "أنا مهتم بالعقار {title} (المرجع: {reference}). يرجى مشاركة المزيد من التفاصيل.",
+  "property_all": "الكل",
+  "property_sale": "للبيع",
+  "property_rent": "للإيجار",
+  "property_apartment": "شقة",
+  "property_villa": "فيلا",
+  "property_house": "منزل",
+  "property_filters": "تصفية",
+  "property_eligible": "مؤهل للإقامة",
+  "property_save": "حفظ العقار",
+  "property_unsave": "إلغاء حفظ العقار",
+  "property_share": "مشاركة العقار",
+  "property_photos": "صور العقار",
+  "property_photos_pending": "تتوفر صورة الغلاف فقط حالياً. ستظهر الصور الإضافية عند توفرها.",
+  "property_monthly_price": "{amount} / شهر",
+  "property_beds": "{count} غرف نوم",
+  "property_baths": "{count} حمام",
+  "property_area": "{area} متر مربع",
+  "property_bedrooms": "{count} غرف نوم",
+  "property_bathrooms": "{count} حمام",
+  "property_square_metres": "{area} م²",
+  "property_about": "عن هذا العقار",
+  "property_details": "التفاصيل",
+  "property_reference": "المرجع",
+  "property_type": "النوع",
+  "property_status": "الحالة",
+  "property_community": "الحي",
+  "property_city": "المدينة",
+  "property_country": "الدولة",
+  "property_address_note": "يُشارك العنوان الدقيق عند الطلب",
+  "property_open_map": "فتح الخريطة",
+  "property_desk": "قسم العقارات في 111 Group",
+  "property_desk_subtitle": "وكيل مرخص · الإنجليزية والعربية",
+  "property_disclaimer": "الأسعار استرشادية ولا تشمل ضرائب ورسوم الشراء. تخضع أهلية الإقامة لقواعد البرنامج وقت الشراء.",
+  "property_contact": "استفسر عن هذا العقار",
+  "property_no_countries": "لا توجد دول تطابق بحثك.",
+  "property_no_properties": "لا تتوفر عقارات مطابقة هنا حالياً."
 }

@@ -1,0 +1,190 @@
+import 'package:auto_route/auto_route.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
+import '../../../../core/presentation/blocs/request/request_cubit.dart';
+import '../../../../core/presentation/routes/app_router.dart';
+import '../../../../core/presentation/routes/navigation_service.dart';
+import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
+import '../../../../core/presentation/widgets/request_builder.dart';
+import '../../../../core/theme/typography_tokens.dart';
+import '../../../../core/utils/ext/build_context_ext.dart';
+import '../../../../core/utils/ext/failure_ext.dart';
+import '../../../../core/utils/ext/screen_utils_ext.dart';
+import '../../../../injection.dart';
+import '../../data/services/profile_photo_picker.dart';
+import '../../domain/entities/personal_details.dart';
+import '../../domain/entities/profile_photo_upload.dart';
+import '../blocs/personal_details_cubit.dart';
+import '../ui-models/personal_details_input.dart';
+import '../widgets/account_editor_scaffold.dart';
+import '../widgets/account_styles.dart';
+import '../widgets/personal_details_form.dart';
+
+@RoutePage()
+class PersonalDetailsScreen extends StatelessWidget {
+  const PersonalDetailsScreen({super.key});
+  @override
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => getIt<PersonalDetailsCubit>()..load(),
+    child: const _PersonalDetailsView(),
+  );
+}
+
+class _PersonalDetailsView extends StatefulWidget {
+  const _PersonalDetailsView();
+  @override
+  State<_PersonalDetailsView> createState() => _PersonalDetailsViewState();
+}
+
+class _PersonalDetailsViewState extends State<_PersonalDetailsView> {
+  ProfilePhotoUpload? _photo;
+  bool _pickingPhoto = false, _submitted = false;
+
+  Future<void> _pickPhoto() async {
+    if (_pickingPhoto ||
+        context.read<PersonalDetailsCubit>().state.status ==
+            RequestStatus.loading) {
+      return;
+    }
+    setState(() => _pickingPhoto = true);
+    try {
+      final result = await getIt<ProfilePhotoPicker>().pick();
+      if (mounted && result != null) setState(() => _photo = result);
+    } on ProfilePhotoException catch (error) {
+      if (mounted) {
+        getIt<NavigationService>().showMessage(
+          error.reason == ProfilePhotoError.tooLarge
+              ? context.l10n.details_photo_size
+              : context.l10n.details_photo_format,
+        );
+      }
+    } on Exception {
+      if (mounted) {
+        getIt<NavigationService>().showMessage(
+          context.l10n.details_photo_error,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _pickingPhoto = false);
+    }
+  }
+
+  Future<void> _save(
+    PersonalDetailsInputForm form,
+    PersonalDetails original,
+  ) async {
+    final cubit = context.read<PersonalDetailsCubit>();
+    if (_pickingPhoto || cubit.state.status == RequestStatus.loading) return;
+    form.firstNameControl.updateValue(form.firstNameControl.value?.trim());
+    form.lastNameControl.updateValue(form.lastNameControl.value?.trim());
+    form.emailControl.updateValue(form.emailControl.value?.trim());
+    form.form.markAllAsTouched();
+    if (!form.form.valid) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    final value = form.model;
+    _submitted = true;
+    form.form.markAsDisabled();
+    await cubit.save(
+      PersonalDetails(
+        firstName: value.firstName,
+        lastName: value.lastName,
+        dateOfBirth: value.dateOfBirth,
+        email: value.email,
+        country: value.country,
+        nationalNumber: value.phone.replaceAll(RegExp(r'\s+'), ''),
+        avatar: original.avatar,
+      ),
+      photo: _photo,
+    );
+    if (mounted) form.form.markAsEnabled();
+  }
+
+  String _displayPhone(PersonalDetails data) {
+    final phone = data.nationalNumber;
+    if (data.country.callingCode == '+971' &&
+        RegExp(r'^\d{9}$').hasMatch(phone)) {
+      return '${phone.substring(0, 2)} ${phone.substring(2, 5)} ${phone.substring(5)}';
+    }
+    return phone;
+  }
+
+  @override
+  Widget build(BuildContext context) => BlocListener<AuthCubit, AuthStatus>(
+    bloc: getIt<AuthCubit>(),
+    listener: (context, state) {
+      if (state != AuthStatus.authenticated) {
+        context.router.root.replaceAll([const HomeRoute()]);
+      }
+    },
+    child: BlocConsumer<PersonalDetailsCubit, RequestState<PersonalDetails>>(
+      listener: (context, state) {
+        if (state.status == RequestStatus.failure) {
+          _submitted = false;
+          getIt<NavigationService>().showMessage(
+            state.failure!.localizedMessage(context),
+          );
+        } else if (state.status == RequestStatus.success && _submitted) {
+          _submitted = false;
+          context.router.maybePop<PersonalDetails>(state.data);
+        }
+      },
+      builder: (context, state) {
+        final data = state.data;
+        if (data == null) {
+          return AccountEditorScaffold(
+            onBack: () => context.router.maybePop(),
+            body: RequestBuilder<PersonalDetails>(
+              cubit: context.read<PersonalDetailsCubit>(),
+              onRetry: context.read<PersonalDetailsCubit>().load,
+              builder: (_, _) => const SizedBox.shrink(),
+            ),
+          );
+        }
+        final busy = state.status == RequestStatus.loading;
+        return PersonalDetailsInputFormBuilder(
+          model: PersonalDetailsInput(
+            firstName: data.firstName,
+            lastName: data.lastName,
+            dateOfBirth: data.dateOfBirth,
+            email: data.email,
+            country: data.country,
+            phone: _displayPhone(data),
+          ),
+          builder: (context, form, _) => AccountEditorScaffold(
+            onBack: () => context.router.maybePop(),
+            body: PersonalDetailsForm(
+              form: form,
+              details: data,
+              photo: _photo,
+              onPhoto: _pickPhoto,
+              busy: busy,
+              pickingPhoto: _pickingPhoto,
+            ),
+            footer: SizedBox(
+              width: double.infinity,
+              child: BaseElevatedButton.primary(
+                key: const ValueKey('details-save'),
+                label: context.l10n.details_save,
+                loading: busy,
+                onPressed: _pickingPhoto ? null : () => _save(form, data),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: context.colors.gold500,
+                  foregroundColor: context.colors.brown950,
+                  elevation: 0,
+                  minimumSize: Size.fromHeight(56.0.hMax),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 20.0.wMin,
+                    vertical: 16.0.hMax,
+                  ),
+                  shape: const StadiumBorder(),
+                  textStyle: AccountStyles.text(context, AppTypography.button),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    ),
+  );
+}

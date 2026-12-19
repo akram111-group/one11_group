@@ -1,0 +1,1093 @@
+{
+  "audited_on": "2026-12-10",
+  "pageId": "0:1",
+  "pageName": "Screens",
+  "frames": 7373,
+  "layoutCounts": {
+    "NONE": 2068,
+    "VERTICAL": 3500,
+    "HORIZONTAL": 1310,
+    "GRID": 495
+  },
+  "zeroCounts": {
+    "padding": 15727,
+    "gaps": 4195,
+    "radii": 5575
+  },
+  "padding": [
+    {
+      "value": 14.9358,
+      "occurrences": 846,
+      "samples": [
+        {
+          "id": "23:4080",
+          "name": "Container",
+          "property": "paddingTop"
+        },
+        {
+          "id": "23:4094",
+          "name": "Header",
+          "property": "paddingBottom"
+        }
+      ]
+    },
+    {
+      "value": 11.2018,
+      "occurrences": 723,
+      "samples": [
+        {
+          "id": "23:4094",
+          "name": "Header",
+          "property": "paddingTop"
+        },
+        {
+          "id": "23:4129",
+          "name": "Container",
+          "property": "paddingTop"
+        }
+      ]
+    },
+    {
+      "value": 9.3349,
+      "occurrences": 612,
+      "samples": [
+        {
+          "id": "23:4072",
+          "name": "Container",
+          "property": "paddingLeft"
+        },
+        {
+          "id": "23:4072",
+          "name": "Container",
+          "property": "paddingRight"
+        }
+      ]
+    },
+    {
+      "value": 7.4679,
+      "occurrences": 476,
+      "samples": [
+        {
+          "id": "23:4110",
+          "name": "Heading 2",
+          "property": "paddingTop"
+        },
+        {
+          "id": "23:4126",
+          "name": "Paragraph:margin",
+          "property": "paddingTop"
+        }
+      ]
+    },
+    {
+      "value": 22.4037,
+      "occurrences": 466,
+      "samples": [
+        {
+          "id": "23:4146",
+          "name": "Container",
+          "property": "paddingTop"
+        },
+        {
+          "id": "23:4152",
+          "name": "Section",
+          "property": "paddingTop"
+        }
+      ]
+    },
+    {
+      "value": 18.6697,
+      "occurrences": 454,
+      "samples": [
+        {
+          "id": "23:4094",
+          "name": "Header",
+          "property": "paddingLeft"
+        },
+        {
+          "id": "23:4094",
+          "name": "Header",
+          "property": "paddingRight"
+        }
+      ]
+    },
+    {
+      "value": 13.0688,
+      "occurrences": 392,
+      "samples": [
+        {
+          "id": "23:4147",
+          "name": "Label",
+          "property": "paddingTop"
+        },
+        {
+          "id": "23:4147",
+          "name": "Label",
+          "property": "paddingBottom"
+        }
+      ]
+    },
+    {
+      "value": 3.7339,
+      "occurrences": 382,
+      "samples": [
+        {
+          "id": "23:4206",
+          "name": "Paragraph",
+          "property": "paddingTop"
+        },
+        {
+          "id": "23:4222",
+          "name": "Paragraph",
+          "property": "paddingTop"
+        }
+      ]
+    },
+    {
+      "value": 1.867,
+      "occurrences": 303,
+      "samples": [
+        {
+          "id": "27:5568",
+          "name": "Text:margin",
+          "property": "paddingTop"
+        },
+        {
+          "id": "36:6976",
+          "name": "Text:margin",
+          "property": "paddingTop"
+        }
+      ]
+    },
+    {
+      "value": 5.6009,
+      "occurrences": 292,
+      "samples": [
+        {
+          "id": "23:4194",
+          "name": "Button",
+          "property": "paddingTop"
+        },
+        {
+          "id": "23:4194",
+          "name": "Button",
+          "property": "paddingBottom"
+        }
+      ]
+    },
+    {
+      "value": 26.1376,
+      "occurrences": 233,
+      "samples": [
+        {
+          "id": "23:4080",
+          "name": "Container",
+          "property": "paddingLeft"
+        },
+        {
+          "id": "23:4080",
+          "name": "Container",
+          "property": "paddingRight"
+        }
+      ]
+    },
+    {
+      "value": 7.3373,
+      "occurrences": 60,
+      "samples": [
+        {
+          "id": "28:6088",
+          "name": ".",
+          "property": "paddingLeft"
+        },
+        {
+          "id": "28:6088",
+          "name": ".",
+          "property": "paddingRight"
+        }
+      ]
+    },
+    {
+      "value": 29.8716,
+      "occurrences": 51,
+      "samples": [
+        {
+          "id": "23:4293",
+          "name": "Container",
+          "property": "paddingBottom"
+        },
+        {
+          "id": "27:5266",
+          "name": "Paragraph",
+          "property": "paddingLeft"
+        }
+      ]
+    },
+    {
+      "value": 12,
+      "occurrences": 39,
+      "samples": [
+        {
+          "id": "15:17",
+          "name": "Visa card",
+          "property": "paddingLeft"
+        },
+        {
+          "id": "15:17",
+          "name": "Visa card",
+          "property": "paddingRight"
+        }
+      ]
+    },
+    {
+      "value": 16.8027,
+      "occurrences": 38,
+      "samples": [
+        {
+          "id": "27:5252",
+          "name": "Button",
+          "property": "paddingLeft"
+        },
+        {
+          "id": "27:5252",
+          "name": "Button",
+          "property": "paddingRight"
+        }
+      ]
+    },
+    {
+      "value": 33.6055,
+      "occurrences": 25,
+      "samples": [
+        {
+          "id": "27:5266",
+          "name": "Paragraph",
+          "property": "paddingBottom"
+        },
+        {
+          "id": "27:5591",
+          "name": "Paragraph",
+          "property": "paddingBottom"
+        }
+      ]
+    },
+    {
+      "value": 37.3394,
+      "occurrences": 21,
+      "samples": [
+        {
+          "id": "27:5200",
+          "name": "Container",
+          "property": "paddingTop"
+        },
+        {
+          "id": "27:5266",
+          "name": "Paragraph",
+          "property": "paddingTop"
+        }
+      ]
+    },
+    {
+      "value": 104.5504,
+      "occurrences": 16,
+      "samples": [
+        {
+          "id": "23:4146",
+          "name": "Container",
+          "property": "paddingBottom"
+        },
+        {
+          "id": "24:4626",
+          "name": "Container",
+          "property": "paddingBottom"
+        }
+      ]
+    },
+    {
+      "value": 119.4862,
+      "occurrences": 11,
+      "samples": [
+        {
+          "id": "48:11083",
+          "name": "Container",
+          "property": "paddingBottom"
+        },
+        {
+          "id": "48:11295",
+          "name": "Container",
+          "property": "paddingBottom"
+        }
+      ]
+    },
+    {
+      "value": 24,
+      "occurrences": 9,
+      "samples": [
+        {
+          "id": "15:4",
+          "name": "Header",
+          "property": "paddingLeft"
+        },
+        {
+          "id": "15:4",
+          "name": "Header",
+          "property": "paddingRight"
+        }
+      ]
+    },
+    {
+      "value": 20,
+      "occurrences": 9,
+      "samples": [
+        {
+          "id": "15:4",
+          "name": "Header",
+          "property": "paddingBottom"
+        },
+        {
+          "id": "15:14",
+          "name": "Suggestion button",
+          "property": "paddingLeft"
+        }
+      ]
+    },
+    {
+      "value": 59.7431,
+      "occurrences": 9,
+      "samples": [
+        {
+          "id": "23:4106",
+          "name": "Container",
+          "property": "paddingTop"
+        },
+        {
+          "id": "24:4586",
+          "name": "Container",
+          "property": "paddingTop"
+        }
+      ]
+    },
+    {
+      "value": 134.422,
+      "occurrences": 5,
+      "samples": [
+        {
+          "id": "52:12357",
+          "name": "Container",
+          "property": "paddingBottom"
+        },
+        {
+          "id": "53:13045",
+          "name": "Container",
+          "property": "paddingBottom"
+        }
+      ]
+    },
+    {
+      "value": 44.8073,
+      "occurrences": 4,
+      "samples": [
+        {
+          "id": "49:11717",
+          "name": "Container",
+          "property": "paddingBottom"
+        },
+        {
+          "id": "49:12018",
+          "name": "Container",
+          "property": "paddingBottom"
+        }
+      ]
+    },
+    {
+      "value": 21.6504,
+      "occurrences": 4,
+      "samples": [
+        {
+          "id": "56:16445",
+          "name": "application ui",
+          "property": "paddingLeft"
+        },
+        {
+          "id": "56:16445",
+          "name": "application ui",
+          "property": "paddingRight"
+        }
+      ]
+    },
+    {
+      "value": 18,
+      "occurrences": 2,
+      "samples": [
+        {
+          "id": "15:10",
+          "name": "Search field",
+          "property": "paddingLeft"
+        },
+        {
+          "id": "15:10",
+          "name": "Search field",
+          "property": "paddingRight"
+        }
+      ]
+    },
+    {
+      "value": 14,
+      "occurrences": 2,
+      "samples": [
+        {
+          "id": "15:14",
+          "name": "Suggestion button",
+          "property": "paddingTop"
+        },
+        {
+          "id": "15:14",
+          "name": "Suggestion button",
+          "property": "paddingBottom"
+        }
+      ]
+    },
+    {
+      "value": 41.0734,
+      "occurrences": 2,
+      "samples": [
+        {
+          "id": "31:6347",
+          "name": "Container:margin",
+          "property": "paddingTop"
+        },
+        {
+          "id": "56:16467",
+          "name": "Container:margin",
+          "property": "paddingTop"
+        }
+      ]
+    },
+    {
+      "value": 12.4,
+      "occurrences": 2,
+      "samples": [
+        {
+          "id": "31:6350",
+          "name": "Container",
+          "property": "paddingTop"
+        },
+        {
+          "id": "56:16497",
+          "name": "Container",
+          "property": "paddingTop"
+        }
+      ]
+    },
+    {
+      "value": 4,
+      "occurrences": 2,
+      "samples": [
+        {
+          "id": "40:8222",
+          "name": "Container",
+          "property": "paddingBottom"
+        },
+        {
+          "id": "69:30244",
+          "name": "Paragraph:margin",
+          "property": "paddingTop"
+        }
+      ]
+    },
+    {
+      "value": 10,
+      "occurrences": 1,
+      "samples": [
+        {
+          "id": "40:8359",
+          "name": "Frame 1",
+          "property": "paddingTop"
+        }
+      ]
+    },
+    {
+      "value": 30,
+      "occurrences": 1,
+      "samples": [
+        {
+          "id": "66:28994",
+          "name": "Container",
+          "property": "paddingTop"
+        }
+      ]
+    },
+    {
+      "value": 4.94,
+      "occurrences": 1,
+      "samples": [
+        {
+          "id": "66:29005",
+          "name": "Container",
+          "property": "paddingTop"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "value": 7.4679,
+      "occurrences": 230,
+      "samples": [
+        {
+          "id": "23:4096",
+          "name": "Container",
+          "property": "itemSpacing"
+        },
+        {
+          "id": "23:4153",
+          "name": "Button",
+          "property": "itemSpacing"
+        }
+      ]
+    },
+    {
+      "value": 5.6009,
+      "occurrences": 204,
+      "samples": [
+        {
+          "id": "23:4084",
+          "name": "Text",
+          "property": "itemSpacing"
+        },
+        {
+          "id": "23:4117",
+          "name": "Button",
+          "property": "itemSpacing"
+        }
+      ]
+    },
+    {
+      "value": 11.2018,
+      "occurrences": 197,
+      "samples": [
+        {
+          "id": "23:4116",
+          "name": "Container",
+          "property": "itemSpacing"
+        },
+        {
+          "id": "23:4147",
+          "name": "Label",
+          "property": "itemSpacing"
+        }
+      ]
+    },
+    {
+      "value": 13.0688,
+      "occurrences": 140,
+      "samples": [
+        {
+          "id": "40:8264",
+          "name": "Container",
+          "property": "itemSpacing"
+        },
+        {
+          "id": "40:8279",
+          "name": "Container",
+          "property": "itemSpacing"
+        }
+      ]
+    },
+    {
+      "value": 3.7339,
+      "occurrences": 92,
+      "samples": [
+        {
+          "id": "31:6307",
+          "name": "Text",
+          "property": "itemSpacing"
+        },
+        {
+          "id": "31:6314",
+          "name": "Text",
+          "property": "itemSpacing"
+        }
+      ]
+    },
+    {
+      "value": 1.867,
+      "occurrences": 72,
+      "samples": [
+        {
+          "id": "46:10407",
+          "name": "Button",
+          "property": "itemSpacing"
+        },
+        {
+          "id": "46:10414",
+          "name": "Button",
+          "property": "itemSpacing"
+        }
+      ]
+    },
+    {
+      "value": 14.9358,
+      "occurrences": 70,
+      "samples": [
+        {
+          "id": "27:5245",
+          "name": "Container",
+          "property": "itemSpacing"
+        },
+        {
+          "id": "27:5578",
+          "name": "Container",
+          "property": "itemSpacing"
+        }
+      ]
+    },
+    {
+      "value": 9.3349,
+      "occurrences": 56,
+      "samples": [
+        {
+          "id": "39:7591",
+          "name": "Container",
+          "property": "itemSpacing"
+        },
+        {
+          "id": "39:7604",
+          "name": "Container",
+          "property": "itemSpacing"
+        }
+      ]
+    },
+    {
+      "value": 7.3373,
+      "occurrences": 15,
+      "samples": [
+        {
+          "id": "28:6088",
+          "name": ".",
+          "property": "itemSpacing"
+        },
+        {
+          "id": "49:11448",
+          "name": ".",
+          "property": "itemSpacing"
+        }
+      ]
+    },
+    {
+      "value": 12,
+      "occurrences": 9,
+      "samples": [
+        {
+          "id": "15:6",
+          "name": "Header actions",
+          "property": "itemSpacing"
+        },
+        {
+          "id": "15:10",
+          "name": "Search field",
+          "property": "itemSpacing"
+        }
+      ]
+    },
+    {
+      "value": 10,
+      "occurrences": 8,
+      "samples": [
+        {
+          "id": "15:17",
+          "name": "Visa card",
+          "property": "itemSpacing"
+        },
+        {
+          "id": "15:18",
+          "name": "Calculator card",
+          "property": "itemSpacing"
+        }
+      ]
+    },
+    {
+      "value": 6,
+      "occurrences": 6,
+      "samples": [
+        {
+          "id": "15:36",
+          "name": "Home item",
+          "property": "itemSpacing"
+        },
+        {
+          "id": "15:37",
+          "name": "Application item",
+          "property": "itemSpacing"
+        }
+      ]
+    },
+    {
+      "value": 16,
+      "occurrences": 5,
+      "samples": [
+        {
+          "id": "15:12",
+          "name": "Quick access section",
+          "property": "itemSpacing"
+        },
+        {
+          "id": "15:24",
+          "name": "Popular services section",
+          "property": "itemSpacing"
+        }
+      ]
+    },
+    {
+      "value": 18.6697,
+      "occurrences": 2,
+      "samples": [
+        {
+          "id": "39:7299",
+          "name": "Container",
+          "property": "itemSpacing"
+        },
+        {
+          "id": "56:19337",
+          "name": "Container",
+          "property": "itemSpacing"
+        }
+      ]
+    },
+    {
+      "value": 20,
+      "occurrences": 1,
+      "samples": [
+        {
+          "id": "15:4",
+          "name": "Header",
+          "property": "itemSpacing"
+        }
+      ]
+    },
+    {
+      "value": 4,
+      "occurrences": 1,
+      "samples": [
+        {
+          "id": "15:9",
+          "name": "Language button",
+          "property": "itemSpacing"
+        }
+      ]
+    },
+    {
+      "value": 24,
+      "occurrences": 1,
+      "samples": [
+        {
+          "id": "15:11",
+          "name": "Content",
+          "property": "itemSpacing"
+        }
+      ]
+    },
+    {
+      "value": 21.6504,
+      "occurrences": 1,
+      "samples": [
+        {
+          "id": "56:16445",
+          "name": "application ui",
+          "property": "itemSpacing"
+        }
+      ]
+    }
+  ],
+  "radii": [
+    {
+      "value": 15661281,
+      "occurrences": 980,
+      "samples": [
+        {
+          "id": "23:4097",
+          "name": "Button - Toggle theme",
+          "property": "cornerRadius"
+        },
+        {
+          "id": "23:4100",
+          "name": "Button - Safety box",
+          "property": "cornerRadius"
+        }
+      ]
+    },
+    {
+      "value": 14.9358,
+      "occurrences": 180,
+      "samples": [
+        {
+          "id": "23:4147",
+          "name": "Label",
+          "property": "cornerRadius"
+        },
+        {
+          "id": "24:4627",
+          "name": "Label",
+          "property": "cornerRadius"
+        }
+      ]
+    },
+    {
+      "value": 20.5367,
+      "occurrences": 140,
+      "samples": [
+        {
+          "id": "23:4200",
+          "name": "Button",
+          "property": "cornerRadius"
+        },
+        {
+          "id": "23:4217",
+          "name": "Button",
+          "property": "cornerRadius"
+        }
+      ]
+    },
+    {
+      "value": 13.0688,
+      "occurrences": 111,
+      "samples": [
+        {
+          "id": "23:4163",
+          "name": "Text",
+          "property": "cornerRadius"
+        },
+        {
+          "id": "24:4643",
+          "name": "Text",
+          "property": "cornerRadius"
+        }
+      ]
+    },
+    {
+      "value": 11.2018,
+      "occurrences": 100,
+      "samples": [
+        {
+          "id": "45:9119",
+          "name": "Text",
+          "property": "cornerRadius"
+        },
+        {
+          "id": "45:9132",
+          "name": "Text",
+          "property": "cornerRadius"
+        }
+      ]
+    },
+    {
+      "value": 39.2064,
+      "occurrences": 84,
+      "samples": [
+        {
+          "id": "23:4074",
+          "name": "Container",
+          "property": "cornerRadius"
+        },
+        {
+          "id": "23:4292",
+          "name": "Container",
+          "property": "cornerRadius"
+        }
+      ]
+    },
+    {
+      "value": 48.5413,
+      "occurrences": 77,
+      "samples": [
+        {
+          "id": "23:4072",
+          "name": "Container",
+          "property": "cornerRadius"
+        },
+        {
+          "id": "24:4552",
+          "name": "Container",
+          "property": "cornerRadius"
+        }
+      ]
+    },
+    {
+      "value": 16.8027,
+      "occurrences": 59,
+      "samples": [
+        {
+          "id": "23:4202",
+          "name": "Container",
+          "property": "cornerRadius"
+        },
+        {
+          "id": "23:4219",
+          "name": "Container",
+          "property": "cornerRadius"
+        }
+      ]
+    },
+    {
+      "value": 18.6697,
+      "occurrences": 48,
+      "samples": [
+        {
+          "id": "23:4154",
+          "name": "Text",
+          "property": "cornerRadius"
+        },
+        {
+          "id": "23:4162",
+          "name": "Text",
+          "property": "cornerRadius"
+        }
+      ]
+    },
+    {
+      "value": 26.1376,
+      "occurrences": 32,
+      "samples": [
+        {
+          "id": "23:4076",
+          "name": "Section",
+          "property": "bottomLeftRadius"
+        },
+        {
+          "id": "23:4076",
+          "name": "Section",
+          "property": "bottomRightRadius"
+        }
+      ]
+    },
+    {
+      "value": 9333.9268,
+      "occurrences": 19,
+      "samples": [
+        {
+          "id": "27:5252",
+          "name": "Button",
+          "property": "cornerRadius"
+        },
+        {
+          "id": "27:5258",
+          "name": "Button",
+          "property": "cornerRadius"
+        }
+      ]
+    },
+    {
+      "value": 24.2706,
+      "occurrences": 6,
+      "samples": [
+        {
+          "id": "23:4262",
+          "name": "Navigation",
+          "property": "topLeftRadius"
+        },
+        {
+          "id": "23:4262",
+          "name": "Navigation",
+          "property": "topRightRadius"
+        }
+      ]
+    },
+    {
+      "value": 24,
+      "occurrences": 5,
+      "samples": [
+        {
+          "id": "15:14",
+          "name": "Suggestion button",
+          "property": "cornerRadius"
+        },
+        {
+          "id": "15:28",
+          "name": "Citizenship by Investment card",
+          "property": "cornerRadius"
+        }
+      ]
+    },
+    {
+      "value": 20,
+      "occurrences": 5,
+      "samples": [
+        {
+          "id": "15:17",
+          "name": "Visa card",
+          "property": "cornerRadius"
+        },
+        {
+          "id": "15:18",
+          "name": "Calculator card",
+          "property": "cornerRadius"
+        }
+      ]
+    },
+    {
+      "value": 22,
+      "occurrences": 4,
+      "samples": [
+        {
+          "id": "15:7",
+          "name": "Theme button",
+          "property": "cornerRadius"
+        },
+        {
+          "id": "15:8",
+          "name": "Wallet button",
+          "property": "cornerRadius"
+        }
+      ]
+    },
+    {
+      "value": 16777200,
+      "occurrences": 2,
+      "samples": [
+        {
+          "id": "69:30248",
+          "name": "Button",
+          "property": "cornerRadius"
+        },
+        {
+          "id": "69:30250",
+          "name": "Button - Dismiss",
+          "property": "cornerRadius"
+        }
+      ]
+    },
+    {
+      "value": 30,
+      "occurrences": 1,
+      "samples": [
+        {
+          "id": "15:10",
+          "name": "Search field",
+          "property": "cornerRadius"
+        }
+      ]
+    },
+    {
+      "value": 6.5344,
+      "occurrences": 1,
+      "samples": [
+        {
+          "id": "27:5564",
+          "name": "Text",
+          "property": "cornerRadius"
+        }
+      ]
+    },
+    {
+      "value": 17,
+      "occurrences": 1,
+      "samples": [
+        {
+          "id": "40:8359",
+          "name": "Frame 1",
+          "property": "cornerRadius"
+        }
+      ]
+    }
+  ]
+}

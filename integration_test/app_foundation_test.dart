@@ -13,8 +13,9 @@ import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/utils/app_settings.dart';
 import 'package:one11_group/core/data/utils/flavor_settings.dart';
 import 'package:one11_group/core/presentation/widgets/dropdowns/base_reactive_drop_down.dart';
-import 'package:one11_group/features/home/presentation/screens/home_screen.dart';
+import 'package:one11_group/features/welcome/presentation/screens/welcome_screen.dart';
 import 'package:one11_group/features/settings/presentation/screens/settings_screen.dart';
+import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/injection.dart';
 import 'package:one11_group/main.dart' as application;
 import 'package:one11_group/src/app.dart';
@@ -66,8 +67,8 @@ void main() {
     await settings.setLanguage(LanguageEnum.english);
     await settings.setThemeMode(ThemeMode.light);
     await tester.pumpAndSettle();
-    expect(find.text('Welcome to One11 Group'), findsOneWidget);
-    await tester.tap(find.byTooltip('Settings'));
+    expect(find.text('Your second home\nstarts here.'), findsOneWidget);
+    getIt<AppRouter>().push(const SettingsRoute());
     await tester.pumpAndSettle();
     expect(find.byType(SettingsScreen), findsOneWidget);
     await tester.tap(find.byType(BaseReactiveDropDown<LanguageEnum>));
@@ -90,10 +91,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(getIt<AppSettings>().language, LanguageEnum.arabic);
     expect(getIt<AppSettings>().themeMode, ThemeMode.dark);
-    final context = tester.element(find.byType(HomeScreen));
+    final context = tester.element(find.byType(WelcomeScreen));
     expect(Directionality.of(context), TextDirection.rtl);
     expect(Theme.of(context).brightness, Brightness.dark);
-    expect(find.text('مرحباً بكم في ون إليفن جروب'), findsOneWidget);
+    expect(find.text('وطنك الثاني\nيبدأ من هنا.'), findsOneWidget);
 
     await storage.write(key: storageKey, value: 'foundation-round-trip');
     expect(await storage.read(key: storageKey), 'foundation-round-trip');

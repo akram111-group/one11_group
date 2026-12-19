@@ -1,6 +1,61 @@
 {
   "@@locale": "en",
   "app_name": "One11 Group",
+  "selection_search": "Search",
+  "selection_no_results": "No matching options found.",
+  "welcome_headline": "Your second home\nstarts here.",
+  "welcome_description": "Citizenship, residency, visas and attestation, handled by one team you can trust.",
+  "welcome_residency": "Residency",
+  "welcome_real_estate": "Real estate",
+  "welcome_citizenship": "Citizenship",
+  "welcome_advisory": "Advisory",
+  "welcome_visas": "Visas",
+  "welcome_attestation": "Attestation",
+  "sign_in_title": "Sign in",
+  "new_user": "New user?",
+  "create_account": "Create an account",
+  "mobile_number": "Mobile number",
+  "country_calling_code": "Country calling code",
+  "email_address": "Email address",
+  "password": "Password",
+  "forgot_password": "Forgot password?",
+  "sign_in_or": "or",
+  "continue_with_uae_pass": "Continue with UAE PASS",
+  "sign_in_with_email": "Sign in with email",
+  "sign_in_with_phone": "Sign in with mobile number",
+  "sign_in_legal_prefix": "By signing in you agree to 111 Group's ",
+  "terms_of_service": "Terms of Service",
+  "sign_in_legal_and": " and ",
+  "privacy_policy": "Privacy Policy",
+  "sign_in_legal_end": ".",
+  "service_unavailable_message": "This service is currently unavailable. Please try again later.",
+  "page_unavailable_message": "This page is not available yet.",
+  "already_have_account": "Already have one?",
+  "full_name": "Full name",
+  "passport_name_hint": "As written in your passport",
+  "registration_password_hint": "Password (8+ characters)",
+  "registration_password_error": "Use at least 8 characters.",
+  "registration_agree_prefix": "I agree to the ",
+  "accept_terms_label": "Accept the Terms of Service and Privacy Policy",
+  "accept_terms_error": "Please accept the Terms of Service and Privacy Policy.",
+  "continue_action": "Continue",
+  "create_with_uae_pass": "Create with UAE PASS",
+  "registration_privacy_note": "We'll send a code to your mobile to confirm it's you. Your details stay private.",
+  "verification_code_sent_message": "Check your mobile for your verification code.",
+  "uae_pass_sign_up_title": "Sign up with UAE PASS",
+  "already_registered": "Already registered?",
+  "about_you_section": "ABOUT YOU",
+  "contact_section": "CONTACT",
+  "password_section": "PASSWORD",
+  "emirates_id_optional": "Emirates ID (optional)",
+  "first_name": "First name",
+  "last_name": "Last name",
+  "date_of_birth": "Date of birth",
+  "confirm_password": "Confirm password",
+  "register_action": "Register",
+  "passwords_do_not_match": "Passwords do not match.",
+  "birth_date_future_error": "Date of birth cannot be in the future.",
+  "uae_pass_legal_prefix": "By registering you agree to 111 Group's ",
   "welcome_message": "Welcome to One11 Group",
   "field_required_message": "This field is required",
   "invalid_email_message": "Enter a valid email address",
@@ -33,5 +88,541 @@
       }
     }
   },
-  "values_must_match_message": "The values must match."
+  "values_must_match_message": "The values must match.",
+  "home_welcome": "WELCOME TO 111 GROUP",
+  "home_find_programme": "Find the right citizenship or residency programme",
+  "home_intro": "Answer a few questions and get matched to programmes in minutes. Save your results with a free account.",
+  "home_view_services": "View Services",
+  "home_stat_programmes": "Programmes",
+  "home_stat_countries": "Countries",
+  "home_stat_experience": "Experience",
+  "home_years": "{count} yrs",
+  "@home_years": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "home_search_hint": "Search services",
+  "home_no_results": "No matching services found.",
+  "home_clear_search": "Clear search",
+  "home_shortcut_visa": "Visa",
+  "home_shortcut_calculator": "Calculator",
+  "home_shortcut_calendar": "Calendar",
+  "home_shortcut_support": "Support",
+  "home_shortcut_news": "News",
+  "home_quick_access": "Quick access",
+  "home_suggestion": "Suggestion",
+  "home_citizenship": "Citizenship by Investment",
+  "home_programme_count": "{count} programmes",
+  "@home_programme_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "home_attestation": "Document Attestation",
+  "home_same_day": "Same-day options",
+  "home_real_estate": "Real Estate",
+  "home_curated_portfolio": "Curated portfolio",
+  "home_visa_application": "Visa Application",
+  "home_destination_count": "{count}+ destinations",
+  "@home_destination_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "home_explore": "Explore",
+  "home_start": "Start",
+  "home_browse": "Browse",
+  "home_apply": "Apply",
+  "home_join_community": "Join the community",
+  "home_community_description": "Meet other 111 Group members by nationality and city.",
+  "home_nearby": "See who is nearby",
+  "home_dismiss_community": "Dismiss community invitation",
+  "home_nav_home": "Home",
+  "home_nav_applications": "Applications",
+  "home_nav_appointments": "Appointments",
+  "home_nav_account": "Account",
+  "home_nav_services": "Services",
+  "home_switch_to_dark": "Switch to dark mode",
+  "home_switch_to_light": "Switch to light mode",
+  "home_switch_language": "Switch to Arabic",
+  "home_safety_box": "Safety box",
+  "safety_box_title": "Your Safety Box",
+  "safety_box_description": "A PIN-protected vault for your passports, certificates and application documents. Available once you sign in.",
+  "safety_box_benefit_storage": "Encrypted storage, unlocked with your PIN",
+  "safety_box_benefit_sharing": "Share documents with your advisor in one tap",
+  "safety_box_benefit_ready": "Everything ready when you apply",
+  "safety_box_sign_in": "Sign in to open",
+  "safety_box_create_account": "Create a free account",
+  "safety_box_close": "Close Safety Box",
+  "safety_box_pin_required": "You haven't set a PIN yet. Go to your account and set a PIN to access your Safety Box.",
+  "safety_box_go_to_account": "Go to account",
+  "account_profile": "Profile",
+  "account_billing": "Billing",
+  "account_security": "Security",
+  "account_preferences": "Preferences",
+  "account_help": "Help",
+  "account_personal_details": "Personal details",
+  "account_email_mobile": "Email and mobile",
+  "account_payments": "Payments",
+  "account_password": "Password",
+  "account_pin": "Safety Box PIN",
+  "account_pin_set": "Set",
+  "account_pin_not_set": "Not set",
+  "account_face_id": "Sign in with Face ID",
+  "account_biometrics": "Sign in with biometrics",
+  "account_dark": "Dark appearance",
+  "account_notifications": "Notifications",
+  "account_support": "Technical support",
+  "account_community": "Join the community",
+  "account_suggestion": "Share a suggestion",
+  "account_contact": "Contact us",
+  "account_sign_out": "Sign out",
+  "account_delete": "Delete my account",
+  "account_verified": "Verified with UAE PASS",
+  "account_guest_description": "Sign in to manage your account",
+  "account_cancel": "Cancel",
+  "account_sign_out_question": "Sign out of your account?",
+  "account_app_label": "111 Group app",
+  "account_overdue_count": "{count} overdue",
+  "@account_overdue_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "account_password_months": "Changed {months} months ago",
+  "@account_password_months": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "account_app_version": "111 Group app · Version {version}",
+  "@account_app_version": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "details_description": "Keep these up to date so your applications are filled in correctly.",
+  "details_photo": "Profile photo",
+  "details_photo_hint": "Optional. JPG or PNG, up to 5 MB.",
+  "details_change_photo": "Change profile photo",
+  "details_name": "Name",
+  "details_contact": "Contact",
+  "details_save": "Save changes",
+  "details_back": "Back to Account",
+  "details_photo_format": "Choose a JPG or PNG image.",
+  "details_photo_size": "Choose an image up to 5 MB.",
+  "details_photo_error": "Could not select this photo. Please try again.",
+  "pin_description": "A 4-digit code that unlocks your documents. Different from your password.",
+  "pin_new": "New PIN",
+  "pin_confirm": "Confirm PIN",
+  "pin_hint": "Avoid obvious codes like 1234 or your birth year. You will be asked for this PIN every time you open the Safety Box.",
+  "pin_save": "Save PIN",
+  "pin_length_error": "Enter a 4-digit PIN.",
+  "pin_match_error": "The PINs do not match.",
+  "suggestion_description": "Tell us what would make 111 Group better for you. Ideas, problems, anything.",
+  "suggestion_mobile": "Mobile (optional)",
+  "suggestion_message": "Your suggestion…",
+  "suggestion_send": "Send suggestion",
+  "suggestion_close": "Close suggestion form",
+  "suggestion_success": "Thank you. Your suggestion has been sent.",
+  "suggestion_mobile_error": "Enter a valid mobile number.",
+  "community_description": "Tell us your nationality and community to meet other 111 Group members near you. Only your name, photo and occupation are shown.",
+  "community_nationality": "Nationality",
+  "community_location": "Community",
+  "community_occupation": "Occupation or job title (optional)",
+  "community_change_photo": "Change photo",
+  "community_later": "Later",
+  "community_join": "Join",
+  "community_close": "Close community form",
+  "community_choose": "Choose an option",
+  "community_no_choices": "No options are available. Please try again later.",
+  "community_required": "Choose a nationality and a community.",
+  "community_success": "You have joined the community.",
+  "support_title": "Support",
+  "support_description": "We answer every enquiry within 24 hours on business days.",
+  "support_call": "Call us",
+  "support_call_detail": "+971 4 385 1115 · 9am–6pm",
+  "support_whatsapp": "WhatsApp",
+  "support_whatsapp_detail": "Usually replies within an hour",
+  "support_email": "Email",
+  "support_tickets": "Support tickets",
+  "support_new_ticket": "New ticket",
+  "support_my_tickets": "My tickets",
+  "support_topic": "Topic",
+  "support_message": "Message",
+  "support_message_hint": "Describe what happened and where in the app you were.",
+  "support_technical": "Technical issue",
+  "support_application": "My application",
+  "support_payments": "Payments",
+  "support_account": "Account",
+  "support_other": "Other",
+  "support_add_screenshot": "Add a screenshot",
+  "support_remove_screenshot": "Remove screenshot",
+  "support_open_ticket": "Open ticket",
+  "support_required": "Choose a topic and enter a message.",
+  "support_visit": "Visit us",
+  "support_office": "111 Group, Dubai",
+  "support_address": "No. 1201, SIT Tower, Silicon Oasis, Dubai, UAE\nP.O. Box 474451",
+  "support_hours": "Mon–Fri 9am–6pm",
+  "support_directions": "Get directions",
+  "support_link_pending": "This contact link is not available yet.",
+  "support_launch_error": "Unable to open this action on your device.",
+  "support_empty_tickets": "You have no support tickets yet.",
+  "support_sign_in": "Sign in to view and manage your tickets.",
+  "support_ticket_opened": "Your support ticket has been opened.",
+  "support_status_open": "Open",
+  "support_status_progress": "In progress",
+  "support_status_resolved": "Resolved",
+  "support_back": "Back",
+  "calculator_title": "Programme calculator",
+  "calculator_question": "Which programme are you considering?",
+  "calculator_description": "You can compare others later.",
+  "calculator_step": "1 of 3",
+  "calculator_selected": "Selected",
+  "calculator_citizenship": "Citizenship by Investment",
+  "calculator_golden_visa": "Golden Visa",
+  "calculator_continue": "Continue",
+  "calculator_back": "Back",
+  "calculator_from": "from {amount}",
+  "@calculator_from": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "calculator_progress": "{step} of 3",
+  "calculator_about_title": "Tell us about yourself",
+  "calculator_about_description": "Used to check eligibility and age-based fees.",
+  "calculator_nationality": "Nationality",
+  "calculator_your_age": "Your Age",
+  "calculator_age_increase": "Increase age",
+  "calculator_age_decrease": "Decrease age",
+  "@calculator_progress": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "calculator_family_title": "Who is applying with you?",
+  "calculator_family_description": "Add everyone you’d include on the application.",
+  "calculator_spouse": "Spouse",
+  "calculator_children_under18": "Children under 18",
+  "calculator_children_adult": "Children 18–30",
+  "calculator_parents": "Parents",
+  "calculator_estimate": "See my estimate",
+  "calculator_family_total": "{count, plural, =1{1 person on this application} other{{count} people on this application}}",
+  "calculator_family_increase": "Add {member}",
+  "calculator_family_decrease": "Remove {member}",
+  "@calculator_family_total": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@calculator_family_increase": {
+    "placeholders": {
+      "member": {
+        "type": "String"
+      }
+    }
+  },
+  "@calculator_family_decrease": {
+    "placeholders": {
+      "member": {
+        "type": "String"
+      }
+    }
+  },
+  "calculator_result_header": "Programme calculator",
+  "calculator_result_total": "Estimated total",
+  "calculator_result_timing": "{count} people · about {minimum}–{maximum} months",
+  "calculator_result_investment": "Investment",
+  "calculator_result_investment_description": "Government contribution or property",
+  "calculator_result_family": "Family members",
+  "calculator_result_dependants": "{count, plural, =0{No dependants added} =1{1 dependant added} other{{count} dependants added}}",
+  "calculator_result_fees": "Due diligence & fees",
+  "calculator_result_fees_description": "Checks, processing and legal",
+  "calculator_result_disclaimer": "*Indicative only. Final costs depend on the programme rules at the time of application.",
+  "calculator_result_consultation": "Book a free consultation",
+  "calculator_result_restart": "Start over",
+  "calculator_result_close": "Close calculator",
+  "calculator_result_unavailable": "An estimate is not available for these details yet.",
+  "@calculator_result_timing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "minimum": {
+        "type": "int"
+      },
+      "maximum": {
+        "type": "int"
+      }
+    }
+  },
+  "@calculator_result_dependants": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "visa_title": "Do I need a visa?",
+  "visa_description": "Check entry rules for any destination in seconds.",
+  "visa_passport": "Passport",
+  "visa_residency": "Residency permit · optional",
+  "visa_destination": "Travelling to",
+  "visa_none": "None",
+  "visa_choose": "Choose a country",
+  "visa_hint": "Add a residency permit if you hold one. Some countries waive visas for residents of the UAE or GCC.",
+  "visa_check": "Check requirements",
+  "visa_disclaimer": "Travel requirements are sourced from IATA and may change without prior notice.",
+  "visa_back": "Back",
+  "visa_share": "Share",
+  "visa_help_apply": "Help me apply for this visa",
+  "visa_results_unavailable": "Requirements are not available for these details yet.",
+  "visa_preview_share": "Design preview — sample requirements, not verified travel advice.",
+  "visa_route_summary": "{passport} to {destination}",
+  "@visa_route_summary": {
+    "placeholders": {
+      "passport": {
+        "type": "String"
+      },
+      "destination": {
+        "type": "String"
+      }
+    }
+  },
+  "services_title": "Services",
+  "services_search": "Search services",
+  "services_all": "All",
+  "services_immigration": "Immigration",
+  "services_documents": "Documents",
+  "services_wealth": "Wealth",
+  "services_legal": "Legal",
+  "services_immigration_section": "Citizenship & immigration",
+  "services_documents_section": "Documents & information",
+  "services_wealth_section": "Wealth & property",
+  "services_legal_section": "Legal services",
+  "services_no_results": "No matching services found.",
+  "services_reset_filters": "Clear filters",
+  "news_title": "News",
+  "news_description": "Immigration and investment updates from 111 Group.",
+  "news_all": "All",
+  "news_country_us": "United States",
+  "news_country_canada": "Canada",
+  "news_country_malta": "Malta",
+  "news_country_uae": "United Arab Emirates",
+  "news_empty": "No news in this category yet.",
+  "news_save": "Save article",
+  "news_unsave": "Remove saved article",
+  "news_share": "Share article",
+  "news_reading_time": "{minutes} min read",
+  "news_update": "{date} · Update from 111 Group",
+  "news_advisor": "Talk to an advisor about this",
+  "news_advisor_draft": "I would like to speak to an advisor about: {title}",
+  "news_back": "Back",
+  "appointments_title": "Appointments",
+  "appointments_description": "Consultations and office visits.",
+  "appointments_book": "Book an appointment",
+  "appointments_calendar": "Calendar",
+  "appointments_list": "List",
+  "appointments_previous_month": "Previous month",
+  "appointments_next_month": "Next month",
+  "appointments_empty": "No appointments for this day.",
+  "appointments_sign_in": "Sign in to view your appointments.",
+  "appointments_sign_in_action": "Sign in",
+  "appointments_video": "Video call",
+  "appointments_office": "Office visit",
+  "appointments_has_events": "Has appointments",
+  "appointments_today": "Today",
+  "appointments_monday": "M",
+  "appointments_tuesday": "T",
+  "appointments_wednesday": "W",
+  "appointments_thursday": "T",
+  "appointments_friday": "F",
+  "appointments_saturday": "S",
+  "appointments_sunday": "S",
+  "appointments_upcoming": "Upcoming",
+  "appointments_past": "Past",
+  "appointments_no_upcoming": "No upcoming appointments.",
+  "appointments_no_past": "No past appointments.",
+  "appointments_office_short": "Office",
+  "appointments_badge_september": "Sept",
+  "applications_description": "Track every step from start to passport.",
+  "applications_all": "All",
+  "applications_in_progress": "In progress",
+  "applications_action_needed": "Action needed",
+  "applications_submitted": "Submitted",
+  "applications_completed": "Completed",
+  "applications_owner": "Owner",
+  "applications_count": "{count, plural, one{1 application} other{{count} applications}}",
+  "applications_applicant": "Applicant",
+  "applications_type": "Type",
+  "applications_start": "Start new application",
+  "applications_details": "Application details",
+  "applications_reference": "Application no.",
+  "applications_office": "Office",
+  "applications_progress": "Progress",
+  "applications_documents": "Documents",
+  "applications_fees": "Fees",
+  "applications_empty": "No applications match these filters.",
+  "applications_sign_in": "Sign in to view your applications.",
+  "applications_no_progress": "Progress updates will appear here when available.",
+  "@applications_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "payments_title": "Payments",
+  "payments_description": "Fees for your applications, in one place.",
+  "payments_due": "Due",
+  "payments_overdue": "Overdue",
+  "payments_paid": "Paid",
+  "payments_due_date": "Due {date}",
+  "payments_paid_date": "Paid {date}",
+  "payments_application": "Application",
+  "payments_breakdown": "Breakdown",
+  "payments_total": "Total",
+  "payments_pay": "Pay",
+  "payments_pdf": "PDF",
+  "payments_empty": "No payments match your search or filter.",
+  "payments_sign_in": "Sign in to view your payments.",
+  "payments_checkout_pending": "Secure checkout will be available once the payment service is connected.",
+  "payments_pdf_pending": "Invoice PDF download will be available once the invoice service is connected.",
+  "payments_breakdown_pending": "The fee breakdown will appear here when available.",
+  "@payments_due_date": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@payments_paid_date": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "payments_search": "Search",
+  "citizenship_choose_country": "Choose a country",
+  "citizenship_choose_description": "Costs, timelines and documents differ by country.",
+  "citizenship_not_sure": "Not sure which country?",
+  "citizenship_qualification_hint": "Take the 2-minute qualification check",
+  "citizenship_from": "From",
+  "citizenship_from_amount": "From US${amount}",
+  "citizenship_visa_free_summary": "{count} visa-free",
+  "citizenship_visa_free": "Visa-free",
+  "citizenship_country_count": "{count} countries",
+  "citizenship_timeline": "Timeline",
+  "citizenship_overview": "Overview",
+  "citizenship_steps": "Steps",
+  "citizenship_documents": "Documents",
+  "citizenship_investment": "Investment options",
+  "citizenship_eligibility": "Who is eligible",
+  "citizenship_before_apply": "Before you apply",
+  "citizenship_qualify": "Check if you qualify",
+  "citizenship_estimate": "Estimate the cost",
+  "citizenship_start_application": "Start application",
+  "citizenship_documents_intro": "We help you collect and certify each of these. Originals are returned after submission.",
+  "citizenship_details_pending": "More programme details will appear here when available.",
+  "citizenship_qualify_pending": "A qualification check needs an adviser’s review. Contact us to discuss this programme.",
+  "citizenship_application_pending": "The application form is being prepared. You can contact an adviser to get started.",
+  "citizenship_adviser": "Contact an adviser",
+  "citizenship_adviser_draft": "I would like advice about Citizenship by Investment in {country}.",
+  "citizenship_application_title": "Citizenship application",
+  "citizenship_qualification_title": "Qualification check",
+  "@citizenship_from_amount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@citizenship_visa_free_summary": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "@citizenship_country_count": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "@citizenship_adviser_draft": {
+    "placeholders": {
+      "country": {
+        "type": "String"
+      }
+    }
+  },
+  "property_title": "Real estate",
+  "property_description": "Homes and investment properties, many of which qualify for residency or citizenship programmes.",
+  "property_search": "Search by country or city",
+  "property_browse": "Browse by country",
+  "property_country_summary": "{count} properties · from {amount}",
+  "property_listing_summary": "{count} properties · {programme}",
+  "property_adviser_title": "Not sure where to buy?",
+  "property_adviser_subtitle": "Talk to a property advisor, free of charge",
+  "property_adviser_draft": "I would like to speak to a property advisor about buying a property.",
+  "property_enquiry_draft": "I am interested in {title} (reference: {reference}). Please share more details.",
+  "property_all": "All",
+  "property_sale": "For sale",
+  "property_rent": "For rent",
+  "property_apartment": "Apartment",
+  "property_villa": "Villa",
+  "property_house": "House",
+  "property_filters": "Filters",
+  "property_eligible": "Residency eligible",
+  "property_save": "Save property",
+  "property_unsave": "Remove saved property",
+  "property_share": "Share property",
+  "property_photos": "Property photos",
+  "property_photos_pending": "Only the cover photo is available at the moment. More photos will appear when provided.",
+  "property_monthly_price": "{amount} / month",
+  "property_beds": "{count} bed",
+  "property_baths": "{count} bath",
+  "property_area": "{area} sqm",
+  "property_bedrooms": "{count} Bedroom",
+  "property_bathrooms": "{count} Bathroom",
+  "property_square_metres": "{area} m²",
+  "property_about": "About this property",
+  "property_details": "Details",
+  "property_reference": "Reference",
+  "property_type": "Type",
+  "property_status": "Status",
+  "property_community": "Community",
+  "property_city": "City",
+  "property_country": "Country",
+  "property_address_note": "Exact address shared on request",
+  "property_open_map": "Open map",
+  "property_desk": "111 Group property desk",
+  "property_desk_subtitle": "Licensed agent · English and Arabic",
+  "property_disclaimer": "Prices are indicative and exclude purchase taxes and fees. Residency eligibility is subject to programme rules at the time of purchase.",
+  "property_contact": "Ask about this property",
+  "property_no_countries": "No countries match your search.",
+  "property_no_properties": "No matching properties are available here yet."
 }
