@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -47,6 +49,23 @@ void main() {
         final configuration = getIt<Configuration>();
         expect(configuration.runtimeType, configurationType);
         expect(getIt<Dio>().options.baseUrl, configuration.baseUrl);
+        final declaration = File('env/$environment.env')
+            .readAsLinesSync()
+            .firstWhere((line) => line.trimLeft().startsWith('API_BASE_URL='));
+        var expectedUrl = declaration
+            .substring(declaration.indexOf('=') + 1)
+            .trim();
+        if ((expectedUrl.startsWith('"') && expectedUrl.endsWith('"')) ||
+            (expectedUrl.startsWith("'") && expectedUrl.endsWith("'"))) {
+          expectedUrl = expectedUrl.substring(1, expectedUrl.length - 1);
+        }
+        expect(
+          configuration.baseUrl,
+          expectedUrl,
+          reason:
+              'Envied output is stale: run dart run build_runner clean, '
+              'then bash scripts/generate.sh after changing env files.',
+        );
 
         debugDefaultTargetPlatformOverride = TargetPlatform.android;
         final android = settings.firebaseOptions;

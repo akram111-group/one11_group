@@ -23,15 +23,39 @@ abstract final class ApiErrorMapper {
       },
     };
     final data = error.response?.data;
+    final retrySeconds = int.tryParse(
+      error.response?.headers.value('retry-after') ?? '',
+    );
     return ServerFailure(
       errorCode: code,
       statusCode: status,
+      fieldErrors: status == 422 && data is Map
+          ? fieldErrors(data['errors'])
+          : const {},
+      retryAfter: retrySeconds != null && retrySeconds >= 0
+          ? Duration(seconds: retrySeconds)
+          : null,
       message: data is Map
           ? errorMessage(data['errors']) ??
                 errorMessage(data['message']) ??
                 errorMessage(data['error'])
           : null,
     );
+  }
+
+  static Map<String, List<String>> fieldErrors(Object? value) {
+    if (value is! Map) return const {};
+    return Map.unmodifiable({
+      for (final entry in value.entries)
+        if (entry.key is String && errorMessage(entry.value) != null)
+          entry.key as String: List<String>.unmodifiable(
+            entry.value is Iterable
+                ? (entry.value as Iterable)
+                      .map(errorMessage)
+                      .whereType<String>()
+                : [errorMessage(entry.value)!],
+          ),
+    });
   }
 
   /// Accepts the string/list/field-error envelopes used by the reference API.

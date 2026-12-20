@@ -43,6 +43,7 @@ class SignInIdentifier extends StatelessWidget {
     }
 
     return AuthPhoneField(
+      maxLength: null,
       countryControl: form.countryControl,
       phoneControl: form.phoneControl,
       phoneFieldKey: const ValueKey('sign-in-phone'),

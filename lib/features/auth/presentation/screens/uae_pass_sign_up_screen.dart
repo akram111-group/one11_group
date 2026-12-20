@@ -102,6 +102,12 @@ class UaePassSignUpScreen extends StatelessWidget {
                 );
               } else if (state.status == RequestStatus.success) {
                 switch (state.data!) {
+                  case RegistrationCreated():
+                    TextInput.finishAutofillContext();
+                    _navigate(context, AuthDestination.signIn);
+                    getIt<NavigationService>().showMessage(
+                      context.l10n.registration_created_message,
+                    );
                   case final RegistrationVerificationRequired challenge:
                     if (onVerificationRequired case final callback?) {
                       callback(challenge);

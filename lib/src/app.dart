@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:auto_route/auto_route.dart';
@@ -6,6 +8,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 
 import '../core/data/utils/app_settings.dart';
+import '../core/presentation/blocs/auth/auth_cubit.dart';
 import '../core/presentation/routes/app_router.dart';
 import '../core/presentation/routes/navigation_service.dart';
 import '../core/utils/forms/validators/max_platform_file_size_validator.dart';
@@ -31,6 +34,31 @@ class _AppState extends State<App> {
     navigatorObservers: () => [AutoRouteObserver()],
   );
   final _settings = getIt<AppSettings>();
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_restoreSession());
+  }
+
+  Future<void> _restoreSession() async {
+    final auth = getIt<AuthCubit>();
+    if (auth.state != AuthStatus.unknown) return;
+    try {
+      await auth.restore();
+    } on Exception {
+      // Keep the session retryable if secure storage is temporarily unavailable.
+      if (!mounted) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final navigation = getIt<NavigationService>();
+        final context = navigation.messengerKey.currentContext;
+        if (context != null) {
+          navigation.showMessage(context.l10n.something_went_wrong_message);
+        }
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) => ScreenUtilInit(
@@ -65,6 +93,7 @@ class _AppState extends State<App> {
           value: AppSystemUi.forSurface(context.colors.surface),
           child: ReactiveFormConfig(
             validationMessages: {
+              'server': (message) => message as String,
               MaxPlatformFileSizeValidator.validationKey: (_) =>
                   context.l10n.file_too_large_message,
               PasswordPatternValidator.validationKey: (error) => context.l10n

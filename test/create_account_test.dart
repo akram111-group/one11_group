@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:reactive_forms/reactive_forms.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
@@ -100,18 +101,25 @@ void main() {
 
   Future<void> fill(
     WidgetTester tester, {
-    String password = 'password123',
+    String password = 'Password123',
   }) async {
     for (final entry in {
       'name': '  李雷  ',
+      'last-name': '  陈  ',
       'phone': '501234567',
-      'email': ' user@example.com ',
+      'email': 'user@example.com',
       'password': password,
+      'confirm-password': password,
     }.entries) {
       await tester.ensureVisible(field(entry.key));
       await tester.pumpAndSettle();
       await tester.enterText(field(entry.key), entry.value);
     }
+    tester
+        .widget<ReactiveForm>(find.byType(ReactiveForm).first)
+        .formGroup
+        .control('dateOfBirth')
+        .updateValue(DateTime(1990, 1, 31));
   }
 
   for (final size in [
@@ -192,57 +200,95 @@ void main() {
   }
 
   testWidgets(
-    'validation and consent prevent registration; short passwords are explained',
+    'Continue enables only when every required field is valid and consent is accepted',
     (tester) async {
       final repository = _RegistrationRepository();
       await open(tester, repository: repository);
-      await tap(tester, submit);
+      bool enabled() =>
+          tester
+              .widget<ElevatedButton>(
+                find.descendant(
+                  of: submit,
+                  matching: find.byType(ElevatedButton),
+                ),
+              )
+              .onPressed !=
+          null;
+      expect(enabled(), isFalse);
+      await fill(tester);
       await tester.pumpAndSettle();
-      expect(repository.calls, 0);
-      expect(find.text('This field is required'), findsNWidgets(4));
-      expect(
-        find.text('Please accept the Terms of Service and Privacy Policy.'),
-        findsOneWidget,
-      );
-      await fill(tester, password: '1234567');
+      expect(enabled(), isFalse, reason: 'Consent is still missing');
       await tap(tester, find.byType(Checkbox));
       await tester.pumpAndSettle();
-      await tap(tester, submit);
+      expect(enabled(), isTrue);
+      final group = tester
+          .widget<ReactiveForm>(find.byType(ReactiveForm).first)
+          .formGroup;
+      for (final name in [
+        'firstName',
+        'lastName',
+        'dateOfBirth',
+        'country',
+        'phone',
+        'email',
+        'password',
+        'confirmPassword',
+      ]) {
+        final control = group.control(name);
+        final original = control.value;
+        control.updateValue(null);
+        await tester.pumpAndSettle();
+        expect(enabled(), isFalse, reason: '$name is missing');
+        control.updateValue(original);
+        await tester.pumpAndSettle();
+        expect(enabled(), isTrue, reason: '$name is restored');
+      }
+      group.control('email').updateValue('invalid-email');
       await tester.pumpAndSettle();
-      expect(find.text('Use at least 8 characters.'), findsOneWidget);
+      expect(enabled(), isFalse);
+      group.control('email').updateValue('user@example.com');
+      group.control('password').updateValue('password123');
+      group.control('confirmPassword').updateValue('password123');
+      await tester.pumpAndSettle();
+      expect(enabled(), isFalse, reason: 'Password policy is not met');
+      group.control('password').updateValue('Password123');
+      await tester.pumpAndSettle();
+      expect(enabled(), isFalse, reason: 'Confirmation differs');
+      group.control('confirmPassword').updateValue('Password123');
+      await tester.pumpAndSettle();
+      expect(enabled(), isTrue);
+      await tap(tester, find.byType(Checkbox));
+      await tester.pumpAndSettle();
+      expect(enabled(), isFalse);
       expect(repository.calls, 0);
     },
   );
 
   testWidgets(
-    'trimmed values, unchanged password, duplicate prevention and verification handoff',
+    'trimmed values, unchanged password, duplicate prevention and sign-in handoff',
     (tester) async {
       final repository = _RegistrationRepository();
-      RegistrationVerificationRequired? challenge;
-      await open(
-        tester,
-        repository: repository,
-        onVerificationRequired: (value) => challenge = value,
-      );
-      await fill(tester, password: ' 12345678 ');
+      final destinations = <AuthDestination>[];
+      await open(tester, repository: repository, onNavigate: destinations.add);
+      await fill(tester, password: ' Abc12345 ');
       await tap(tester, find.byType(Checkbox));
       await tester.pumpAndSettle();
       await tap(tester, submit);
       await tester.tap(submit);
       await tester.pump();
       expect(repository.calls, 1);
-      expect(repository.details!.fullName, '李雷');
+      expect(repository.details!.firstName, '李雷');
       expect(repository.details!.email, 'user@example.com');
-      expect(repository.details!.password, ' 12345678 ');
+      expect(repository.details!.password, ' Abc12345 ');
+      expect(repository.details!.passwordConfirmation, ' Abc12345 ');
+      expect(repository.details!.lastName, '陈');
+      expect(repository.details!.dateOfBirth, DateTime(1990, 1, 31));
       expect(repository.details!.callingCode, '+971');
       expect(repository.details!.acceptedTerms, isTrue);
-      repository.response.complete(
-        const Right(
-          RegistrationVerificationRequired(reference: 'backend-test-reference'),
-        ),
-      );
+      repository.response.complete(const Right(RegistrationCreated()));
       await tester.pumpAndSettle();
-      expect(challenge!.reference, 'backend-test-reference');
+      expect(destinations, [AuthDestination.signIn]);
+      expect(find.textContaining('verification code sent'), findsNothing);
       expect(getIt<AuthCubit>().state, isNot(AuthStatus.authenticated));
       expect(await getIt<TokenStorage>().read(), isNull);
     },
@@ -264,6 +310,135 @@ void main() {
     expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
     expect(repository.calls, 0);
   });
+
+  testWidgets('422 errors attach to matching controls and clear when edited', (
+    tester,
+  ) async {
+    final repository = _RegistrationRepository();
+    await open(tester, repository: repository);
+    await fill(tester);
+    await tap(tester, find.byType(Checkbox));
+    await tap(tester, submit);
+    repository.response.complete(
+      const Left(
+        ServerFailure(
+          errorCode: ServerErrorCode.wrongInput,
+          statusCode: 422,
+          message: 'Please check your details.',
+          fieldErrors: {
+            'email': ['Email already registered.'],
+            'mobile': ['Mobile already registered.'],
+            'lastName': ['Please check the family name.'],
+            'dob': ['Please check the birth date.'],
+            'password_confirmation': ['Please confirm your password.'],
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final group = tester
+        .widget<ReactiveForm>(find.byType(ReactiveForm).first)
+        .formGroup;
+    expect(
+      group.control('email').errors['server'],
+      'Email already registered.',
+    );
+    expect(
+      group.control('phone').errors['server'],
+      'Mobile already registered.',
+    );
+    expect(
+      group.control('lastName').errors['server'],
+      'Please check the family name.',
+    );
+    expect(
+      group.control('dateOfBirth').errors['server'],
+      'Please check the birth date.',
+    );
+    expect(
+      group.control('confirmPassword').errors['server'],
+      'Please confirm your password.',
+    );
+    await tester.ensureVisible(field('email'));
+    await tester.enterText(field('email'), 'different@example.com');
+    await tester.pumpAndSettle();
+    expect(group.control('email').hasError('server'), isFalse);
+    expect(group.control('phone').hasError('server'), isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    '429 disables submit, retains entered data and cancels its timer on exit',
+    (tester) async {
+      final repository = _RegistrationRepository();
+      await open(tester, repository: repository);
+      await fill(tester);
+      await tap(tester, find.byType(Checkbox));
+      await tap(tester, submit);
+      repository.response.complete(
+        const Left(
+          ServerFailure(
+            errorCode: ServerErrorCode.tooManyRequests,
+            statusCode: 429,
+            message: 'Too many registration attempts.',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('registration-cooldown')),
+        findsOneWidget,
+      );
+      final button = find.descendant(
+        of: submit,
+        matching: find.byType(ElevatedButton),
+      );
+      expect(tester.widget<ElevatedButton>(button).onPressed, isNull);
+      expect(
+        tester.widget<EditableText>(field('email')).controller.text,
+        'user@example.com',
+      );
+      expect(repository.calls, 1);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 61));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'successful signup returns to the existing login without an OTP message',
+    (tester) async {
+      final repository = _RegistrationRepository();
+      await pumpAuthApp(
+        tester,
+        route: SignInRoute(),
+        afterInjection: () async {
+          await getIt.unregister<RegistrationRepository>();
+          getIt.registerSingleton<RegistrationRepository>(repository);
+        },
+      );
+      await tester.tap(find.text('Create an account'));
+      await tester.pumpAndSettle();
+      await fill(tester);
+      await tap(tester, find.byType(Checkbox));
+      await tap(tester, submit);
+      repository.response.complete(const Right(RegistrationCreated()));
+      await tester.pumpAndSettle();
+      expect(getIt<AppRouter>().current.name, SignInRoute.name);
+      expect(
+        getIt<AppRouter>().stack.where(
+          (entry) => entry.name == SignInRoute.name,
+        ),
+        hasLength(1),
+      );
+      expect(
+        find.text('Account created. Please sign in to verify your account.'),
+        findsOneWidget,
+      );
+      expect(await getIt<TokenStorage>().read(), isNull);
+      expect(getIt<AuthCubit>().state, isNot(AuthStatus.authenticated));
+    },
+  );
 
   testWidgets(
     'UAE PASS opens its signup form without submitting manual registration',

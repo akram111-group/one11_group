@@ -2,6 +2,11 @@
 
 Branch: `feature/design`.
 
+This report records the design revision reviewed on 17 December. Subsequent
+work on `backend/auth` adds registration, sign-in and verification; those items
+in the historical table below are superseded by `backend_registration.md` and
+`backend_sign_in.md`. This UI audit does not validate those later changes.
+
 Follow-up comprehensive regression and release compilation:
 [strong_testing_2026_12_17.md](strong_testing_2026_12_17.md).
 
@@ -48,7 +53,11 @@ the fixes. All three pass in the complete suite after the fixes.
 Logs: `tmp/review-dec17-final-tests.log`, `tmp/review-dec17-rotation.log`,
 `tmp/review-dec17-input-before.log`, `tmp/review-dec17-analyze-final.log`.
 
-Native simulator results and visual comparison are recorded below after the run.
+All 26 native feature flows passed on iPhone 16 Pro Max / iOS 18.6, including
+the corrected Arabic inputs. The first screenshot export ran out of disk space;
+the later corrected run exported all 140 captures and exited successfully.
+See the linked comprehensive regression report for that retry's evidence.
+No physical Android device was available for this run.
 
 ## Figma comparison
 

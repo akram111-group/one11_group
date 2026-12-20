@@ -27,7 +27,11 @@ abstract class RegistrationRequestCubit
       return result.fold((failure) async => Left(failure), (outcome) async {
         if (outcome case RegistrationAuthenticated(:final tokens)) {
           try {
-            await _auth.signIn(tokens);
+            if (!await _auth.signIn(tokens)) {
+              return const Left(
+                ServerFailure(errorCode: ServerErrorCode.cancelled),
+              );
+            }
           } on Exception {
             return const Left(CacheFailure());
           }

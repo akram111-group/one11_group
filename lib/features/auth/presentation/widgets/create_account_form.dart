@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 
 import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
+import '../../../../core/presentation/widgets/date_picker/base_reactive_date_picker.dart';
 import '../../../../core/presentation/widgets/fields/base_reactive_text_field.dart';
 import '../../../../core/presentation/widgets/fields/password_field.dart';
 import '../../../../core/theme/typography_tokens.dart';
@@ -10,6 +11,8 @@ import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../ui-models/create_account_input.dart';
+import '../ui-models/birth_date_validator.dart';
+import '../ui-models/registration_password_validator.dart';
 import 'auth_phone_field.dart';
 import 'auth_styles.dart';
 import 'registration_consent.dart';
@@ -23,10 +26,12 @@ class CreateAccountForm extends StatelessWidget {
     required this.onTerms,
     required this.onPrivacy,
     required this.onUaePass,
+    this.retrySeconds = 0,
     super.key,
   });
   final CreateAccountInputForm form;
   final bool loading;
+  final int retrySeconds;
   final VoidCallback onSubmit;
   final VoidCallback onSignIn;
   final VoidCallback onTerms;
@@ -91,17 +96,33 @@ class CreateAccountForm extends StatelessWidget {
                 children: [
                   BaseReactiveTextField(
                     key: const ValueKey('create-account-name'),
-                    control: form.fullNameControl,
-                    label: context.l10n.full_name,
+                    control: form.firstNameControl,
+                    label: context.l10n.first_name,
                     textStyle: input,
                     decoration: AuthStyles.field(
                       context,
-                      hint: context.l10n.full_name,
+                      hint: context.l10n.first_name,
                       icon: assets.registrationName,
                     ),
                     keyboardType: TextInputType.name,
                     textInputAction: TextInputAction.next,
-                    autofillHints: const [AutofillHints.name],
+                    autofillHints: const [AutofillHints.givenName],
+                    autocorrect: false,
+                    enableSuggestions: false,
+                  ),
+                  SizedBox(height: 12.0.hMax),
+                  BaseReactiveTextField(
+                    key: const ValueKey('create-account-last-name'),
+                    control: form.lastNameControl,
+                    label: context.l10n.last_name,
+                    textStyle: input,
+                    decoration: AuthStyles.field(
+                      context,
+                      hint: context.l10n.last_name,
+                    ),
+                    keyboardType: TextInputType.name,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.familyName],
                     autocorrect: false,
                     enableSuggestions: false,
                   ),
@@ -120,8 +141,37 @@ class CreateAccountForm extends StatelessWidget {
                     ),
                   ),
                   SizedBox(height: 12.0.hMax),
+                  ReactiveValueListenableBuilder<DateTime>(
+                    formControl: form.dateOfBirthControl,
+                    builder: (context, control, child) =>
+                        BaseReactiveDatePicker(
+                          key: const ValueKey('create-account-birth-date'),
+                          control: form.dateOfBirthControl,
+                          label: context.l10n.date_of_birth,
+                          firstDate: DateTime(1900),
+                          lastDate: DateUtils.dateOnly(DateTime.now()),
+                          initialDatePickerMode: DatePickerMode.year,
+                          compact: true,
+                          dateFormatPattern: 'dd / MM / yyyy',
+                          textStyle: input.copyWith(
+                            color: control.value == null
+                                ? context.colors.muted
+                                : context.colors.onSurface,
+                          ),
+                          decoration: AuthStyles.field(
+                            context,
+                            icon: assets.uaeCalendar,
+                          ),
+                          validationMessages: {
+                            BirthDateValidator.validationKey: (_) =>
+                                context.l10n.birth_date_future_error,
+                          },
+                        ),
+                  ),
+                  SizedBox(height: 12.0.hMax),
                   AuthPhoneField(
                     countryControl: form.countryControl,
+                    maxLength: null,
                     phoneControl: form.phoneControl,
                     phoneFieldKey: const ValueKey('create-account-phone'),
                     phoneIcon: assets.registrationPhone,
@@ -161,11 +211,29 @@ class CreateAccountForm extends StatelessWidget {
                       asset: assets.registrationEye,
                       size: 21,
                     ),
+                    textInputAction: TextInputAction.next,
+                    validationMessages: {
+                      RegistrationPasswordValidator.validationKey: (_) =>
+                          context.l10n.registration_password_policy,
+                    },
+                  ),
+                  SizedBox(height: 12.0.hMax),
+                  PasswordField(
+                    key: const ValueKey('create-account-confirm-password'),
+                    control: form.confirmPasswordControl,
+                    label: context.l10n.confirm_password,
+                    newPassword: true,
+                    textStyle: input,
+                    decoration: AuthStyles.field(
+                      context,
+                      hint: context.l10n.confirm_password,
+                      icon: assets.registrationLock,
+                    ),
                     textInputAction: TextInputAction.done,
                     onSubmitted: onSubmit,
                     validationMessages: {
-                      ValidationMessage.minLength: (_) =>
-                          context.l10n.registration_password_error,
+                      ValidationMessage.mustMatch: (_) =>
+                          context.l10n.passwords_do_not_match,
                     },
                   ),
                   SizedBox(height: 20.0.hMax),
@@ -177,19 +245,34 @@ class CreateAccountForm extends StatelessWidget {
                 ],
               ),
             ),
-            SizedBox(height: 28.0.hMax),
-            BaseElevatedButton.primary(
-              key: const ValueKey('create-account-submit'),
-              label: context.l10n.continue_action,
-              onPressed: onSubmit,
-              loading: loading,
-              style: ElevatedButton.styleFrom(
-                minimumSize: Size.fromHeight(56.0.hMax),
-                padding: EdgeInsets.symmetric(
-                  horizontal: 24.0.w,
-                  vertical: 15.0.hMax,
+            if (retrySeconds > 0) ...[
+              SizedBox(height: 12.0.hMax),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  context.l10n.registration_retry_message(retrySeconds),
+                  key: const ValueKey('registration-cooldown'),
+                  style: AuthStyles.text(context, AppTypography.caption),
                 ),
-                textStyle: AuthStyles.text(context, AppTypography.button),
+              ),
+            ],
+            SizedBox(height: 28.0.hMax),
+            ReactiveFormConsumer(
+              builder: (context, group, child) => BaseElevatedButton.primary(
+                key: const ValueKey('create-account-submit'),
+                label: context.l10n.continue_action,
+                onPressed: group.valid && !loading && retrySeconds == 0
+                    ? onSubmit
+                    : null,
+                loading: loading,
+                style: ElevatedButton.styleFrom(
+                  minimumSize: Size.fromHeight(56.0.hMax),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 24.0.w,
+                    vertical: 15.0.hMax,
+                  ),
+                  textStyle: AuthStyles.text(context, AppTypography.button),
+                ),
               ),
             ),
             SizedBox(height: 28.0.hMax),

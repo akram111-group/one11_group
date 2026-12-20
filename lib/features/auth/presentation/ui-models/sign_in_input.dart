@@ -15,7 +15,10 @@ abstract class SignInInput with _$SignInInput {
     @Default(DialingCountry.uae)
     DialingCountry country,
     @FormControlAnnotation(
-      validators: [RequiredValidator(), AuthPhoneValidator()],
+      validators: [
+        RequiredValidator(),
+        AuthPhoneValidator(minLength: 1, maxLength: null),
+      ],
     )
     @Default('')
     String phone,

@@ -24,13 +24,16 @@ class AuthCubit extends Cubit<AuthStatus> {
     );
   }
 
-  Future<void> signIn(SessionTokens tokens) async {
+  /// Returns false when a newer session mutation supersedes this save.
+  Future<bool> signIn(SessionTokens tokens) async {
     if (tokens.accessToken.trim().isEmpty || tokens.isExpired) {
       throw ArgumentError('A nonempty, unexpired access token is required');
     }
     final revision = ++_revision;
     await _storage.save(tokens);
-    if (!isClosed && revision == _revision) emit(AuthStatus.authenticated);
+    if (isClosed || revision != _revision) return false;
+    emit(AuthStatus.authenticated);
+    return true;
   }
 
   Future<void> signOut() async {

@@ -181,6 +181,9 @@ void main() {
             errorCode: ServerErrorCode.wrongInput,
             statusCode: 422,
             message: 'Already registered',
+            fieldErrors: {
+              'email': ['Already registered'],
+            },
           ),
         ),
         (_) => fail('Expected a typed failure'),

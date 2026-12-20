@@ -28,6 +28,7 @@ import 'payments_design_test.dart' as audit_22;
 import 'appointments_design_test.dart' as audit_23;
 import 'citizenship_design_test.dart' as audit_24;
 import 'real_estate_design_test.dart' as audit_25;
+import 'sign_in_backend_test.dart' as audit_26;
 
 /// Force cached asset layers to repaint in native integration captures.
 class AppDesignAuditBinding extends IntegrationTestWidgetsFlutterBinding {
@@ -71,6 +72,10 @@ void main() {
     group('home', audit_4.main);
     return;
   }
+  if (const bool.fromEnvironment('AUDIT_LOGIN_ONLY')) {
+    group('backend sign in', audit_26.main);
+    return;
+  }
   if (const bool.fromEnvironment('AUDIT_CALCULATOR_ONLY')) {
     group('calculator', audit_13.main);
     return;
@@ -86,6 +91,7 @@ void main() {
   group('sign in', audit_1.main);
   group('create account', audit_2.main);
   group('uae pass sign up', audit_3.main);
+  group('backend sign in', audit_26.main);
   if (const bool.fromEnvironment('AUDIT_AUTH_ONLY')) return;
   group('home', audit_4.main);
   group('services', audit_5.main);

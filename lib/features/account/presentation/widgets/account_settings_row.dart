@@ -51,7 +51,13 @@ class AccountSettingsRow extends StatelessWidget {
               Expanded(
                 child: _Label(label: label, detail: detail),
               ),
-              if (toggleValue != null) ...[
+              if (busy) ...[
+                SizedBox(width: 14.0.wMin),
+                const SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ] else if (toggleValue != null) ...[
                 SizedBox(width: 14.0.wMin),
                 AccountToggle(value: toggleValue!),
               ] else if (arrow != null) ...[

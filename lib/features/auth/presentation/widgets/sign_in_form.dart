@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:reactive_forms/reactive_forms.dart';
 
 import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
 import '../../../../core/presentation/widgets/fields/password_field.dart';
@@ -128,18 +129,20 @@ class SignInForm extends StatelessWidget {
               ),
             ),
             SizedBox(height: 32.0.hMax),
-            BaseElevatedButton.primary(
-              key: const ValueKey('sign-in-submit'),
-              label: context.l10n.sign_in_title,
-              onPressed: onSubmit,
-              loading: loading,
-              style: ElevatedButton.styleFrom(
-                minimumSize: Size.fromHeight(56.0.hMax),
-                padding: EdgeInsets.symmetric(
-                  horizontal: 24.0.w,
-                  vertical: 15.0.hMax,
+            ReactiveFormConsumer(
+              builder: (context, group, child) => BaseElevatedButton.primary(
+                key: const ValueKey('sign-in-submit'),
+                label: context.l10n.sign_in_title,
+                onPressed: !loading && group.valid ? onSubmit : null,
+                loading: loading,
+                style: ElevatedButton.styleFrom(
+                  minimumSize: Size.fromHeight(56.0.hMax),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 24.0.w,
+                    vertical: 15.0.hMax,
+                  ),
+                  textStyle: AuthStyles.text(context, AppTypography.button),
                 ),
-                textStyle: AuthStyles.text(context, AppTypography.button),
               ),
             ),
             SizedBox(height: 28.0.hMax),

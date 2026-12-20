@@ -20,10 +20,11 @@ class AccountContent extends StatefulWidget {
     required this.guest,
     required this.onNavigate,
     this.busy = false,
+    this.signOutBusy = false,
     super.key,
   });
   final AccountOverview overview;
-  final bool guest, busy;
+  final bool guest, busy, signOutBusy;
   final ValueChanged<AccountDestination> onNavigate;
   @override
   State<AccountContent> createState() => _AccountContentState();
@@ -58,9 +59,10 @@ class _AccountContentState extends State<AccountContent> {
       detail: detail,
       toggleValue: toggle,
       busy:
-          toggle != null &&
-          destination != AccountDestination.darkAppearance &&
-          widget.busy,
+          (destination == AccountDestination.signOut && widget.signOutBusy) ||
+          (toggle != null &&
+              destination != AccountDestination.darkAppearance &&
+              widget.busy),
       onTap: () => widget.onNavigate(destination),
     );
     return Scrollbar(

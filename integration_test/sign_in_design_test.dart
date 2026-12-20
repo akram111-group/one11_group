@@ -10,6 +10,7 @@ import 'package:one11_group/core/presentation/routes/navigation_service.dart';
 import 'package:one11_group/features/auth/presentation/screens/sign_in_screen.dart';
 import 'package:one11_group/injection.dart';
 import 'package:one11_group/main.dart' as application;
+import 'fixtures/sign_in_fixture.dart';
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -19,6 +20,7 @@ void main() {
   ) async {
     await application.main();
     await tester.pumpAndSettle();
+    await SignInFixture.install();
     final settings = getIt<AppSettings>();
     final originalLanguage = settings.language;
     final originalTheme = settings.themeMode;

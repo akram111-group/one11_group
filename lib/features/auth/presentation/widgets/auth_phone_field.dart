@@ -19,6 +19,7 @@ class AuthPhoneField extends StatelessWidget {
     required this.phoneFieldKey,
     this.phoneIcon,
     this.chevronIcon,
+    this.maxLength = 15,
     super.key,
   });
   final FormControl<DialingCountry> countryControl;
@@ -26,6 +27,7 @@ class AuthPhoneField extends StatelessWidget {
   final Key phoneFieldKey;
   final SvgGenImage? phoneIcon;
   final SvgGenImage? chevronIcon;
+  final int? maxLength;
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +80,7 @@ class AuthPhoneField extends StatelessWidget {
       inputFormatters: [
         const LatinDigitsInputFormatter(),
         FilteringTextInputFormatter.digitsOnly,
-        LengthLimitingTextInputFormatter(15),
+        if (maxLength != null) LengthLimitingTextInputFormatter(maxLength),
       ],
       autocorrect: false,
       enableSuggestions: false,

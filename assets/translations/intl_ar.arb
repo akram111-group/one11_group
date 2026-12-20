@@ -624,5 +624,29 @@
   "property_disclaimer": "الأسعار استرشادية ولا تشمل ضرائب ورسوم الشراء. تخضع أهلية الإقامة لقواعد البرنامج وقت الشراء.",
   "property_contact": "استفسر عن هذا العقار",
   "property_no_countries": "لا توجد دول تطابق بحثك.",
-  "property_no_properties": "لا تتوفر عقارات مطابقة هنا حالياً."
+  "property_no_properties": "لا تتوفر عقارات مطابقة هنا حالياً.",
+  "registration_created_message": "تم إنشاء الحساب. يرجى تسجيل الدخول للتحقق من حسابك.",
+  "registration_password_policy": "استخدم من 8 إلى 100 حرف، مع حرف إنجليزي كبير وحرف صغير ورقم.",
+  "registration_retry_message": "يرجى الانتظار {seconds} ثانية قبل المحاولة مجددًا.",
+  "@registration_retry_message": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "otp_title": "التحقق من حسابك",
+  "otp_destination_message": "أدخل الرمز المكوّن من 6 أرقام المرسل إلى {destination}.",
+  "otp_code_label": "رمز التحقق",
+  "otp_verify_action": "التحقق وتسجيل الدخول",
+  "otp_resend_action": "إعادة إرسال الرمز",
+  "otp_resent_message": "تم إرسال رمز تحقق جديد.",
+  "otp_invalid_message": "أدخل رمز التحقق المكوّن من 6 أرقام.",
+  "@otp_destination_message": {
+    "placeholders": {
+      "destination": {
+        "type": "String"
+      }
+    }
+  }
 }

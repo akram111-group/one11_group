@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'dart:async';
+import 'package:dartz/dartz.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -20,6 +22,9 @@ import 'package:one11_group/features/account/presentation/widgets/account_settin
 import 'package:one11_group/features/home/presentation/widgets/home_bottom_navigation.dart';
 import 'package:one11_group/injection.dart';
 import '../integration_test/fixtures/account_fixture.dart';
+import '../integration_test/fixtures/logout_fixture.dart';
+import 'package:one11_group/features/auth/domain/repositories/logout_repository.dart';
+import 'package:one11_group/core/data/utils/storage/token_storage.dart';
 import 'helpers/auth_harness.dart';
 
 void main() {
@@ -52,6 +57,7 @@ void main() {
       language: language,
       theme: theme,
       afterInjection: () async {
+        await LogoutFixture.install();
         if (!guest) {
           repository = await AccountDesignFixture.install();
           if (fixture != null) {
@@ -284,19 +290,67 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(getIt<AuthCubit>().state, AuthStatus.authenticated);
+    expect((getIt<LogoutRepository>() as LogoutFixture).calls, 0);
     await tester.tap(signOut);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('account-confirm-sign-out')));
     await tester.pumpAndSettle();
     expect(getIt<AuthCubit>().state, AuthStatus.unauthenticated);
     expect(find.text('Angel Test'), findsNothing);
-    expect(
-      tester
-          .widget<HomeBottomNavigation>(find.byType(HomeBottomNavigation))
-          .selected
-          .name,
-      'home',
-    );
+    expect((getIt<LogoutRepository>() as LogoutFixture).calls, 1);
+    expect(await getIt<TokenStorage>().read(), isNull);
+    expect(getIt<AppRouter>().current.name, SignInRoute.name);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('offline logout clears local session and opens Sign in', (
+    tester,
+  ) async {
+    await open(tester);
+    final fixture = getIt<LogoutRepository>() as LogoutFixture;
+    fixture.failure = const ServerFailure(
+      errorCode: ServerErrorCode.noInternetConnection,
+    );
+    final signOut = find.byKey(const ValueKey('account-row-signOut'));
+    await reveal(tester, signOut);
+    await tester.tap(signOut);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('account-confirm-sign-out')));
+    await tester.pumpAndSettle();
+    expect(fixture.calls, 1);
+    expect(getIt<AuthCubit>().state, AuthStatus.unauthenticated);
+    expect(await getIt<TokenStorage>().read(), isNull);
+    expect(getIt<AppRouter>().current.name, SignInRoute.name);
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('pending logout disables its row and shows progress', (
+    tester,
+  ) async {
+    await open(tester);
+    final fixture = getIt<LogoutRepository>() as LogoutFixture;
+    final pending = Completer<Either<Failure, Unit>>();
+    fixture.pending = pending.future;
+    final signOut = find.byKey(const ValueKey('account-row-signOut'));
+    await reveal(tester, signOut);
+    await tester.tap(signOut);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('account-confirm-sign-out')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+      find.descendant(
+        of: signOut,
+        matching: find.byType(CircularProgressIndicator),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(signOut);
+    await tester.pump();
+    expect(fixture.calls, 1);
+    pending.complete(const Right(unit));
+    await tester.pumpAndSettle();
+    expect(getIt<AppRouter>().current.name, SignInRoute.name);
   });
 }

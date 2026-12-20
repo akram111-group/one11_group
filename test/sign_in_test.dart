@@ -21,6 +21,7 @@ import 'package:one11_group/core/utils/assets_generated/assets.gen.dart';
 import 'package:one11_group/features/auth/data/repositories/pending_sign_in_repository.dart';
 import 'package:one11_group/features/auth/domain/entities/dialing_country.dart';
 import 'package:one11_group/features/auth/domain/entities/sign_in_credentials.dart';
+import 'package:one11_group/features/auth/domain/entities/sign_in_result.dart';
 import 'package:one11_group/features/auth/domain/repositories/sign_in_repository.dart';
 import 'package:one11_group/features/auth/presentation/blocs/sign_in_cubit.dart';
 import 'package:one11_group/features/auth/presentation/screens/sign_in_screen.dart';
@@ -30,19 +31,19 @@ import 'package:one11_group/src/app.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _ControlledSignInRepository implements SignInRepository {
-  final response = Completer<Either<Failure, SessionTokens>>();
+  final response = Completer<Either<Failure, SignInResult>>();
   int calls = 0;
   SignInCredentials? credentials;
 
   @override
-  Future<Either<Failure, SessionTokens>> signIn(SignInCredentials value) {
+  Future<Either<Failure, SignInResult>> signIn(SignInCredentials value) {
     calls++;
     credentials = value;
     return response.future;
   }
 
   @override
-  Future<Either<Failure, SessionTokens>> signInWithUaePass() {
+  Future<Either<Failure, SignInResult>> signInWithUaePass() {
     calls++;
     return response.future;
   }
@@ -246,8 +247,18 @@ void main() {
       await tester.tap(submit);
       await tester.pumpAndSettle();
       expect(repository.calls, 0);
-      expect(find.text('This field is required'), findsNWidgets(2));
-      await tester.enterText(phoneField, '12');
+      expect(
+        tester
+            .widget<ElevatedButton>(
+              find.descendant(
+                of: submit,
+                matching: find.byType(ElevatedButton),
+              ),
+            )
+            .onPressed,
+        isNull,
+      );
+      await tester.enterText(phoneField, '');
       await tester.enterText(passwordField, 'existing-password');
       await tester.ensureVisible(submit);
       await tester.pumpAndSettle();
@@ -321,8 +332,15 @@ void main() {
     await tester.tap(submit);
     await tester.pumpAndSettle();
     expect(repository.calls, 0);
-    expect(find.text('Enter a valid email address'), findsOneWidget);
-    await tester.enterText(emailField, ' user@example.com ');
+    expect(
+      tester
+          .widget<ElevatedButton>(
+            find.descendant(of: submit, matching: find.byType(ElevatedButton)),
+          )
+          .onPressed,
+      isNull,
+    );
+    await tester.enterText(emailField, 'user@example.com');
     await tester.ensureVisible(submit);
     await tester.pumpAndSettle();
     await tester.tap(submit);
@@ -407,7 +425,9 @@ void main() {
       addTearDown(auth.close);
       final request = cubit.signInWithUaePass();
       repository.response.complete(
-        const Right(SessionTokens(accessToken: 'test-only-token')),
+        const Right(
+          SignInAuthenticated(SessionTokens(accessToken: 'test-only-token')),
+        ),
       );
       await request;
       expect(auth.state, AuthStatus.authenticated);
@@ -425,7 +445,9 @@ void main() {
     final request = cubit.signInWithUaePass();
     await cubit.close();
     repository.response.complete(
-      const Right(SessionTokens(accessToken: 'test-only-token')),
+      const Right(
+        SignInAuthenticated(SessionTokens(accessToken: 'test-only-token')),
+      ),
     );
     await request;
     expect(await storage.read(), isNull);
@@ -442,7 +464,9 @@ void main() {
     final request = cubit.signInWithUaePass();
     await auth.signIn(const SessionTokens(accessToken: 'newer-test-session'));
     repository.response.complete(
-      const Right(SessionTokens(accessToken: 'older-test-session')),
+      const Right(
+        SignInAuthenticated(SessionTokens(accessToken: 'older-test-session')),
+      ),
     );
     await request;
     expect((await storage.read())!.accessToken, 'newer-test-session');

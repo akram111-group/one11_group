@@ -10,6 +10,7 @@ import 'package:one11_group/core/presentation/routes/navigation_service.dart';
 import 'package:one11_group/features/auth/presentation/screens/create_account_screen.dart';
 import 'package:one11_group/injection.dart';
 import 'package:one11_group/main.dart' as application;
+import 'fixtures/registration_fixture.dart';
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -19,6 +20,7 @@ void main() {
   ) async {
     await application.main();
     await tester.pumpAndSettle();
+    final registration = await RegistrationFixture.install();
     final settings = getIt<AppSettings>();
     final originalLanguage = settings.language;
     final originalTheme = settings.themeMode;
@@ -37,10 +39,12 @@ void main() {
     await binding.takeScreenshot('create-account-ios-en');
 
     for (final entry in {
-      'name': 'Alex Demo',
+      'name': 'Alex',
+      'last-name': 'Demo',
       'phone': '501234567',
       'email': 'demo@example.com',
-      'password': 'test-only-password',
+      'password': 'TestOnly123',
+      'confirm-password': 'TestOnly123',
     }.entries) {
       final input = find.descendant(
         of: find.byKey(ValueKey('create-account-${entry.key}')),
@@ -52,6 +56,26 @@ void main() {
       await tester.enterText(input, entry.value);
       await tester.pumpAndSettle();
     }
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    final birthDate = find.byKey(const ValueKey('create-account-birth-date'));
+    await tester.ensureVisible(birthDate);
+    await tester.pumpAndSettle();
+    await tester.tap(birthDate);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('1990'),
+      -250,
+      scrollable: find.descendant(
+        of: find.byType(YearPicker),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.tap(find.text('1990'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('15'));
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.byType(Checkbox));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(Checkbox));
@@ -62,11 +86,14 @@ void main() {
     await tester.tap(submit);
     await tester.pumpAndSettle();
     expect(
-      find.text(
-        'This service is currently unavailable. Please try again later.',
-      ),
+      find.text('Account created. Please sign in to verify your account.'),
       findsOneWidget,
     );
+    expect(registration.calls, 1);
+    expect(registration.last!.firstName, 'Alex');
+    expect(registration.last!.lastName, 'Demo');
+    expect(registration.last!.dateOfBirth.year, 1990);
+    expect(getIt<AppRouter>().current.name, SignInRoute.name);
     expect(tester.takeException(), isNull);
 
     getIt<NavigationService>().messengerKey.currentState?.clearSnackBars();

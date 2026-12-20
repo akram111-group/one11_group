@@ -624,5 +624,29 @@
   "property_disclaimer": "Prices are indicative and exclude purchase taxes and fees. Residency eligibility is subject to programme rules at the time of purchase.",
   "property_contact": "Ask about this property",
   "property_no_countries": "No countries match your search.",
-  "property_no_properties": "No matching properties are available here yet."
+  "property_no_properties": "No matching properties are available here yet.",
+  "registration_created_message": "Account created. Please sign in to verify your account.",
+  "registration_password_policy": "Use 8–100 characters with an uppercase letter, a lowercase letter and a number.",
+  "registration_retry_message": "Please wait {seconds} seconds before trying again.",
+  "@registration_retry_message": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "otp_title": "Verify your account",
+  "otp_destination_message": "Enter the 6-digit code sent to {destination}.",
+  "otp_code_label": "Verification code",
+  "otp_verify_action": "Verify and sign in",
+  "otp_resend_action": "Resend code",
+  "otp_resent_message": "A new verification code has been sent.",
+  "otp_invalid_message": "Enter the 6-digit verification code.",
+  "@otp_destination_message": {
+    "placeholders": {
+      "destination": {
+        "type": "String"
+      }
+    }
+  }
 }

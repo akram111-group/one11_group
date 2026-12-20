@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/data/models/session_tokens.dart';
+import '../../../../core/domain/entities/failures.dart';
+import '../../domain/entities/sign_in_result.dart';
+import 'package:reactive_forms/reactive_forms.dart';
 import '../../../../core/presentation/blocs/request/request_cubit.dart';
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
@@ -62,6 +64,7 @@ class _SignInViewState extends State<_SignInView> {
   }
 
   void _toggleMode(SignInInputForm form) {
+    context.read<SignInCubit>().reset();
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() => _emailMode = !_emailMode);
     if (_emailMode) {
@@ -104,18 +107,50 @@ class _SignInViewState extends State<_SignInView> {
     model: const SignInInput(),
     initState: (_, form) => form.emailControl.markAsDisabled(),
     builder: (context, form, child) =>
-        BlocConsumer<SignInCubit, RequestState<SessionTokens>>(
+        BlocConsumer<SignInCubit, RequestState<SignInResult>>(
           listener: (context, state) {
             if (state.status == RequestStatus.failure) {
+              if (state.failure case ServerFailure(:final fieldErrors)) {
+                final controls = <String, AbstractControl<dynamic>>{
+                  'username': _emailMode
+                      ? form.emailControl
+                      : form.phoneControl,
+                  'areaCode': form.countryControl,
+                  'password': form.passwordControl,
+                };
+                for (final entry in fieldErrors.entries) {
+                  final control = controls[entry.key];
+                  if (control != null &&
+                      !control.disabled &&
+                      entry.value.isNotEmpty) {
+                    control.setErrors({
+                      ...control.errors,
+                      'server': entry.value.first,
+                    }, markAsDirty: false);
+                    control.markAsTouched();
+                  }
+                }
+              }
               getIt<NavigationService>().showMessage(
                 state.failure!.localizedMessage(context),
               );
             } else if (state.status == RequestStatus.success) {
-              TextInput.finishAutofillContext();
-              if (widget.onAuthenticated case final callback?) {
-                callback();
-              } else {
-                context.router.replace(const HomeRoute());
+              switch (state.data!) {
+                case final SignInVerificationRequired challenge:
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  context.router.push(
+                    VerificationRoute(
+                      challenge: challenge,
+                      onAuthenticated: widget.onAuthenticated,
+                    ),
+                  );
+                case SignInAuthenticated():
+                  TextInput.finishAutofillContext();
+                  if (widget.onAuthenticated case final callback?) {
+                    callback();
+                  } else {
+                    context.router.replaceAll([const HomeRoute()]);
+                  }
               }
             }
           },

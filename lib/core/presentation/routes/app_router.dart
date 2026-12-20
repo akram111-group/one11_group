@@ -37,6 +37,8 @@ import '../../../features/home/presentation/screens/home_screen.dart';
 import '../../../features/settings/presentation/screens/settings_screen.dart';
 import '../../../features/welcome/presentation/screens/welcome_screen.dart';
 import '../../../features/auth/presentation/screens/sign_in_screen.dart';
+import '../../../features/auth/presentation/screens/verification_screen.dart';
+import '../../../features/auth/domain/entities/sign_in_result.dart';
 import '../../../features/auth/presentation/screens/create_account_screen.dart';
 import '../../../features/auth/presentation/screens/uae_pass_sign_up_screen.dart';
 import '../../../features/auth/presentation/auth_destination.dart';
@@ -53,6 +55,7 @@ class AppRouter extends RootStackRouter {
   List<AutoRoute> get routes => [
     AutoRoute(page: WelcomeRoute.page, initial: true),
     AutoRoute(page: SignInRoute.page, path: '/sign-in'),
+    AutoRoute(page: VerificationRoute.page, path: '/sign-in/verification'),
     AutoRoute(page: CreateAccountRoute.page, path: '/create-account'),
     AutoRoute(page: UaePassSignUpRoute.page, path: '/sign-up/uae-pass'),
     AutoRoute(

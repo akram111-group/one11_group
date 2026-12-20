@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:dartz/dartz.dart' show Unit;
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -17,6 +18,7 @@ import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../injection.dart';
 import '../../domain/entities/account_overview.dart';
 import '../../domain/entities/personal_details.dart';
+import '../../../auth/presentation/blocs/logout_cubit.dart';
 import '../../../suggestion/presentation/widgets/suggestion_sheet.dart';
 import '../../../community/presentation/widgets/community_sheet.dart';
 import '../account_destination.dart';
@@ -72,10 +74,19 @@ class _AccountBody extends StatefulWidget {
 }
 
 class _AccountBodyState extends State<_AccountBody> {
+  final _logout = getIt<LogoutCubit>();
+  bool _signingOut = false;
   bool _changingPreference = false;
   bool _suggestionOpen = false;
   bool _communityOpen = false;
   bool _paymentsOpen = false;
+
+  @override
+  void dispose() {
+    unawaited(_logout.close());
+    super.dispose();
+  }
+
   Future<void> _savePreference(Future<void> Function() save) async {
     if (_changingPreference) return;
     _changingPreference = true;
@@ -123,29 +134,44 @@ class _AccountBodyState extends State<_AccountBody> {
   }
 
   Future<void> _signOut() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.l10n.account_sign_out_question),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(context.l10n.account_cancel),
-          ),
-          TextButton(
-            key: const ValueKey('account-confirm-sign-out'),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(context.l10n.account_sign_out),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-    await _savePreference(() async {
-      final router = context.router.root;
-      await getIt<AuthCubit>().signOut();
-      if (mounted) await router.replaceAll([const HomeRoute()]);
-    });
+    if (_signingOut) return;
+    _signingOut = true;
+    try {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(context.l10n.account_sign_out_question),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(context.l10n.account_cancel),
+            ),
+            TextButton(
+              key: const ValueKey('account-confirm-sign-out'),
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(context.l10n.account_sign_out),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      await _savePreference(() async {
+        final router = context.router.root;
+        await _logout.logout();
+        if (!mounted) return;
+        final failure = _logout.state.failure;
+        if (failure != null) {
+          getIt<NavigationService>().showMessage(
+            failure.localizedMessage(context),
+          );
+        }
+        if (getIt<AuthCubit>().state == AuthStatus.unauthenticated) {
+          await router.replaceAll([SignInRoute()]);
+        }
+      });
+    } finally {
+      _signingOut = false;
+    }
   }
 
   Future<void> _navigate(
@@ -238,12 +264,16 @@ class _AccountBodyState extends State<_AccountBody> {
   }
 
   Widget _content(AccountOverview overview, {bool busy = false}) =>
-      AccountContent(
-        overview: overview,
-        guest: widget.guest,
-        busy: busy,
-        onNavigate: (destination) =>
-            unawaited(_navigate(destination, overview)),
+      BlocBuilder<LogoutCubit, RequestState<Unit>>(
+        bloc: _logout,
+        builder: (context, state) => AccountContent(
+          overview: overview,
+          guest: widget.guest,
+          busy: busy,
+          signOutBusy: state.status == RequestStatus.loading,
+          onNavigate: (destination) =>
+              unawaited(_navigate(destination, overview)),
+        ),
       );
 
   @override
