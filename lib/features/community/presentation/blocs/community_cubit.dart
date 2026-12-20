@@ -21,6 +21,54 @@ class CommunityCubit extends RequestCubit<CommunityEditorData> {
     );
   }
 
+  CommunitySetup _choices(
+    CommunitySetup setup,
+    String nationality,
+    List<CommunityChoice> choices,
+    String occupation,
+  ) => CommunitySetup(
+    name: setup.name,
+    mobile: setup.mobile,
+    avatar: setup.avatar,
+    nationalities: setup.nationalities,
+    nationalityId: nationality,
+    communities: choices,
+    communityId: choices.firstOrNull?.id,
+    occupation: occupation,
+  );
+
+  Future<void> selectNationality(
+    String nationality, {
+    required String occupation,
+  }) async {
+    final setup = state.data?.setup;
+    if (isClosed ||
+        state.status == RequestStatus.loading ||
+        setup == null ||
+        !setup.nationalities.any((choice) => choice.id == nationality)) {
+      return;
+    }
+    if (setup.nationalityId == nationality &&
+        setup.communities.isNotEmpty &&
+        state.status != RequestStatus.failure) {
+      return;
+    }
+    final cleared = _choices(setup, nationality, [], occupation);
+    emit(
+      RequestState(
+        status: RequestStatus.loading,
+        data: CommunityEditorData(cleared),
+      ),
+    );
+    await run(
+      () async => (await _repository.getCommunities(nationality)).map(
+        (choices) => CommunityEditorData(
+          _choices(setup, nationality, choices, occupation),
+        ),
+      ),
+    );
+  }
+
   Future<void> join(
     CommunityMembershipInput input, {
     ProfilePhotoUpload? photo,

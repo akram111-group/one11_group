@@ -19,9 +19,11 @@ class HomeHeroSection extends StatelessWidget {
     required this.onLanguage,
     required this.onSafetyBox,
     this.scrollController,
+    this.authenticated = false,
     super.key,
   });
   final HomeOverview overview;
+  final bool authenticated;
   final ScrollController? scrollController;
   final VoidCallback onServices, onSignIn, onTheme, onLanguage, onSafetyBox;
 
@@ -182,7 +184,9 @@ class HomeHeroSection extends StatelessWidget {
                         ),
                         BaseElevatedButton.primary(
                           key: const ValueKey('home-sign-in'),
-                          label: context.l10n.sign_in_title,
+                          label: authenticated
+                              ? context.l10n.home_nav_account
+                              : context.l10n.sign_in_title,
                           onPressed: onSignIn,
                           style: actionStyle.copyWith(
                             backgroundColor: WidgetStatePropertyAll(

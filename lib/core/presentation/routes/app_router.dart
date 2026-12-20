@@ -37,6 +37,9 @@ import '../../../features/home/presentation/screens/home_screen.dart';
 import '../../../features/settings/presentation/screens/settings_screen.dart';
 import '../../../features/welcome/presentation/screens/welcome_screen.dart';
 import '../../../features/auth/presentation/screens/sign_in_screen.dart';
+import '../../../features/safety_box/presentation/screens/save_box_screen.dart';
+import '../../../features/auth/presentation/screens/password_recovery_screen.dart';
+import '../../../features/auth/domain/repositories/password_recovery_repository.dart';
 import '../../../features/auth/presentation/screens/verification_screen.dart';
 import '../../../features/auth/domain/entities/sign_in_result.dart';
 import '../../../features/auth/presentation/screens/create_account_screen.dart';
@@ -55,6 +58,8 @@ class AppRouter extends RootStackRouter {
   List<AutoRoute> get routes => [
     AutoRoute(page: WelcomeRoute.page, initial: true),
     AutoRoute(page: SignInRoute.page, path: '/sign-in'),
+    AutoRoute(page: SaveBoxRoute.page, path: '/save-box', guards: [_authGuard]),
+    AutoRoute(page: PasswordRecoveryRoute.page, path: '/forgot-password'),
     AutoRoute(page: VerificationRoute.page, path: '/sign-in/verification'),
     AutoRoute(page: CreateAccountRoute.page, path: '/create-account'),
     AutoRoute(page: UaePassSignUpRoute.page, path: '/sign-up/uae-pass'),

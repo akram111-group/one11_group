@@ -117,6 +117,10 @@ void main() {
       );
       expect(find.byKey(const ValueKey('safety-box-close')), findsOneWidget);
       expect(getIt<AppRouter>().current.name, HomeRoute.name);
+      await tester.tap(find.byKey(const ValueKey('safety-box-enter-pin')));
+      await tester.pumpAndSettle();
+      expect(getIt<AppRouter>().current.name, SaveBoxRoute.name);
+      expect(find.byKey(const ValueKey('save-box-pin')), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

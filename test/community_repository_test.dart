@@ -1,0 +1,349 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:dio/dio.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:one11_group/core/data/models/session_tokens.dart';
+import 'package:one11_group/core/data/utils/configuration.dart';
+import 'package:one11_group/core/data/utils/network/interceptor/auth_interceptor.dart';
+import 'package:one11_group/core/data/utils/storage/token_storage.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/request/request_cubit.dart';
+import 'package:one11_group/features/account/data/datasources/profile_remote_datasource.dart';
+import 'package:one11_group/features/account/domain/entities/profile_photo_upload.dart';
+import 'package:one11_group/features/community/data/datasources/community_remote_datasource.dart';
+import 'package:one11_group/features/community/data/repositories/community_repository_impl.dart';
+import 'package:one11_group/features/community/domain/entities/community_setup.dart';
+import 'package:one11_group/features/community/presentation/blocs/community_cubit.dart';
+
+class Config implements Configuration {
+  @override
+  String get baseUrl => 'https://api.test/api/';
+}
+
+class Adapter implements HttpClientAdapter {
+  final requests = <RequestOptions>[];
+  String? failingPath;
+  int status = 200;
+  Object? failureBody;
+  String nationality = 'United Arab Emirates';
+  Completer<void>? pendingJoin;
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions o,
+    Stream<Uint8List>? stream,
+    Future<void>? cancelFuture,
+  ) async {
+    requests.add(o);
+    Object? data;
+    if (o.path == 'profile') {
+      data = {
+        'id': 101,
+        'name': 'Member',
+        'lastName': 'Client',
+        'mobile': '0501234567',
+        'areaCode': '971',
+        'nationality': nationality,
+        'social_community_id': 3,
+        'job_title': 'Engineer',
+        'visa_nationality': 'AE',
+      };
+    } else if (o.path.endsWith('nationalities')) {
+      data = [
+        {
+          'label': 'United Arab Emirates',
+          'value': 'United Arab Emirates',
+          'nationality': 'Emirati',
+        },
+        {'label': 'Canada', 'value': 'Canada', 'nationality': 'Canadian'},
+      ];
+    } else if (o.path.endsWith('communities')) {
+      data = o.queryParameters['nationality'] == 'Canada'
+          ? [
+              {
+                'id': null,
+                'value': '__default__',
+                'en_name': 'Canada',
+                'is_default': true,
+              },
+            ]
+          : [
+              {
+                'id': 3,
+                'value': 3,
+                'en_name': 'UAE Community',
+                'ar_name': 'مجتمع الإمارات',
+              },
+            ];
+    } else if (o.path.endsWith('join')) {
+      if (pendingJoin != null) await pendingJoin!.future;
+      data = {'id': 101, 'social_community_id': 3};
+    } else {
+      throw StateError('Unexpected request');
+    }
+    return ResponseBody.fromString(
+      jsonEncode(
+        o.path == failingPath
+            ? failureBody
+            : {
+                'message': o.path.endsWith('join')
+                    ? 'Community has been joined.'
+                    : '',
+                'data': data,
+              },
+      ),
+      o.path == failingPath ? status : 200,
+      headers: {
+        Headers.contentTypeHeader: ['application/json'],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late Adapter adapter;
+  late AuthCubit auth;
+  late TokenStorage storage;
+  late Dio dio;
+  late CommunityRepositoryImpl repository;
+  late CommunityCubit cubit;
+  setUp(() async {
+    FlutterSecureStorage.setMockInitialValues({});
+    storage = TokenStorage(const FlutterSecureStorage());
+    auth = AuthCubit(storage);
+    await auth.signIn(const SessionTokens(accessToken: 'community-test-token'));
+    adapter = Adapter();
+    dio = Dio(
+      BaseOptions(
+        baseUrl: Config().baseUrl,
+        headers: {'Accept': 'application/json'},
+      ),
+    )..httpClientAdapter = adapter;
+    dio.interceptors.add(AuthInterceptor(storage, auth, Config().baseUrl));
+    repository = CommunityRepositoryImpl(
+      CommunityRemoteDataSource(dio, Config()),
+      ProfileRemoteDataSource(dio, Config()),
+      Config(),
+      auth,
+    );
+    cubit = CommunityCubit(repository);
+  });
+  tearDown(() async {
+    await cubit.close();
+    await auth.close();
+    dio.close();
+  });
+  test(
+    'setup combines private profile, country-name options and matching communities',
+    () async {
+      final setup = (await repository.getSetup()).fold(
+        (failure) => fail('$failure'),
+        (value) => value,
+      );
+      expect(setup.name, 'Member Client');
+      expect(setup.mobile, '+971 0501234567');
+      expect(setup.nationalityId, 'United Arab Emirates');
+      expect(setup.communityId, '3');
+      expect(setup.occupation, 'Engineer');
+      expect(setup.nationalities.first.id, 'United Arab Emirates');
+      expect(adapter.requests.last.queryParameters, {
+        'nationality': 'United Arab Emirates',
+      });
+      expect(
+        adapter.requests.every(
+          (o) => o.headers['Authorization'] == 'Bearer community-test-token',
+        ),
+        isTrue,
+      );
+    },
+  );
+  test(
+    'changing nationality clears old community and preserves edited occupation',
+    () async {
+      await cubit.load();
+      await cubit.selectNationality('Canada', occupation: 'Designer');
+      final setup = cubit.state.data!.setup;
+      expect(setup.nationalityId, 'Canada');
+      expect(setup.communityId, '__default__');
+      expect(setup.communities.single.name, 'Canada');
+      expect(setup.occupation, 'Designer');
+    },
+  );
+  for (final community in ['3', '__default__']) {
+    test(
+      'join $community sends exact multipart fields and refreshes profile',
+      () async {
+        await repository.getSetup();
+        final nationality = community == '3'
+            ? 'United Arab Emirates'
+            : 'Canada';
+        if (community == '__default__') {
+          await repository.getCommunities(nationality);
+        }
+        adapter.requests.clear();
+        final result = await repository.join(
+          CommunityMembershipInput(
+            nationalityId: nationality,
+            communityId: community,
+            occupation: 'Designer',
+          ),
+        );
+        expect(result.isRight(), isTrue);
+        expect(adapter.requests.map((o) => o.path), [
+          'user-community/join',
+          'profile',
+        ]);
+        final form = adapter.requests.first.data as FormData;
+        expect(Map.fromEntries(form.fields), {
+          'nationality': nationality,
+          if (community == '3') 'social_community_id': '3',
+          'job_title': 'Designer',
+        });
+        expect(form.files, isEmpty);
+      },
+    );
+  }
+  test(
+    'photo is a real optional upload; contact information is not submitted',
+    () async {
+      await repository.getSetup();
+      adapter.requests.clear();
+      final photo = ProfilePhotoUpload(
+        name: 'profile.png',
+        bytes: Uint8List.fromList([
+          0x89,
+          0x50,
+          0x4e,
+          0x47,
+          0x0d,
+          0x0a,
+          0x1a,
+          0x0a,
+        ]),
+      );
+      expect(
+        (await repository.join(
+          const CommunityMembershipInput(
+            nationalityId: 'United Arab Emirates',
+            communityId: '3',
+          ),
+          photo: photo,
+        )).isRight(),
+        isTrue,
+      );
+      final form = adapter.requests.first.data as FormData;
+      expect(form.files.single.key, 'profileImage');
+      expect(form.files.single.value.filename, 'profile.png');
+      expect(Map.fromEntries(form.fields).keys, isNot(contains('mobile')));
+      expect(Map.fromEntries(form.fields).keys, isNot(contains('email')));
+    },
+  );
+  test(
+    'visa ISO code/demonym and unknown communities cannot be joined',
+    () async {
+      await repository.getSetup();
+      adapter.requests.clear();
+      for (final nation in ['AE', 'Emirati']) {
+        expect(
+          (await repository.join(
+            CommunityMembershipInput(nationalityId: nation, communityId: '3'),
+          )).isLeft(),
+          isTrue,
+        );
+      }
+      expect(
+        (await repository.join(
+          const CommunityMembershipInput(
+            nationalityId: 'United Arab Emirates',
+            communityId: '999',
+          ),
+        )).isLeft(),
+        isTrue,
+      );
+      expect(adapter.requests, isEmpty);
+    },
+  );
+  for (final status in [401, 422, 500]) {
+    test('join $status is not reported as membership success', () async {
+      await cubit.load();
+      adapter.failingPath = 'user-community/join';
+      adapter.status = status;
+      adapter.failureBody = {
+        'message': 'Join failed',
+        if (status == 422)
+          'errors': {
+            'social_community_id': ['Invalid community'],
+          },
+      };
+      await cubit.join(
+        const CommunityMembershipInput(
+          nationalityId: 'United Arab Emirates',
+          communityId: '3',
+        ),
+      );
+      expect(cubit.state.status, RequestStatus.failure);
+      expect(cubit.state.data?.joined, isNot(true));
+      if (status == 401) expect(await storage.read(), isNull);
+    });
+  }
+  test(
+    'nationality lookup failure removes stale community choice but retains occupation',
+    () async {
+      await cubit.load();
+      adapter.failingPath = 'user-community/communities';
+      adapter.status = 422;
+      adapter.failureBody = {'message': 'Invalid nationality'};
+      await cubit.selectNationality('Canada', occupation: 'Designer');
+      expect(cubit.state.status, RequestStatus.failure);
+      expect(cubit.state.data!.setup.communityId, isNull);
+      expect(cubit.state.data!.setup.communities, isEmpty);
+      expect(cubit.state.data!.setup.occupation, 'Designer');
+      adapter.failingPath = null;
+      await cubit.selectNationality('Canada', occupation: 'Designer');
+      expect(cubit.state.status, RequestStatus.success);
+    },
+  );
+  test(
+    'missing profile nationality does not use visa_nationality as community country',
+    () async {
+      adapter.nationality = '';
+      final setup = (await repository.getSetup()).fold(
+        (failure) => fail('$failure'),
+        (value) => value,
+      );
+      expect(setup.nationalityId, isNull);
+      expect(setup.communities, isEmpty);
+      expect(
+        adapter.requests.any((o) => o.path.endsWith('communities')),
+        isFalse,
+      );
+    },
+  );
+  test(
+    'stale join cannot update a new login and does not refetch new-user profile',
+    () async {
+      await cubit.load();
+      adapter.requests.clear();
+      adapter.pendingJoin = Completer<void>();
+      final request = cubit.join(
+        const CommunityMembershipInput(
+          nationalityId: 'United Arab Emirates',
+          communityId: '3',
+        ),
+      );
+      while (adapter.requests.isEmpty) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      await auth.signIn(const SessionTokens(accessToken: 'new-session'));
+      adapter.pendingJoin!.complete();
+      await request;
+      expect(cubit.state.status, RequestStatus.failure);
+      expect(adapter.requests.length, 1);
+    },
+  );
+}

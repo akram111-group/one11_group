@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/presentation/widgets/request_builder.dart';
-import '../../../../core/presentation/widgets/base_empty_widget.dart';
 import '../../../../injection.dart';
 import '../../domain/entities/safety_box_pin_status.dart';
 import '../blocs/safety_box_access_cubit.dart';
@@ -15,10 +14,10 @@ import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 
-enum SafetyBoxAction { signIn, createAccount, account }
+enum SafetyBoxAction { signIn, createAccount, account, open }
 
 /// Figma guest introduction and the website's authenticated PIN-status gate.
-/// The configured-PIN unlock screen remains a separate future feature.
+/// Configured accounts proceed to the server-verified PIN/file screen.
 class SafetyBoxSheet extends StatelessWidget {
   const SafetyBoxSheet({this.authenticated = false, super.key});
   final bool authenticated;
@@ -118,8 +117,11 @@ class SafetyBoxSheet extends StatelessWidget {
             onRetry: context.read<SafetyBoxAccessCubit>().load,
             builder: (context, status) => status == SafetyBoxPinStatus.notSet
                 ? const _PinSetupRequired()
-                : BaseEmptyWidget(
-                    message: context.l10n.page_unavailable_message,
+                : BaseElevatedButton.primary(
+                    key: const ValueKey('safety-box-enter-pin'),
+                    label: context.l10n.save_box_open,
+                    onPressed: () =>
+                        Navigator.of(context).pop(SafetyBoxAction.open),
                   ),
           )
         else ...[

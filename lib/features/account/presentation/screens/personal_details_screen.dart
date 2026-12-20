@@ -1,6 +1,8 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:reactive_forms/reactive_forms.dart';
+import '../../../../core/domain/entities/failures.dart';
 import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
 import '../../../../core/presentation/blocs/request/request_cubit.dart';
 import '../../../../core/presentation/routes/app_router.dart';
@@ -97,7 +99,26 @@ class _PersonalDetailsViewState extends State<_PersonalDetailsView> {
       ),
       photo: _photo,
     );
-    if (mounted) form.form.markAsEnabled();
+    if (mounted) {
+      form.form.markAsEnabled();
+      final failure = cubit.state.failure;
+      if (failure is ServerFailure) {
+        final fields = {
+          'name': form.firstNameControl,
+          'lastName': form.lastNameControl,
+          'email': form.emailControl,
+          'mobile': form.phoneControl,
+          'areaCode': form.countryControl,
+          'dob': form.dateOfBirthControl,
+        };
+        for (final entry in failure.fieldErrors.entries) {
+          if (entry.value.isNotEmpty) {
+            fields[entry.key]?.setErrors({'server': entry.value.first});
+            fields[entry.key]?.markAsTouched();
+          }
+        }
+      }
+    }
   }
 
   String _displayPhone(PersonalDetails data) {
@@ -163,22 +184,29 @@ class _PersonalDetailsViewState extends State<_PersonalDetailsView> {
             ),
             footer: SizedBox(
               width: double.infinity,
-              child: BaseElevatedButton.primary(
-                key: const ValueKey('details-save'),
-                label: context.l10n.details_save,
-                loading: busy,
-                onPressed: _pickingPhoto ? null : () => _save(form, data),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: context.colors.gold500,
-                  foregroundColor: context.colors.brown950,
-                  elevation: 0,
-                  minimumSize: Size.fromHeight(56.0.hMax),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 20.0.wMin,
-                    vertical: 16.0.hMax,
+              child: ReactiveFormConsumer(
+                builder: (context, group, child) => BaseElevatedButton.primary(
+                  key: const ValueKey('details-save'),
+                  label: context.l10n.details_save,
+                  loading: busy,
+                  onPressed: _pickingPhoto || busy || !group.valid
+                      ? null
+                      : () => _save(form, data),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: context.colors.gold500,
+                    foregroundColor: context.colors.brown950,
+                    elevation: 0,
+                    minimumSize: Size.fromHeight(56.0.hMax),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 20.0.wMin,
+                      vertical: 16.0.hMax,
+                    ),
+                    shape: const StadiumBorder(),
+                    textStyle: AccountStyles.text(
+                      context,
+                      AppTypography.button,
+                    ),
                   ),
-                  shape: const StadiumBorder(),
-                  textStyle: AccountStyles.text(context, AppTypography.button),
                 ),
               ),
             ),

@@ -25,9 +25,8 @@ CommunityRepository.getSetup returns CommunitySetup: the member's name, private
 mobile display, optional avatar, optional selected nationality/community IDs,
 occupation and server-supplied choice lists. Labels may include Arabic names.
 There are no hardcoded production member identities, country lists or locations.
-Invalid or absent default IDs stay unselected. Nationality and community are
-required; occupation is optional and trimmed. Choice filtering relationships
-are not guessed ahead of the API contract.
+Unknown nationality defaults stay unselected. Community lookup selects the valid
+active community or first returned option. Nationality and community are required; occupation is optional and trimmed. Communities are fetched for the selected country name through the supplied API.
 
 CommunityRepository.join accepts CommunityMembershipInput (nationality ID,
 community ID and optional occupation) plus an optional ProfilePhotoUpload. Phone,
@@ -35,7 +34,9 @@ email and the displayed name are not copied into the membership input. A new
 photo is previewed locally and submitted only with Join; cancellation preserves
 the existing preview. The shared picker validates JPG/PNG up to 5 MB.
 
-PendingCommunityRepository returns unavailable until endpoints are provided.
+CommunityRepositoryImpl now connects profile, nationalities, matching communities
+and multipart join. See [backend_community.md](backend_community.md) for the current
+Figma-based scope, payload rules, privacy mismatch and validation evidence.
 Join only reports success after a successful repository response. Loading has
 retry UI, failed joins preserve edits and show an inline message, duplicate
 requests are blocked and late responses after dismissal do not update UI.

@@ -56,6 +56,8 @@ class _SignInViewState extends State<_SignInView> {
       callback(destination);
     } else if (destination == AuthDestination.createAccount) {
       context.router.push(CreateAccountRoute());
+    } else if (destination == AuthDestination.forgotPassword) {
+      context.router.push(PasswordRecoveryRoute());
     } else {
       getIt<NavigationService>().showMessage(
         context.l10n.page_unavailable_message,

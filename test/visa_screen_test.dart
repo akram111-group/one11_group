@@ -1,4 +1,9 @@
 import 'dart:async';
+import 'package:dio/dio.dart';
+import 'package:one11_group/core/data/models/session_tokens.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/features/visa/presentation/widgets/visa_country_selector.dart';
+import 'visa_nationality_test.dart' show Adapter;
 import 'package:dartz/dartz.dart' hide State;
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -69,6 +74,12 @@ void main() {
     await tester.tap(find.byKey(ValueKey('visa-$field')));
     await tester.pumpAndSettle();
     final item = find.byKey(ValueKey('visa-choice-$id'));
+    if (item.evaluate().isEmpty) {
+      final search = find.byKey(const ValueKey('selection-search'));
+      await tester.enterText(search, id);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+    }
     await Scrollable.ensureVisible(tester.element(item));
     await tester.pumpAndSettle();
     await tester.tap(item);
@@ -236,4 +247,54 @@ void main() {
     expect(find.byType(VisaScreen), findsNothing);
     expect(scroll.position.pixels, offset);
   });
+  testWidgets(
+    'injected authenticated selector loads/saves nationality and retains choice on failure',
+    (tester) async {
+      final adapter = Adapter();
+      await pumpAuthApp(
+        tester,
+        route: VisaRoute(),
+        afterInjection: () async {
+          await getIt<AuthCubit>().signIn(
+            const SessionTokens(accessToken: 'visa-widget-token'),
+          );
+          getIt<Dio>().httpClientAdapter = adapter;
+        },
+      );
+      String? passport() => tester
+          .widget<VisaCountrySelector>(
+            find.byWidgetPredicate(
+              (widget) =>
+                  widget is VisaCountrySelector &&
+                  widget.field == VisaField.passport,
+            ),
+          )
+          .country
+          ?.id;
+      expect(passport(), 'IN');
+      await choose(tester, 'passport', 'GB');
+      expect(passport(), 'GB');
+      expect(adapter.requests.last.data, {'nationality': 'GB'});
+      expect(
+        adapter.requests.last.headers['Authorization'],
+        'Bearer visa-widget-token',
+      );
+      expect(find.text('Default passport nationality saved.'), findsOneWidget);
+      adapter.status = 422;
+      adapter.body = {
+        'message': 'Check nationality',
+        'errors': {
+          'nationality': ['Check nationality'],
+        },
+      };
+      await choose(tester, 'passport', 'AE');
+      expect(passport(), 'GB');
+      expect(find.text('Check nationality'), findsOneWidget);
+      adapter.status = 200;
+      adapter.body = null;
+      await choose(tester, 'passport', 'AE');
+      expect(passport(), 'AE');
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

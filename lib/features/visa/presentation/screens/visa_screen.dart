@@ -47,10 +47,20 @@ class _VisaScreenState extends State<VisaScreen> {
     create: (_) => getIt<VisaSelectionCubit>()..load(),
     child: BlocConsumer<VisaSelectionCubit, RequestState<VisaSelectionData>>(
       listenWhen: (_, state) =>
-          state.status == RequestStatus.failure && state.data != null,
-      listener: (context, state) => getIt<NavigationService>().showMessage(
-        state.failure!.localizedMessage(context),
-      ),
+          state.data != null &&
+          (state.status == RequestStatus.failure ||
+              state.status == RequestStatus.success),
+      listener: (context, state) {
+        if (state.status == RequestStatus.failure) {
+          getIt<NavigationService>().showMessage(
+            state.failure!.localizedMessage(context),
+          );
+        } else if (context.read<VisaSelectionCubit>().savedNationality) {
+          getIt<NavigationService>().showMessage(
+            context.l10n.visa_passport_saved,
+          );
+        }
+      },
       builder: (context, state) {
         final cubit = context.read<VisaSelectionCubit>();
         final data = state.data;
@@ -65,6 +75,10 @@ class _VisaScreenState extends State<VisaScreen> {
           body = Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (busy) ...[
+                const LinearProgressIndicator(),
+                SizedBox(height: 12.0.hMax),
+              ],
               for (final field in VisaField.values) ...[
                 if (field != VisaField.passport) SizedBox(height: 12.0.hMax),
                 VisaCountrySelector(

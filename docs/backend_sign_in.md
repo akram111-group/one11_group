@@ -71,8 +71,8 @@ return to a password/code form. Cancelling verification keeps the user signed ou
 
 This follows the reference project's request models → Retrofit datasource →
 repository → presentation state → UI structure and keeps One11's existing Cubit
-conventions. UAE PASS, password recovery and profile retrieval remain separate
-endpoint integrations. Backend logout is covered in [backend_logout.md](backend_logout.md).
+conventions. UAE PASS remains a separate endpoint integration. Profile loading/editing is now
+covered in [backend_profile.md](backend_profile.md). Backend logout is covered in [backend_logout.md](backend_logout.md).
 
 ## Testing
 
@@ -133,8 +133,8 @@ in-flight token save could still report successful login to the screen. Startup
 now restores the session, and a superseded save reports cancellation instead.
 Both regression tests failed before their fixes and passed afterward.
 
-Profile retrieval, password recovery and UAE PASS remain pending endpoint
-integrations. Logout now calls the backend and removes this device's local
+UAE PASS remains a pending endpoint integration. Profile loading/editing is
+covered in [backend_profile.md](backend_profile.md). Logout now calls the backend and removes this device's local
 session; the documented backend endpoint does not revoke Sanctum tokens.
 See [backend_logout.md](backend_logout.md) for the implemented logout flow.
 
@@ -146,3 +146,5 @@ reconstructs application state in-process; it is not an OS process-relaunch test
 Original simulator session/preferences are restored after the test. No live
 account or external OTP delivery was exercised. Audit logs are retained in
 `tmp/auth-session-audit-2026-12-19/` (ignored by Git).
+
+Password recovery is now integrated; see [backend_password_recovery.md](backend_password_recovery.md) for its separate temporary session.

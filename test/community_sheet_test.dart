@@ -340,4 +340,28 @@ void main() {
     expect(tester.getRect(button).bottom, lessThanOrEqualTo(288));
     expect(tester.takeException(), isNull);
   });
+  testWidgets(
+    'changing nationality preserves edited occupation; reselecting it retains community',
+    (tester) async {
+      final repo = await open(tester);
+      await reveal(tester, occupation());
+      await tester.enterText(occupation(), 'Designer');
+      await reveal(tester, find.byKey(const ValueKey('community-nationality')));
+      await tester.tap(find.byKey(const ValueKey('community-nationality')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('community-choice-ca')));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<EditableText>(occupation()).controller.text,
+        'Designer',
+      );
+      await tester.tap(find.byKey(const ValueKey('community-nationality')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('community-choice-ca')));
+      await tester.pumpAndSettle();
+      await join(tester);
+      expect(repo.last!.occupation, 'Designer');
+      expect(repo.last!.communityId, 'dubai');
+    },
+  );
 }

@@ -11,6 +11,8 @@ abstract class CommunityInput with _$CommunityInput {
     String? nationalityId,
     @FormControlAnnotation(validators: [RequiredValidator()])
     String? communityId,
-    @FormControlAnnotation() @Default('') String occupation,
+    @FormControlAnnotation(validators: [MaxLengthValidator(150)])
+    @Default('')
+    String occupation,
   }) = _CommunityInput;
 }

@@ -203,7 +203,10 @@ class _AccountBodyState extends State<_AccountBody> {
       if (_communityOpen) return;
       _communityOpen = true;
       try {
-        await CommunitySheet.show(context);
+        final joined = await CommunitySheet.show(context);
+        if (mounted && joined && !widget.guest) {
+          await context.read<AccountCubit>().load();
+        }
       } finally {
         _communityOpen = false;
       }

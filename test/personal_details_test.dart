@@ -346,4 +346,23 @@ void main() {
       expect(result.$2.lastPhoto!.name, 'avatar.jpg');
     },
   );
+  testWidgets('profile server validation maps to email and clears on edit', (
+    tester,
+  ) async {
+    final result = await open(tester);
+    result.$2.saveDetailsFailure = const ServerFailure(
+      errorCode: ServerErrorCode.wrongInput,
+      statusCode: 422,
+      fieldErrors: {
+        'email': ['Email is already used.'],
+      },
+    );
+    await save(tester);
+    expect(find.text('Email is already used.'), findsOneWidget);
+    result.$2.saveDetailsFailure = null;
+    await tester.enterText(field('details-email'), 'new@example.com');
+    await save(tester);
+    expect(result.$2.lastSaved!.email, 'new@example.com');
+    expect(find.byType(PersonalDetailsScreen), findsNothing);
+  });
 }

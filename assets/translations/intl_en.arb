@@ -648,5 +648,19 @@
         "type": "String"
       }
     }
-  }
+  },
+  "recovery_new_password": "New password",
+  "recovery_complete": "Password changed. Please sign in with your new password.",
+  "recovery_password_rules": "Use 8–100 characters, including uppercase, lowercase and a number.",
+  "save_box_enter_pin": "Enter your four-digit PIN",
+  "save_box_open": "Open Save Box",
+  "save_box_forgot_pin": "Forgot PIN?",
+  "save_box_reset_sent": "Verification email sent. Use the link in your email to confirm the PIN reset.",
+  "save_box_upload": "Upload file",
+  "save_box_delete": "Delete",
+  "save_box_delete_question": "Delete this file?",
+  "save_box_empty": "No files in your Save Box yet.",
+  "save_box_lock": "Lock Save Box",
+  "save_box_file_size": "Choose a nonempty file smaller than 25 MB.",
+  "visa_passport_saved": "Default passport nationality saved."
 }

@@ -18,12 +18,14 @@ class CommunitySelector extends StatelessWidget {
     required this.choices,
     required this.icon,
     required this.chevron,
+    this.onSelected,
     super.key,
   });
   final FormControl<String> control;
   final String label;
   final List<CommunityChoice> choices;
   final SvgGenImage icon, chevron;
+  final ValueChanged<String>? onSelected;
   Future<void> _choose(BuildContext context) async {
     if (!control.enabled) return;
     final selected = await BaseSheet.show<String>(
@@ -59,6 +61,7 @@ class CommunitySelector extends StatelessWidget {
     );
     if (context.mounted && control.enabled && selected != null) {
       control.updateValue(selected);
+      onSelected?.call(selected);
     }
   }
 

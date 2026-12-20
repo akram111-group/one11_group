@@ -26,7 +26,7 @@ import 'community_styles.dart';
 
 class CommunitySheet extends StatefulWidget {
   const CommunitySheet({super.key});
-  static Future<void> show(BuildContext context) async {
+  static Future<bool> show(BuildContext context) async {
     FocusManager.instance.primaryFocus?.unfocus();
     final auth = getIt<AuthCubit>();
     if (auth.state == AuthStatus.unknown) {
@@ -38,13 +38,13 @@ class CommunitySheet extends StatefulWidget {
             const CacheFailure().localizedMessage(context),
           );
         }
-        return;
+        return false;
       }
     }
-    if (!context.mounted) return;
+    if (!context.mounted) return false;
     if (auth.state != AuthStatus.authenticated) {
       await context.router.root.push(SignInRoute());
-      return;
+      return false;
     }
     final success = context.l10n.community_success;
     final joined = await BaseSheet.show<bool>(
@@ -63,6 +63,7 @@ class CommunitySheet extends StatefulWidget {
       ),
     );
     if (joined == true) getIt<NavigationService>().showMessage(success);
+    return joined == true;
   }
 
   @override
@@ -124,7 +125,23 @@ class _CommunitySheetState extends State<CommunitySheet> {
       ),
       photo: _photo,
     );
-    if (mounted) form.form.markAsEnabled();
+    if (mounted) {
+      form.form.markAsEnabled();
+      final failure = cubit.state.failure;
+      if (failure is ServerFailure) {
+        final controls = {
+          'nationality': form.nationalityIdControl,
+          'social_community_id': form.communityIdControl,
+          'job_title': form.occupationControl,
+        };
+        for (final error in failure.fieldErrors.entries) {
+          if (error.value.isNotEmpty) {
+            controls[error.key]?.setErrors({'server': error.value.first});
+            controls[error.key]?.markAsTouched();
+          }
+        }
+      }
+    }
   }
 
   @override
@@ -240,12 +257,27 @@ class _CommunitySheetState extends State<CommunitySheet> {
                   picking: _picking,
                   busy: state.status == RequestStatus.loading,
                   onPhoto: _pickPhoto,
+                  onNationalityChanged: (nationality) {
+                    if (setup.nationalityId == nationality &&
+                        setup.communities.isNotEmpty &&
+                        state.status != RequestStatus.failure) {
+                      return;
+                    }
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    form.communityIdControl.reset();
+                    context.read<CommunityCubit>().selectNationality(
+                      nationality,
+                      occupation: form.occupationControl.value ?? '',
+                    );
+                  },
                   onJoin: () => _join(form, setup),
                   error:
                       _photoError ??
                       (state.status == RequestStatus.failure
                           ? state.failure!.localizedMessage(context)
-                          : _attempted && !form.form.valid
+                          : _attempted &&
+                                (!form.nationalityIdControl.valid ||
+                                    !form.communityIdControl.valid)
                           ? context.l10n.community_required
                           : null),
                 ),

@@ -109,6 +109,10 @@ class _HomeViewState extends State<_HomeView> {
         authenticated: auth.state == AuthStatus.authenticated,
       );
       if (!mounted || action == null) return;
+      if (action == SafetyBoxAction.open) {
+        await context.router.root.push(const SaveBoxRoute());
+        return;
+      }
       if (action == SafetyBoxAction.account) {
         if (getIt<AuthCubit>().state == AuthStatus.authenticated) {
           AutoTabsRouter.of(context).navigate(const AccountRoute());
@@ -184,7 +188,11 @@ class _HomeViewState extends State<_HomeView> {
     } else if (destination == HomeDestination.realEstate) {
       context.router.root.push(const RealEstateRoute());
     } else if (destination == HomeDestination.signIn) {
-      context.router.root.push(SignInRoute());
+      if (getIt<AuthCubit>().state == AuthStatus.authenticated) {
+        AutoTabsRouter.of(context).navigate(const AccountRoute());
+      } else {
+        context.router.root.push(SignInRoute());
+      }
     } else {
       getIt<NavigationService>().showMessage(
         context.l10n.page_unavailable_message,
@@ -243,34 +251,39 @@ class _HomeViewState extends State<_HomeView> {
                       },
                       slivers: [
                         SliverToBoxAdapter(
-                          child: HomeHeroSection(
-                            key: _heroKey,
-                            scrollController: _scroll,
-                            overview: overview!,
-                            onServices: () =>
-                                _navigate(HomeDestination.services),
-                            onSignIn: () => _navigate(HomeDestination.signIn),
-                            onSafetyBox: () =>
-                                _navigate(HomeDestination.safetyBox),
-                            onTheme: () => _changePreference(
-                              () => settings.setThemeMode(
-                                context.theme.brightness == Brightness.light
-                                    ? ThemeMode.dark
-                                    : ThemeMode.light,
+                          child: BlocBuilder<AuthCubit, AuthStatus>(
+                            bloc: getIt<AuthCubit>(),
+                            builder: (context, authStatus) => HomeHeroSection(
+                              authenticated:
+                                  authStatus == AuthStatus.authenticated,
+                              key: _heroKey,
+                              scrollController: _scroll,
+                              overview: overview!,
+                              onServices: () =>
+                                  _navigate(HomeDestination.services),
+                              onSignIn: () => _navigate(HomeDestination.signIn),
+                              onSafetyBox: () =>
+                                  _navigate(HomeDestination.safetyBox),
+                              onTheme: () => _changePreference(
+                                () => settings.setThemeMode(
+                                  context.theme.brightness == Brightness.light
+                                      ? ThemeMode.dark
+                                      : ThemeMode.light,
+                                ),
                               ),
-                            ),
-                            onLanguage: () => _changePreference(
-                              () => settings.setLanguage(
-                                settings.language == LanguageEnum.english
-                                    ? LanguageEnum.arabic
-                                    : LanguageEnum.english,
+                              onLanguage: () => _changePreference(
+                                () => settings.setLanguage(
+                                  settings.language == LanguageEnum.english
+                                      ? LanguageEnum.arabic
+                                      : LanguageEnum.english,
+                                ),
                               ),
                             ),
                           ),
                         ),
                         SliverToBoxAdapter(
                           child: HomeContent(
-                            overview: overview,
+                            overview: overview!,
                             form: form,
                             quickAccessKey: _quickAccessKey,
                             communityVisible: _communityVisible,

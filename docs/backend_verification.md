@@ -20,18 +20,15 @@ sign-in; this review checks the complete collection against that implementation.
   SMS delivery diagnostics are removed while retaining email-login guidance.
 - Verify/resend disable one another while pending. No OTP expiry or resend
   cooldown is invented. Disposed or superseded requests cannot replace a newer
-  session. Profile retrieval remains a separate pending endpoint integration.
+  session. Profile retrieval is integrated on Account/Personal Details entry; see backend_profile.md.
 
 ## Password recovery dependency
 
 The `Verify OTP - Password Reset Flow` scenario adds `type: resetPassword`.
-According to the supplied documentation, its reset authorization is stored in
-the server session and requires cookies on the subsequent password request.
-The current mobile login verification uses Bearer tokens without a cookie jar.
-This password-recovery variant is **not implemented** by the regular login flow;
-it must be connected with Forgot Password / Set New Password and the documented
-session-cookie lifecycle. A returned login token alone does not establish that
-the password reset window will work.
+It is now connected through Forgot Password using a separate in-memory reset
+workflow and the public reset-password endpoint. See
+[backend_password_recovery.md](backend_password_recovery.md) for its backend
+limitations, validation and live acceptance limits.
 
 ## Validation
 

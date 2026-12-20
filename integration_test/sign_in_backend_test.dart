@@ -15,7 +15,6 @@ import 'package:one11_group/main.dart' as application;
 import 'package:one11_group/src/app.dart';
 import 'fixtures/sign_in_fixture.dart';
 import 'fixtures/verification_fixture.dart';
-import 'fixtures/account_fixture.dart';
 import 'fixtures/logout_http_fixture.dart';
 
 void main() {
@@ -129,21 +128,110 @@ void main() {
       expect(restoredAuth.state, AuthStatus.authenticated);
       final logoutHttp = LogoutHttpFixture();
       getIt<Dio>().httpClientAdapter = logoutHttp;
-      await AccountDesignFixture.install();
       unawaited(
         getIt<AppRouter>().replaceAll([
           const HomeRoute(children: [AccountRoute()]),
         ]),
       );
       await tester.pumpAndSettle();
-      await tap('account-row-signOut');
-      await tap('account-confirm-sign-out');
-      expect(logoutHttp.requests.length, 1);
+      expect(find.text('Native Client'), findsOneWidget);
+      expect(find.text('native@example.com'), findsOneWidget);
+      await binding.takeScreenshot('profile-backend-ios');
+      await tap('account-row-community');
+      await tap('community-nationality');
+      await tap('community-choice-Canada');
+      await enter('community-occupation', 'Designer');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await binding.takeScreenshot('community-backend-ios');
+      await tap('community-join');
+      expect(find.byKey(const ValueKey('community-sheet')), findsNothing);
+      final joinRequest = logoutHttp.requests
+          .where((request) => request.uri.path == '/api/user-community/join')
+          .single;
+      expect(joinRequest.method, 'POST');
+      expect(joinRequest.headers['Authorization'], 'Bearer verified-test-only');
+      final joinForm = joinRequest.data as FormData;
+      expect(Map.fromEntries(joinForm.fields), {
+        'nationality': 'Canada',
+        'job_title': 'Designer',
+      });
+      expect(joinForm.files, isEmpty);
+
+      unawaited(getIt<AppRouter>().push(VisaRoute()));
+      await tester.pumpAndSettle();
+      expect(find.text('India'), findsOneWidget);
+      await tap('visa-passport');
+      final country = find.byKey(const ValueKey('visa-choice-GB'));
+      if (country.evaluate().isEmpty) {
+        final search = find.byKey(const ValueKey('selection-search'));
+        await tester.tap(search);
+        await tester.pumpAndSettle();
+        await tester.enterText(search, 'GB');
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+      }
+      await tester.ensureVisible(country);
+      await tester.tap(country);
+      await tester.pumpAndSettle();
+      expect(find.text('United Kingdom'), findsOneWidget);
+      final nationalityRequest = logoutHttp.requests
+          .where((request) => request.uri.path == '/api/profile/nationality')
+          .single;
+      expect(nationalityRequest.method, 'POST');
+      expect(nationalityRequest.data, {'nationality': 'GB'});
       expect(
-        logoutHttp.requests.single.headers['Authorization'],
+        nationalityRequest.headers['Authorization'],
         'Bearer verified-test-only',
       );
-      expect(logoutHttp.requests.single.headers['Accept'], 'application/json');
+      await binding.takeScreenshot('visa-nationality-ios');
+      await getIt<AppRouter>().maybePop();
+      await tester.pumpAndSettle();
+      unawaited(getIt<AppRouter>().push(const SaveBoxRoute()));
+      await tester.pumpAndSettle();
+      await enter('save-box-pin', '0000');
+      await tap('save-box-open');
+      expect(find.text('Invalid PIN'), findsOneWidget);
+      expect(find.text('document.pdf'), findsNothing);
+      await enter('save-box-pin', '0123');
+      await tap('save-box-open');
+      expect(find.text('document.pdf'), findsOneWidget);
+      await binding.takeScreenshot('save-box-ios-unlocked');
+      await tester.tap(find.byIcon(Icons.delete_outline));
+      await tester.pumpAndSettle();
+      await tap('save-box-confirm-delete');
+      expect(find.text('document.pdf'), findsNothing);
+      await tap('save-box-lock');
+      await tap('save-box-reset');
+      expect(find.byKey(const ValueKey('save-box-pin')), findsOneWidget);
+      expect(find.byKey(const ValueKey('save-box-upload')), findsNothing);
+      final pinRequests = logoutHttp.requests
+          .where((request) => request.uri.path == '/api/user-files')
+          .toList();
+      expect(pinRequests.length, 2);
+      expect(
+        pinRequests.last.headers['Authorization'],
+        'Bearer verified-test-only',
+      );
+      await getIt<AppRouter>().maybePop();
+      await tester.pumpAndSettle();
+      await tap('account-row-signOut');
+      await tap('account-confirm-sign-out');
+      final profileRequest = logoutHttp.requests
+          .where((request) => request.uri.path == '/api/profile')
+          .first;
+      expect(
+        profileRequest.headers['Authorization'],
+        'Bearer verified-test-only',
+      );
+      final logoutRequest = logoutHttp.requests
+          .where((request) => request.uri.path == '/api/logout')
+          .single;
+      expect(
+        logoutRequest.headers['Authorization'],
+        'Bearer verified-test-only',
+      );
+      expect(logoutRequest.headers['Accept'], 'application/json');
       expect(getIt<AppRouter>().current.name, SignInRoute.name);
       expect(await restoredStorage.read(), isNull);
       expect(restoredAuth.state, AuthStatus.unauthenticated);

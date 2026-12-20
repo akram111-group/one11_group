@@ -648,5 +648,19 @@
         "type": "String"
       }
     }
-  }
+  },
+  "recovery_new_password": "كلمة المرور الجديدة",
+  "recovery_complete": "تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة.",
+  "recovery_password_rules": "استخدم من 8 إلى 100 حرف، بما فيها حرف كبير وحرف صغير ورقم.",
+  "save_box_enter_pin": "أدخل رمز PIN المكوّن من أربعة أرقام",
+  "save_box_open": "فتح الخزنة",
+  "save_box_forgot_pin": "نسيت رمز PIN؟",
+  "save_box_reset_sent": "تم إرسال رسالة التحقق. استخدم الرابط في بريدك لتأكيد إعادة تعيين رمز PIN.",
+  "save_box_upload": "رفع ملف",
+  "save_box_delete": "حذف",
+  "save_box_delete_question": "هل تريد حذف هذا الملف؟",
+  "save_box_empty": "لا توجد ملفات في خزنتك بعد.",
+  "save_box_lock": "قفل الخزنة",
+  "save_box_file_size": "اختر ملفًا غير فارغ حجمه أقل من 25 ميغابايت.",
+  "visa_passport_saved": "تم حفظ جنسية جواز السفر الافتراضية."
 }

@@ -29,6 +29,7 @@ import 'appointments_design_test.dart' as audit_23;
 import 'citizenship_design_test.dart' as audit_24;
 import 'real_estate_design_test.dart' as audit_25;
 import 'sign_in_backend_test.dart' as audit_26;
+import 'password_recovery_backend_test.dart' as audit_27;
 
 /// Force cached asset layers to repaint in native integration captures.
 class AppDesignAuditBinding extends IntegrationTestWidgetsFlutterBinding {
@@ -61,6 +62,19 @@ void main() {
   tearDown(() async {
     await resetInjection();
   });
+  if (const bool.fromEnvironment('AUDIT_AUTH_PROFILE_ONLY')) {
+    group('sign in', audit_1.main);
+    group('create account', audit_2.main);
+    group('account', audit_6.main);
+    group('personal details', audit_7.main);
+    group('safety box pin', audit_8.main);
+    group('safety box', audit_9.main);
+    group('community', audit_11.main);
+    group('visa', audit_17.main);
+    group('backend sign in', audit_26.main);
+    group('recovery', audit_27.main);
+    return;
+  }
   if (const bool.fromEnvironment('AUDIT_VISUAL_POLISH_ONLY')) {
     group('sign in', audit_1.main);
     group('services', audit_5.main);
@@ -92,6 +106,7 @@ void main() {
   group('create account', audit_2.main);
   group('uae pass sign up', audit_3.main);
   group('backend sign in', audit_26.main);
+  group('recovery', audit_27.main);
   if (const bool.fromEnvironment('AUDIT_AUTH_ONLY')) return;
   group('home', audit_4.main);
   group('services', audit_5.main);
