@@ -8,7 +8,9 @@ part 'suggestion_input.gform.dart';
 @ReactiveFormAnnotation()
 abstract class SuggestionInput with _$SuggestionInput {
   const factory SuggestionInput({
-    @FormControlAnnotation(validators: [RequiredValidator()])
+    @FormControlAnnotation(
+      validators: [RequiredValidator(), MaxLengthValidator(255)],
+    )
     @Default('')
     String firstName,
     @FormControlAnnotation(validators: [RequiredValidator(), EmailValidator()])

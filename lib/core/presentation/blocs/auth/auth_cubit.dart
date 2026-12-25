@@ -42,6 +42,13 @@ class AuthCubit extends Cubit<AuthStatus> {
     if (!isClosed && revision == _revision) emit(AuthStatus.unauthenticated);
   }
 
+  /// Retain an enrolled saved token while closing local private access.
+  void lockSavedSession() {
+    ++_revision;
+    _storage.lockBiometrics();
+    if (!isClosed) emit(AuthStatus.unauthenticated);
+  }
+
   /// Ignore an old response if the user has signed in since that request.
   Future<void> expireIfCurrent(int revision, String accessToken) async {
     if (_revision != revision) return;

@@ -46,7 +46,7 @@ void main() {
       () => Future.wait([
         for (final article in repo.catalogue.articles)
           precacheImage(
-            AssetImage(article.image.path),
+            AssetImage(article.image!.path),
             tester.element(find.byType(NewsScreen)),
           ),
       ]),
@@ -141,7 +141,7 @@ void main() {
         of: article(item.id),
         matching: find.byType(Image),
       );
-      expect(tester.widget<Image>(image).image, AssetImage(item.image.path));
+      expect(tester.widget<Image>(image).image, AssetImage(item.image!.path));
       final rect = tester.getRect(image);
       if (item.featured) {
         expect(rect.width, closeTo(353, .1));
@@ -189,7 +189,7 @@ void main() {
     expect(article('canada-election'), findsOneWidget);
     expect(
       tester.widget<NewsFilters>(find.byType(NewsFilters)).selected,
-      NewsCountry.canada,
+      'canada',
     );
     repo.failure = null;
     repo.catalogue = NewsCatalogue(articles: []);

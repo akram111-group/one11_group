@@ -7,6 +7,7 @@ import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/widgets/base_empty_widget.dart';
 import '../../../../core/presentation/widgets/base_error_widget.dart';
+import '../../../../core/presentation/widgets/base_shimmer_widget.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
@@ -37,7 +38,7 @@ class _NewsView extends StatefulWidget {
 
 class _NewsViewState extends State<_NewsView> {
   final _scroll = ScrollController();
-  NewsCountry? _country;
+  String? _categoryId;
   bool _openingArticle = false;
   @override
   void dispose() {
@@ -45,8 +46,8 @@ class _NewsViewState extends State<_NewsView> {
     super.dispose();
   }
 
-  void _select(NewsCountry? country) {
-    setState(() => _country = country);
+  void _select(String? categoryId) {
+    setState(() => _categoryId = categoryId);
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
@@ -71,8 +72,14 @@ class _NewsViewState extends State<_NewsView> {
     ),
     builder: (context, state) {
       final data = state.data;
+      final selected =
+          data != null && !data.categories.any((c) => c.id == _categoryId)
+          ? null
+          : _categoryId;
       final articles = data?.articles
-          .where((article) => _country == null || article.country == _country)
+          .where(
+            (article) => selected == null || article.categoryId == selected,
+          )
           .toList();
       final light = context.theme.brightness == Brightness.light;
       return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -171,22 +178,53 @@ class _NewsViewState extends State<_NewsView> {
                         child: Padding(
                           padding: EdgeInsets.only(top: 10.0.hMax),
                           child: NewsFilters(
-                            selected: _country,
+                            selected: selected,
+                            categories: data?.categories ?? const [],
                             onSelected: _select,
                           ),
                         ),
                       ),
-                      if (data == null)
+                      if (data == null && state.status != RequestStatus.failure)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 20.0.wMin,
+                              vertical: 14.0.hMax,
+                            ),
+                            child: const ListSkeleton(
+                              thumbnail: true,
+                              header: Column(
+                                children: [
+                                  AspectRatio(
+                                    aspectRatio: 329.521 / 185.764,
+                                    child: SkeletonBlock(
+                                      height: double.infinity,
+                                      radius: 22,
+                                    ),
+                                  ),
+                                  SizedBox(height: 16),
+                                  SkeletonBlock(height: 18),
+                                  SizedBox(height: 8),
+                                  Align(
+                                    alignment: AlignmentDirectional.centerStart,
+                                    child: FractionallySizedBox(
+                                      widthFactor: .7,
+                                      child: SkeletonBlock(height: 14),
+                                    ),
+                                  ),
+                                  SizedBox(height: 16),
+                                ],
+                              ),
+                            ),
+                          ),
+                        )
+                      else if (data == null)
                         SliverFillRemaining(
                           hasScrollBody: false,
-                          child: state.status == RequestStatus.failure
-                              ? BaseErrorWidget(
-                                  failure: state.failure,
-                                  onRetry: context.read<NewsCubit>().load,
-                                )
-                              : const Center(
-                                  child: CircularProgressIndicator.adaptive(),
-                                ),
+                          child: BaseErrorWidget(
+                            failure: state.failure,
+                            onRetry: context.read<NewsCubit>().load,
+                          ),
                         )
                       else if (articles!.isEmpty)
                         SliverFillRemaining(

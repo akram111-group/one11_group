@@ -8,6 +8,7 @@ import '../../../../injection.dart';
 class ApplicationSession extends StatefulWidget {
   const ApplicationSession({required this.builder, super.key});
   final Widget Function(bool authenticated) builder;
+  static final applicationCreated = ValueNotifier<int>(0);
   @override
   State<ApplicationSession> createState() => _ApplicationSessionState();
 }

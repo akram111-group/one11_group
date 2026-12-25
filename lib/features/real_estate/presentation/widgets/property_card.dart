@@ -35,7 +35,7 @@ class PropertyCard extends StatelessWidget {
                 onTap: onOpen,
                 child: AspectRatio(
                   aspectRatio: 322.053 / 201.633,
-                  child: PropertyImage(image: p.images.first),
+                  child: PropertyImage(image: p.images.firstOrNull ?? Uri()),
                 ),
               ),
               if (p.residencyEligible)
@@ -237,7 +237,9 @@ class PropertyCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        PropertyStyles.type(context, p.type),
+                        p.type == PropertyType.other
+                            ? p.typeLabel
+                            : PropertyStyles.type(context, p.type),
                         style: PropertyStyles.text(
                           context,
                           AppTypography.propertyDisclaimer,

@@ -90,19 +90,21 @@ class _CountryViewState extends State<_CountryView> {
   }
 
   Future<void> _estimate(CitizenshipCountry country) => _open(
-    () => context.router.root.push(
-      CalculatorApplicantRoute(
-        programme: CalculatorProgramme(
-          id: country.id,
-          name: country.name.english,
-          arabicName: country.name.arabic,
-          category: CalculatorProgrammeCategory.citizenship,
-          minimumInvestment: country.minimumInvestment,
-          currency: 'USD',
-          image: country.image,
-        ),
-      ),
-    ),
+    () => country.content != null
+        ? context.router.root.push(CalculatorRoute())
+        : context.router.root.push(
+            CalculatorApplicantRoute(
+              programme: CalculatorProgramme(
+                id: country.id,
+                name: country.name.english,
+                arabicName: country.name.arabic,
+                category: CalculatorProgrammeCategory.citizenship,
+                minimumInvestment: country.minimumInvestment,
+                currency: 'USD',
+                image: country.image,
+              ),
+            ),
+          ),
   );
   @override
   Widget build(BuildContext context) =>
@@ -164,9 +166,15 @@ class _CountryViewState extends State<_CountryView> {
                       children: [
                         CountrySummary(country: country),
                         SizedBox(height: 20.0.hMax),
-                        CountryTabs(selected: _tab, onChanged: _select),
+                        CountryTabs(
+                          selected: _tab,
+                          onChanged: _select,
+                          showDetails: country.content != null,
+                        ),
                         SizedBox(height: 20.0.hMax),
-                        if (info == null)
+                        if (country.content case final ProgrammeContent content)
+                          _ProgrammeContentView(content: content, tab: _tab)
+                        else if (info == null)
                           BaseEmptyWidget(
                             message: context.l10n.citizenship_details_pending,
                           )
@@ -199,4 +207,22 @@ class _CountryViewState extends State<_CountryView> {
           );
         },
       );
+}
+
+class _ProgrammeContentView extends StatelessWidget {
+  const _ProgrammeContentView({required this.content, required this.tab});
+  final ProgrammeContent content;
+  final CitizenshipTab tab;
+  @override
+  Widget build(BuildContext context) {
+    final text = CitizenshipStyles.label(context, switch (tab) {
+      CitizenshipTab.overview => content.intro,
+      CitizenshipTab.steps => content.details,
+      CitizenshipTab.documents => content.documents,
+    });
+    if (text.isEmpty) {
+      return BaseEmptyWidget(message: context.l10n.citizenship_details_pending);
+    }
+    return SelectableText(text, style: context.bodyLarge);
+  }
 }

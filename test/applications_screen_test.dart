@@ -1,4 +1,9 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:flutter/rendering.dart';
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/services.dart';
 import 'package:dartz/dartz.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -27,13 +32,29 @@ class RepositorySpy extends DesignApplicationsRepository {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(loadAuthFonts);
+  setUpAll(() async {
+    await (FontLoader(
+      'MaterialIcons',
+    )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+    // Widget tests have no platform fallback for Arabic glyphs.
+    if (const bool.fromEnvironment('SAVE_APPLICATION_PREVIEWS') &&
+        Platform.isMacOS) {
+      final arabic = File('/System/Library/Fonts/SFArabic.ttf');
+      if (await arabic.exists()) {
+        await (FontLoader('Nunito')..addFont(
+              arabic.readAsBytes().then((bytes) => ByteData.sublistView(bytes)),
+            ))
+            .load();
+      }
+    }
+    await loadAuthFonts();
+  });
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
   });
   tearDown(resetInjection);
-  Future<void> open(
+  Future<GlobalKey> open(
     WidgetTester tester, {
     bool guest = false,
     bool detail = false,
@@ -41,7 +62,7 @@ void main() {
     ThemeMode theme = ThemeMode.light,
     RepositorySpy? repository,
   }) async {
-    await pumpAuthApp(
+    return pumpAuthApp(
       tester,
       route: HomeRoute(
         children: [
@@ -77,6 +98,176 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> preview(WidgetTester tester, GlobalKey key, String name) async {
+    if (!const bool.fromEnvironment('SAVE_APPLICATION_PREVIEWS')) return;
+    await tester.runAsync(() async {
+      final boundary =
+          key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await boundary.toImage(pixelRatio: 1.5);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      final file = File('tmp/applications-review/$name.png');
+      await file.parent.create(recursive: true);
+      await file.writeAsBytes(bytes!.buffer.asUint8List());
+      image.dispose();
+    });
+  }
+
+  for (final language in LanguageEnum.values) {
+    for (final filtered in [true, false]) {
+      for (final compact in [true, false]) {
+        testWidgets(
+          'empty applications ${language.name} filtered=$filtered compact=$compact',
+          (tester) async {
+            tester.view.devicePixelRatio = 1;
+            tester.view.physicalSize = compact
+                ? const Size(320, 568)
+                : const Size(402, 874);
+            tester.platformDispatcher.textScaleFactorTestValue = compact
+                ? 2
+                : 1;
+            addTearDown(tester.view.resetPhysicalSize);
+            addTearDown(tester.view.resetDevicePixelRatio);
+            addTearDown(
+              tester.platformDispatcher.clearTextScaleFactorTestValue,
+            );
+            final repo = RepositorySpy();
+            if (!filtered) {
+              repo.response = Completer()..complete(const Right([]));
+            }
+            final key = await open(
+              tester,
+              repository: repo,
+              language: language,
+              theme: language == LanguageEnum.arabic
+                  ? ThemeMode.dark
+                  : ThemeMode.light,
+            );
+            await tester.pumpAndSettle();
+            if (filtered) {
+              await tap(tester, 'applications-filter-inProgress');
+              await tap(tester, 'applications-owner');
+              await tap(tester, 'applications-owner-design-fatima');
+            }
+            expect(tester.takeException(), isNull);
+            expect(
+              find.byKey(const ValueKey('applications-start')),
+              findsOneWidget,
+            );
+            expect(
+              find.byKey(const ValueKey('applications-clear')),
+              findsNothing,
+            );
+            expect(find.text('Clear filters'), findsNothing);
+            expect(find.text('مسح عوامل التصفية'), findsNothing);
+            if (!compact) {
+              await preview(
+                tester,
+                key,
+                '${language.name}-${filtered ? "filtered" : "first"}',
+              );
+            }
+            if (filtered) {
+              expect(
+                find.byKey(const ValueKey('application-CBI-2041')),
+                findsNothing,
+              );
+              await tap(tester, 'applications-filter-all');
+              await tap(tester, 'applications-owner');
+              await tap(tester, 'applications-owner-all');
+              expect(
+                find.byKey(const ValueKey('application-CBI-2041')),
+                findsOneWidget,
+              );
+              expect(
+                find.byKey(const ValueKey('application-ATT-1987')),
+                findsOneWidget,
+              );
+              expect(repo.calls, 1);
+            } else {
+              expect(
+                find.byKey(const ValueKey('applications-owner')),
+                findsNothing,
+              );
+              expect(
+                find.byKey(const ValueKey('applications-filter-all')),
+                findsNothing,
+              );
+              expect(
+                find.byKey(const ValueKey('applications-count')),
+                findsNothing,
+              );
+              await tap(tester, 'applications-start');
+              expect(
+                find.byKey(const ValueKey('services-screen')),
+                findsOneWidget,
+              );
+            }
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
+    }
+  }
+  testWidgets(
+    'status filters have a single fill while pressed and after selection',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(402, 874);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final key = await open(tester);
+      final filter = find.byKey(
+        const ValueKey('applications-filter-inProgress'),
+      );
+
+      // Capture the whole touch target, including the area above and below the pill.
+      Future<List<int>> pixels() async {
+        final rect = tester.getRect(filter);
+        final boundary =
+            key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        final bytes = await tester.runAsync(() async {
+          final image = await boundary.toImage();
+          try {
+            final data = (await image.toByteData())!.buffer.asUint8List();
+            return [
+              for (var y = rect.top.ceil(); y < rect.bottom.floor(); y++)
+                ...data.sublist(
+                  (y * image.width + rect.left.ceil()) * 4,
+                  (y * image.width + rect.right.floor()) * 4,
+                ),
+            ];
+          } finally {
+            image.dispose();
+          }
+        });
+        return bytes!;
+      }
+
+      for (var i = 0; i < 2; i++) {
+        final idle = await pixels();
+        final gesture = await tester.startGesture(tester.getCenter(filter));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 160));
+        await tester.pump(const Duration(milliseconds: 160));
+        expect(
+          listEquals(await pixels(), idle),
+          isTrue,
+          reason: 'Press added a shadow',
+        );
+        await gesture.up();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 40));
+        final selected = await pixels();
+        await tester.pumpAndSettle();
+        expect(
+          listEquals(await pixels(), selected),
+          isTrue,
+          reason: 'Overlay lingered after release',
+        );
+        expect(find.text('1 application'), findsOneWidget);
+      }
+    },
+  );
   testWidgets('status and owner filters derive counts and preserve selection', (
     tester,
   ) async {
@@ -91,6 +282,74 @@ void main() {
     expect(find.text('0 applications'), findsOneWidget);
     await tap(tester, 'applications-filter-all');
     expect(find.text('3 applications'), findsOneWidget);
+  });
+  testWidgets('a missing owner resets on refresh without clearing the status', (
+    tester,
+  ) async {
+    final repo = RepositorySpy();
+    await open(tester, repository: repo);
+    final records = (await repo.getApplications()).getOrElse(
+      () => fail('Fixture'),
+    );
+    Future<void> refresh(List<ApplicationRecord> rows) async {
+      repo.response = Completer()..complete(Right(rows));
+      await tester
+          .widget<RefreshIndicator>(
+            find.descendant(
+              of: find.byKey(const ValueKey('applications-screen')),
+              matching: find.byType(RefreshIndicator),
+            ),
+          )
+          .onRefresh();
+      await tester.pumpAndSettle();
+    }
+
+    await tap(tester, 'applications-owner');
+    await tap(tester, 'applications-owner-design-fatima');
+    await refresh(records);
+    expect(find.text('1 application'), findsOneWidget);
+    final remaining = records
+        .where((r) => r.owner.id == 'design-ahmed')
+        .toList();
+    // The API currently keys applicants by name. A corrected name changes
+    // that key even if the application reference stays the same.
+    final previous = records.singleWhere((r) => r.owner.id == 'design-fatima');
+    final renamed = ApplicationRecord(
+      id: previous.id,
+      title: previous.title,
+      arabicTitle: previous.arabicTitle,
+      status: previous.status,
+      owner: const ApplicationOwner('Fatma', 'Fatma', 'فاطمة'),
+      submitted: previous.submitted,
+      type: previous.type,
+      arabicType: previous.arabicType,
+      note: previous.note,
+      arabicNote: previous.arabicNote,
+    );
+    await refresh([...remaining, renamed]);
+    expect(find.text('4 applications'), findsOneWidget);
+    await refresh(records);
+    await tap(tester, 'applications-owner');
+    await tap(tester, 'applications-owner-design-fatima');
+    await refresh(remaining);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('applications-owner')),
+        matching: find.text('All'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('3 applications'), findsOneWidget);
+    await refresh(records);
+    expect(find.text('4 applications'), findsOneWidget);
+
+    await tap(tester, 'applications-filter-inProgress');
+    await tap(tester, 'applications-owner');
+    await tap(tester, 'applications-owner-design-fatima');
+    expect(find.text('0 applications'), findsOneWidget);
+    await refresh(remaining);
+    expect(find.text('1 application'), findsOneWidget);
+    expect(find.byKey(const ValueKey('application-CBI-2041')), findsOneWidget);
   });
   testWidgets('details match chosen record and back retains list filter', (
     tester,

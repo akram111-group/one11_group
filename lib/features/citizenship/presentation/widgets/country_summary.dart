@@ -28,106 +28,111 @@ class CountrySummary extends StatelessWidget {
         style: CitizenshipStyles.text(context, AppTypography.citizenshipTitle),
       ),
       SizedBox(height: 16.0.hMax),
-      LayoutBuilder(
-        builder: (context, bounds) {
-          final a = Assets.icons.svg.citizenship;
-          final metrics = [
-            (
-              a.minimumMetric,
-              context.l10n.citizenship_from,
-              CitizenshipStyles.amount(context, country.minimumInvestment),
-            ),
-            (
-              a.timelineMetric,
-              context.l10n.citizenship_timeline,
-              CitizenshipStyles.label(context, country.timeline),
-            ),
-            (
-              a.travelMetric,
-              context.l10n.citizenship_visa_free,
-              context.l10n.citizenship_country_count(
-                CitizenshipStyles.number(context, country.visaFreeCountries),
+      if (country.hasMetrics)
+        LayoutBuilder(
+          builder: (context, bounds) {
+            final a = Assets.icons.svg.citizenship;
+            final metrics = [
+              (
+                a.minimumMetric,
+                context.l10n.citizenship_from,
+                CitizenshipStyles.amount(context, country.minimumInvestment!),
               ),
-            ),
-          ];
-          final stacked =
-              bounds.maxWidth < 300 ||
-              MediaQuery.textScalerOf(context).scale(13.5) > 20;
-          Widget metric((SvgGenImage, String, String) item) => Container(
-            constraints: BoxConstraints(minHeight: stacked ? 0 : 102.0.hMax),
-            decoration: BoxDecoration(
-              color: context.colors.accountCardSurface,
-              borderRadius: BorderRadius.circular(16.0.wMin),
-            ),
-            padding: EdgeInsets.all(12.0.wMin),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                CitizenshipStyles.icon(
-                  item.$1,
-                  size: 20,
-                  color: context.colors.gold500,
+              (
+                a.timelineMetric,
+                context.l10n.citizenship_timeline,
+                CitizenshipStyles.label(context, country.timeline!),
+              ),
+              (
+                a.travelMetric,
+                context.l10n.citizenship_visa_free,
+                context.l10n.citizenship_country_count(
+                  CitizenshipStyles.number(context, country.visaFreeCountries!),
                 ),
-                SizedBox(height: 8.0.hMax),
-                Text(
-                  item.$2,
-                  style: CitizenshipStyles.text(
-                    context,
-                    AppTypography.citizenshipMetricCaption,
-                    color: context.colors.accountSupportingText,
+              ),
+            ];
+            final stacked =
+                bounds.maxWidth < 300 ||
+                MediaQuery.textScalerOf(context).scale(13.5) > 20;
+            Widget metric((SvgGenImage, String, String) item) => Container(
+              constraints: BoxConstraints(minHeight: stacked ? 0 : 102.0.hMax),
+              decoration: BoxDecoration(
+                color: context.colors.accountCardSurface,
+                borderRadius: BorderRadius.circular(16.0.wMin),
+              ),
+              padding: EdgeInsets.all(12.0.wMin),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  CitizenshipStyles.icon(
+                    item.$1,
+                    size: 20,
+                    color: context.colors.gold500,
                   ),
-                ),
-                Text(
-                  item.$3,
-                  style: CitizenshipStyles.text(
-                    context,
-                    AppTypography.citizenshipMetricValue,
+                  SizedBox(height: 8.0.hMax),
+                  Text(
+                    item.$2,
+                    style: CitizenshipStyles.text(
+                      context,
+                      AppTypography.citizenshipMetricCaption,
+                      color: context.colors.accountSupportingText,
+                    ),
                   ),
-                ),
-              ],
-            ),
-          );
-          return stacked
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (var i = 0; i < metrics.length; i++) ...[
-                      if (i > 0) SizedBox(height: 8.0.hMax),
-                      metric(metrics[i]),
-                    ],
-                  ],
-                )
-              : IntrinsicHeight(
-                  child: Row(
+                  Text(
+                    item.$3,
+                    style: CitizenshipStyles.text(
+                      context,
+                      AppTypography.citizenshipMetricValue,
+                    ),
+                  ),
+                ],
+              ),
+            );
+            return stacked
+                ? Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       for (var i = 0; i < metrics.length; i++) ...[
-                        if (i > 0) SizedBox(width: 8.0.wMin),
-                        Expanded(child: metric(metrics[i])),
+                        if (i > 0) SizedBox(height: 8.0.hMax),
+                        metric(metrics[i]),
                       ],
                     ],
-                  ),
-                );
-        },
-      ),
+                  )
+                : IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (var i = 0; i < metrics.length; i++) ...[
+                          if (i > 0) SizedBox(width: 8.0.wMin),
+                          Expanded(child: metric(metrics[i])),
+                        ],
+                      ],
+                    ),
+                  );
+          },
+        ),
     ],
   );
 }
 
 class CountryTabs extends StatelessWidget {
   const CountryTabs({
+    this.showDetails = false,
     required this.selected,
     required this.onChanged,
     super.key,
   });
   final CitizenshipTab selected;
+  final bool showDetails;
   final ValueChanged<CitizenshipTab> onChanged;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
       final labels = [
         context.l10n.citizenship_overview,
-        context.l10n.citizenship_steps,
+        showDetails
+            ? context.l10n.programme_details
+            : context.l10n.citizenship_steps,
         context.l10n.citizenship_documents,
       ];
       final style = CitizenshipStyles.text(

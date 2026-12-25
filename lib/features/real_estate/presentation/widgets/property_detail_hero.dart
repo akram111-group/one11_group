@@ -101,13 +101,15 @@ class _PropertyDetailHeroState extends State<PropertyDetailHero> {
     child: Stack(
       children: [
         Positioned.fill(
-          child: PageView.builder(
-            key: const ValueKey('property-hero-photos'),
-            itemCount: widget.property.images.length,
-            onPageChanged: (i) => setState(() => _index = i),
-            itemBuilder: (_, i) =>
-                PropertyImage(image: widget.property.images[i]),
-          ),
+          child: widget.property.images.isEmpty
+              ? PropertyImage(image: Uri())
+              : PageView.builder(
+                  key: const ValueKey('property-hero-photos'),
+                  itemCount: widget.property.images.length,
+                  onPageChanged: (i) => setState(() => _index = i),
+                  itemBuilder: (_, i) =>
+                      PropertyImage(image: widget.property.images[i]),
+                ),
         ),
         Positioned(
           top: MediaQuery.viewPaddingOf(context).top + 4.0.hMax,
@@ -148,50 +150,51 @@ class _PropertyDetailHeroState extends State<PropertyDetailHero> {
             ],
           ),
         ),
-        PositionedDirectional(
-          end: 16.0.wMin,
-          bottom: 8.0.hMax,
-          child: InkWell(
-            key: const ValueKey('property-photos'),
-            onTap: _photos,
-            borderRadius: BorderRadius.circular(100),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              child: Center(
-                widthFactor: 1,
-                heightFactor: 1,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: context.colors.white,
-                    borderRadius: BorderRadius.circular(100),
-                  ),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 12.0.wMin,
-                    vertical: 6.0.hMax,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      PropertyStyles.icon(context, 'detail_photos', size: 15),
-                      SizedBox(width: 6.0.wMin),
-                      Text(
-                        '${PropertyStyles.number(context, _index + 1)} / ${PropertyStyles.number(context, widget.property.sourcePhotoCount)}',
-                        textDirection: TextDirection.ltr,
-                        style: PropertyStyles.text(
-                          context,
-                          AppTypography.propertyDisclaimer.copyWith(
-                            fontWeight: FontWeight.w600,
+        if (widget.property.images.isNotEmpty)
+          PositionedDirectional(
+            end: 16.0.wMin,
+            bottom: 8.0.hMax,
+            child: InkWell(
+              key: const ValueKey('property-photos'),
+              onTap: _photos,
+              borderRadius: BorderRadius.circular(100),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: context.colors.white,
+                      borderRadius: BorderRadius.circular(100),
+                    ),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 12.0.wMin,
+                      vertical: 6.0.hMax,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        PropertyStyles.icon(context, 'detail_photos', size: 15),
+                        SizedBox(width: 6.0.wMin),
+                        Text(
+                          '${PropertyStyles.number(context, _index + 1)} / ${PropertyStyles.number(context, widget.property.sourcePhotoCount)}',
+                          textDirection: TextDirection.ltr,
+                          style: PropertyStyles.text(
+                            context,
+                            AppTypography.propertyDisclaimer.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                            color: context.colors.ink900,
                           ),
-                          color: context.colors.ink900,
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
       ],
     ),
   );

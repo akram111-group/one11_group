@@ -10,13 +10,16 @@ import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
 import '../../../../core/presentation/blocs/request/request_cubit.dart';
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
-import '../../../../core/presentation/widgets/request_builder.dart';
+import '../../../../core/presentation/routes/portal_access_guard.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../injection.dart';
 import '../../domain/entities/home_overview.dart';
+import '../../../services/domain/entities/service_detail.dart';
 import '../../../safety_box/presentation/widgets/safety_box_sheet.dart';
 import '../blocs/home_cubit.dart';
+import '../../../community/presentation/blocs/community_browse_cubit.dart';
+import '../../../community/domain/entities/community_overview.dart';
 import '../../../suggestion/presentation/widgets/suggestion_sheet.dart';
 import '../../../community/presentation/widgets/community_sheet.dart';
 import '../home_destination.dart';
@@ -28,8 +31,11 @@ import '../widgets/home_hero_section.dart';
 class HomeOverviewScreen extends StatelessWidget {
   const HomeOverviewScreen({super.key});
   @override
-  Widget build(BuildContext context) => BlocProvider(
-    create: (_) => getIt<HomeCubit>()..load(),
+  Widget build(BuildContext context) => MultiBlocProvider(
+    providers: [
+      BlocProvider(create: (_) => getIt<HomeCubit>()),
+      BlocProvider(create: (_) => getIt<CommunityBrowseCubit>()),
+    ],
     child: BlocListener<HomeCubit, RequestState<HomeOverview>>(
       listenWhen: (_, state) =>
           state.status == RequestStatus.failure && state.data != null,
@@ -57,6 +63,54 @@ class _HomeViewState extends State<_HomeView> {
   bool _suggestionOpen = false;
   bool _communityOpen = false;
   bool _heroBehindStatusBar = true;
+  StreamSubscription<AuthStatus>? _authChanges;
+  bool _initialized = false;
+  @override
+  void initState() {
+    super.initState();
+    _authChanges = getIt<AuthCubit>().stream.listen((status) {
+      if (!_initialized || !mounted) return;
+      context.read<HomeCubit>().reset();
+      unawaited(context.read<HomeCubit>().load(fresh: true));
+      final community = context.read<CommunityBrowseCubit>()..reset();
+      if (status == AuthStatus.authenticated) unawaited(community.load());
+      setState(() => _communityVisible = true);
+    });
+    unawaited(_initialize());
+  }
+
+  Future<void> _initialize() async {
+    final auth = getIt<AuthCubit>();
+    try {
+      if (auth.state == AuthStatus.unknown) await auth.restore();
+    } on Exception {
+      // Public Home remains available when local session restoration fails.
+    }
+    if (!mounted) return;
+    _initialized = true;
+    unawaited(context.read<HomeCubit>().load());
+    if (auth.state == AuthStatus.authenticated) {
+      unawaited(context.read<CommunityBrowseCubit>().load());
+    }
+  }
+
+  bool? _hasJoined(RequestState<CommunityOverview> community) {
+    if (getIt<AuthCubit>().state != AuthStatus.authenticated) return false;
+    if (community.status != RequestStatus.success) return null;
+    return community.data?.hasJoined;
+  }
+
+  Future<void> _membership() async {
+    final cubit = context.read<CommunityBrowseCubit>();
+    if (cubit.state.status == RequestStatus.loading) {
+      await cubit.stream.firstWhere(
+        (state) => state.status != RequestStatus.loading,
+      );
+    } else {
+      await cubit.load();
+    }
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -82,6 +136,7 @@ class _HomeViewState extends State<_HomeView> {
   @override
   void dispose() {
     _attachedScroll?.removeListener(_updateSystemBars);
+    unawaited(_authChanges?.cancel());
     super.dispose();
   }
 
@@ -151,7 +206,48 @@ class _HomeViewState extends State<_HomeView> {
     if (_communityOpen) return;
     _communityOpen = true;
     try {
-      await CommunitySheet.show(context);
+      final auth = getIt<AuthCubit>();
+      if (auth.state == AuthStatus.authenticated &&
+          context.read<CommunityBrowseCubit>().state.status ==
+              RequestStatus.failure) {
+        await _membership();
+        return;
+      }
+      if (auth.state != AuthStatus.authenticated) {
+        final router = context.router.root;
+        await router.push(
+          SignInRoute(
+            onAuthenticated: () {
+              router.maybePop();
+            },
+          ),
+        );
+        if (!mounted || auth.state != AuthStatus.authenticated) return;
+      }
+      await _membership();
+      if (!mounted) return;
+      final state = context.read<CommunityBrowseCubit>().state;
+      if (state.failure != null) {
+        getIt<NavigationService>().showMessage(
+          state.failure!.localizedMessage(context),
+        );
+        return;
+      }
+      if (auth.state != AuthStatus.authenticated || state.data == null) return;
+      if (state.data!.hasJoined) {
+        await context.router.root.push(const CommunityBrowserRoute());
+        if (mounted && auth.state == AuthStatus.authenticated) {
+          await _membership();
+        }
+      } else if (await CommunitySheet.show(context) && mounted) {
+        await _membership();
+      }
+    } on Exception {
+      if (mounted) {
+        getIt<NavigationService>().showMessage(
+          const CacheFailure().localizedMessage(context),
+        );
+      }
     } finally {
       _communityOpen = false;
     }
@@ -168,7 +264,15 @@ class _HomeViewState extends State<_HomeView> {
       _ => null,
     };
     if (tab != null) {
-      AutoTabsRouter.of(context).navigate(tab);
+      if (tab is AppointmentsRoute) {
+        unawaited(
+          getIt<PortalAccessGuard>().openTab(context, () {
+            AutoTabsRouter.of(context).navigate(tab);
+          }),
+        );
+      } else {
+        AutoTabsRouter.of(context).navigate(tab);
+      }
     } else if (destination == HomeDestination.safetyBox) {
       unawaited(_openSafetyBox());
     } else if (destination == HomeDestination.suggestion) {
@@ -183,6 +287,12 @@ class _HomeViewState extends State<_HomeView> {
       context.router.root.push(VisaRoute());
     } else if (destination == HomeDestination.calculator) {
       context.router.root.push(CalculatorRoute());
+    } else if (destination == HomeDestination.attestation ||
+        destination == HomeDestination.visaApplication) {
+      final service = destination == HomeDestination.attestation
+          ? PublicService.attestation
+          : PublicService.visaApplication;
+      context.router.root.push(ServiceDetailRoute(slug: service.slug));
     } else if (destination == HomeDestination.citizenship) {
       context.router.root.push(const CitizenshipRoute());
     } else if (destination == HomeDestination.realEstate) {
@@ -203,10 +313,10 @@ class _HomeViewState extends State<_HomeView> {
   @override
   Widget build(BuildContext context) {
     final settings = getIt<AppSettings>();
-    final hasHero = context.watch<HomeCubit>().state.data != null;
+    final overview =
+        context.watch<HomeCubit>().state.data ?? HomeOverview.marketing;
     final overlay =
-        (hasHero && _heroBehindStatusBar) ||
-            context.theme.brightness == Brightness.dark
+        _heroBehindStatusBar || context.theme.brightness == Brightness.dark
         ? SystemUiOverlayStyle.light
         : SystemUiOverlayStyle.dark;
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -221,79 +331,90 @@ class _HomeViewState extends State<_HomeView> {
       ),
       child: HomeSearchInputFormBuilder(
         model: const HomeSearchInput(),
-        builder: (context, form, child) => RequestBuilder<HomeOverview>(
-          retainData: true,
-          cubit: context.read<HomeCubit>(),
-          onRetry: () => context.read<HomeCubit>().load(),
-          builder: (context, overview) => SafeArea(
-            top: false,
-            bottom: false,
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 600),
-                child: RefreshIndicator(
-                  onRefresh: context.read<HomeCubit>().load,
-                  child: Scrollbar(
+        builder: (context, form, child) => SafeArea(
+          top: false,
+          bottom: false,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: RefreshIndicator(
+                onRefresh: () async {
+                  await Future.wait([
+                    context.read<HomeCubit>().load(fresh: true),
+                    if (getIt<AuthCubit>().state == AuthStatus.authenticated)
+                      _membership(),
+                  ]);
+                },
+                child: Scrollbar(
+                  controller: _scroll,
+                  child: CustomScrollView(
                     controller: _scroll,
-                    child: CustomScrollView(
-                      controller: _scroll,
-                      keyboardDismissBehavior:
-                          ScrollViewKeyboardDismissBehavior.onDrag,
-                      physics: switch (context.theme.platform) {
-                        TargetPlatform.iOS ||
-                        TargetPlatform.macOS => const BouncingScrollPhysics(
-                          parent: AlwaysScrollableScrollPhysics(),
-                        ),
-                        _ => const ClampingScrollPhysics(
-                          parent: AlwaysScrollableScrollPhysics(),
-                        ),
-                      },
-                      slivers: [
-                        SliverToBoxAdapter(
-                          child: BlocBuilder<AuthCubit, AuthStatus>(
-                            bloc: getIt<AuthCubit>(),
-                            builder: (context, authStatus) => HomeHeroSection(
-                              authenticated:
-                                  authStatus == AuthStatus.authenticated,
-                              key: _heroKey,
-                              scrollController: _scroll,
-                              overview: overview!,
-                              onServices: () =>
-                                  _navigate(HomeDestination.services),
-                              onSignIn: () => _navigate(HomeDestination.signIn),
-                              onSafetyBox: () =>
-                                  _navigate(HomeDestination.safetyBox),
-                              onTheme: () => _changePreference(
-                                () => settings.setThemeMode(
-                                  context.theme.brightness == Brightness.light
-                                      ? ThemeMode.dark
-                                      : ThemeMode.light,
-                                ),
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    physics: switch (context.theme.platform) {
+                      TargetPlatform.iOS ||
+                      TargetPlatform.macOS => const BouncingScrollPhysics(
+                        parent: AlwaysScrollableScrollPhysics(),
+                      ),
+                      _ => const ClampingScrollPhysics(
+                        parent: AlwaysScrollableScrollPhysics(),
+                      ),
+                    },
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: BlocBuilder<AuthCubit, AuthStatus>(
+                          bloc: getIt<AuthCubit>(),
+                          builder: (context, authStatus) => HomeHeroSection(
+                            authenticated:
+                                authStatus == AuthStatus.authenticated,
+                            key: _heroKey,
+                            scrollController: _scroll,
+                            overview: overview,
+                            onServices: () =>
+                                _navigate(HomeDestination.services),
+                            onSignIn: () => _navigate(HomeDestination.signIn),
+                            onSafetyBox: () =>
+                                _navigate(HomeDestination.safetyBox),
+                            onTheme: () => _changePreference(
+                              () => settings.setThemeMode(
+                                context.theme.brightness == Brightness.light
+                                    ? ThemeMode.dark
+                                    : ThemeMode.light,
                               ),
-                              onLanguage: () => _changePreference(
-                                () => settings.setLanguage(
-                                  settings.language == LanguageEnum.english
-                                      ? LanguageEnum.arabic
-                                      : LanguageEnum.english,
-                                ),
+                            ),
+                            onLanguage: () => _changePreference(
+                              () => settings.setLanguage(
+                                settings.language == LanguageEnum.english
+                                    ? LanguageEnum.arabic
+                                    : LanguageEnum.english,
                               ),
                             ),
                           ),
                         ),
-                        SliverToBoxAdapter(
-                          child: HomeContent(
-                            overview: overview!,
-                            form: form,
-                            quickAccessKey: _quickAccessKey,
-                            communityVisible: _communityVisible,
-                            onDismissCommunity: () =>
-                                setState(() => _communityVisible = false),
-                            onNavigate: _navigate,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                      SliverToBoxAdapter(
+                        child:
+                            BlocBuilder<
+                              CommunityBrowseCubit,
+                              RequestState<CommunityOverview>
+                            >(
+                              builder: (context, community) => HomeContent(
+                                key: ValueKey(getIt<AuthCubit>().revision),
+                                overview: overview,
+                                form: form,
+                                quickAccessKey: _quickAccessKey,
+                                communityVisible: _communityVisible,
+                                communityJoined: _hasJoined(community),
+                                communityLoading:
+                                    community.status == RequestStatus.loading,
+                                onDismissCommunity: () =>
+                                    setState(() => _communityVisible = false),
+                                onNavigate: _navigate,
+                              ),
+                            ),
+                      ),
+                    ],
                   ),
                 ),
               ),

@@ -1,5 +1,11 @@
 # Authentication and profile audit — 2026-12-20
 
+See the [21 December Postman review](postman_auth_profile_review.md) for the
+newer source package, endpoint coverage and native Bearer/CSRF validation.
+The later [account-security implementation](backend_account_security.md) closes
+the own-password, existing-PIN and in-app PIN-reset gaps listed in this historical
+audit. Its HTTPS email-link association still needs external domain setup.
+
 Scope: registration, sign-in, login verification, forgot/reset password, secure
 session handling, logout, personal details, profile photo, Visa nationality,
 community joining and Save Box/PIN. Compared API contracts with the supplied

@@ -6,7 +6,6 @@ import 'package:integration_test/integration_test.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/utils/app_settings.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
-import 'package:one11_group/features/appointments/data/services/appointments_clock.dart';
 import 'package:one11_group/injection.dart';
 import 'fixtures/fixture_app.dart';
 import 'fixtures/appointments_fixture.dart';
@@ -21,8 +20,7 @@ void main() {
       // startup navigation can race the explicit Appointments route.
       await tester.pumpAndSettle();
       await fixture.signIn();
-      await getIt.unregister<AppointmentsClock>();
-      getIt.registerSingleton<AppointmentsClock>(AppointmentsFixtureClock());
+      await installDesignAppointments();
       final settings = getIt<AppSettings>();
       final language = settings.language, theme = settings.themeMode;
       addTearDown(() async {

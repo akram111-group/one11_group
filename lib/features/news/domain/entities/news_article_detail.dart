@@ -12,9 +12,17 @@ class NewsArticleDetail {
     List<NewsParagraph> paragraphs = const [],
     this.readingMinutes,
     this.canonicalUrl,
-  }) : paragraphs = List.unmodifiable(paragraphs);
+    List<String> englishBody = const [],
+    List<String> arabicBody = const [],
+  }) : paragraphs = List.unmodifiable(paragraphs),
+       englishBody = List.unmodifiable(englishBody),
+       arabicBody = List.unmodifiable(arabicBody);
   final NewsArticle article;
   final List<NewsParagraph> paragraphs;
   final int? readingMinutes;
   final Uri? canonicalUrl;
+  final List<String> englishBody, arabicBody;
+  List<String> body(bool rtl) => englishBody.isNotEmpty || arabicBody.isNotEmpty
+      ? (rtl && arabicBody.isNotEmpty ? arabicBody : englishBody)
+      : paragraphs.map((p) => p.label(rtl)).toList(growable: false);
 }

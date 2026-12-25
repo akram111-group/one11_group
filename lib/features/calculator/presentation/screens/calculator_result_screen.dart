@@ -77,7 +77,59 @@ class _CalculatorResultScreenState extends State<CalculatorResultScreen> {
             final busy = state.status == RequestStatus.loading;
             final data = state.data;
             final Widget body;
-            if (data case final CalculatorCostEstimate estimate) {
+            final rtl = Directionality.of(context) == TextDirection.rtl;
+            if (data is ProgrammeIneligible) {
+              body = Text(
+                rtl ? data.arabicMessage : data.message,
+                style: context.titleMedium,
+              );
+            } else if (data is ProgrammeQuote) {
+              body = Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    widget.request.applicant.programme.label(rtl),
+                    style: context.titleLarge,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(context.l10n.calc_live_cost),
+                  for (final cost in data.costs)
+                    Card(
+                      margin: const EdgeInsets.only(top: 16),
+                      child: Padding(
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              rtl ? cost.arabicName : cost.name,
+                              style: context.titleMedium,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              cost.cost,
+                              style: context.headlineSmall,
+                              textDirection: TextDirection.ltr,
+                            ),
+                            const Divider(height: 24),
+                            for (final line
+                                in rtl ? cost.arabicLines : cost.lines)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Text(line),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 16),
+                  Text(
+                    context.l10n.calculator_result_disclaimer,
+                    style: context.bodySmall,
+                  ),
+                ],
+              );
+            } else if (data case final CalculatorCostEstimate estimate) {
               body = CalculatorEstimateBreakdown(
                 estimate: estimate,
                 request: widget.request,

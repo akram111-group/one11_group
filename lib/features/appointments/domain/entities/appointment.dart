@@ -7,20 +7,44 @@ class Appointment {
     required this.arabicTitle,
     required this.startsAtUtc,
     required this.utcOffsetMinutes,
-    required this.format,
-    required this.advisor,
-    required this.arabicAdvisor,
+    this.format,
+    this.advisor = '',
+    this.arabicAdvisor = '',
+    this.applicationId,
+    this.mainId,
+    this.subId,
+    this.status = '',
   });
   final String id, title, arabicTitle, advisor, arabicAdvisor;
   final DateTime startsAtUtc;
   final int utcOffsetMinutes;
-  final AppointmentFormat format;
+  final AppointmentFormat? format;
+  // Only the details response supplies the application database key.
+  final int? applicationId;
+  final int? mainId, subId;
+  final String status;
+  bool get linked => mainId != null || subId != null;
+
+  bool canRequestChange(DateTime now) =>
+      linked &&
+      applicationId != null &&
+      startsAtUtc.isAfter(now) &&
+      const {
+        'pending',
+        'scheduled',
+        'approved',
+        'confirmed',
+        'underreview',
+        'proposed',
+        'rescheduled',
+      }.contains(status.toLowerCase());
 
   /// Calendar wall time supplied by the appointment's office offset.
   DateTime get displayStart =>
       startsAtUtc.toUtc().add(Duration(minutes: utcOffsetMinutes));
-  String label(bool rtl) => rtl ? arabicTitle : title;
-  String advisorLabel(bool rtl) => rtl ? arabicAdvisor : advisor;
+  String label(bool rtl) => rtl && arabicTitle.isNotEmpty ? arabicTitle : title;
+  String advisorLabel(bool rtl) =>
+      rtl && arabicAdvisor.isNotEmpty ? arabicAdvisor : advisor;
 }
 
 class AppointmentMonth {
@@ -32,6 +56,8 @@ class AppointmentMonth {
 }
 
 abstract final class AppointmentDates {
+  // The API sends office wall times with no offset. Match the UAE calendar.
+  static const officeOffset = Duration(hours: 4);
   static DateTime day(DateTime value) =>
       DateTime.utc(value.year, value.month, value.day);
   static DateTime month(DateTime value) =>

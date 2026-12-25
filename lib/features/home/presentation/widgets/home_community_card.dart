@@ -12,9 +12,14 @@ class HomeCommunityCard extends StatelessWidget {
   const HomeCommunityCard({
     required this.onOpen,
     required this.onDismiss,
+    required this.joined,
+    this.loading = false,
     super.key,
   });
   final VoidCallback onOpen, onDismiss;
+  // Null means a signed-in user's membership hasn't been confirmed.
+  final bool? joined;
+  final bool loading;
   @override
   Widget build(BuildContext context) => DecoratedBox(
     key: const ValueKey('home-community-card'),
@@ -56,7 +61,11 @@ class HomeCommunityCard extends StatelessWidget {
               Padding(
                 padding: EdgeInsetsDirectional.only(end: 12.0.wMin),
                 child: Text(
-                  context.l10n.home_join_community,
+                  switch (joined) {
+                    null => context.l10n.community_browser_title,
+                    true => context.l10n.community_your_communities,
+                    false => context.l10n.home_join_community,
+                  },
                   style: HomeStyles.text(
                     context,
                     AppTypography.modalTitle,
@@ -70,7 +79,12 @@ class HomeCommunityCard extends StatelessWidget {
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: 260.32.wMin),
                   child: Text(
-                    context.l10n.home_community_description,
+                    switch (joined) {
+                      null when loading => context.l10n.loading_content,
+                      null => context.l10n.community_membership_error,
+                      true => context.l10n.community_open_description,
+                      false => context.l10n.community_join_description,
+                    },
                     style: HomeStyles.text(
                       context,
                       AppTypography.bodyCompact,
@@ -81,8 +95,15 @@ class HomeCommunityCard extends StatelessWidget {
               ),
               SizedBox(height: 16.0.hMax),
               BaseElevatedButton.primary(
-                key: const ValueKey('home-nearby'),
-                label: context.l10n.home_nearby,
+                key: joined == null
+                    ? const ValueKey('home-community-retry')
+                    : const ValueKey('home-nearby'),
+                label: switch (joined) {
+                  null => context.l10n.retry_action,
+                  true => context.l10n.community_open,
+                  false => context.l10n.home_join_community,
+                },
+                loading: loading,
                 onPressed: onOpen,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: context.colors.homeFieldSurface,

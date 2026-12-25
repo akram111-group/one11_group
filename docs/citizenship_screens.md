@@ -19,9 +19,9 @@ Repeated links to `56:15474` refer to the same photo, not additional screens. Th
 
 ## Navigation and data
 
-Home's Citizenship card and Services > Citizenship open `/citizenship`. The fixed Choose a country action opens the shared sheet. Selecting a country opens `/citizenship/:countryId`. Country tabs retain their own scroll positions. Returning to the landing retains its scroll position. The adviser action opens an editable Support draft carrying the selected country. Estimate the cost passes the selected country, source minimum and image to the existing calculator applicant flow; it does not calculate a new price.
+Home and Services open `/citizenship`. The country sheet opens `/citizenship/:countryId`. The adviser action prepares an editable Support draft. Estimate the cost opens programme selection because calculator IDs and service programme IDs differ.
 
-`CitizenshipRepository` supplies overview, countries and country detail requests. The current injectable binding is public Figma preview content. Unknown IDs return not-found failures; other named countries display only the summary supplied by the country picker, without borrowing Antigua's facts, eligibility, steps or documents. Programme details for those countries await their source content/API. All content lists are immutable and bilingual. No eligibility outcome, tax rule, quote or endpoint is invented.
+Production resolves the service ID from `GET /services/citizenship-by-investment` and loads the list and details using `GET /get-flag/{service_id}`. Country tabs show the introduction, details and required documents. Only the design fixtures supply sample investment amounts and timelines.
 
 Request states cover loading, error, retry, empty data and refresh. Late requests are ignored after disposal. Dynamic assets support local original exports and future network images.
 

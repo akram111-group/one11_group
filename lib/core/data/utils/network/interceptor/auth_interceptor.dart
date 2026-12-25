@@ -11,6 +11,9 @@ class AuthInterceptor extends Interceptor {
   final String _baseUrl;
   static const skipAuth = 'one11_skip_auth';
   static const requiresAuth = 'one11_requires_auth';
+
+  /// Opt-in binding for destructive operations resolved from a current profile.
+  static const expectedRevision = 'one11_expected_auth_revision';
   static const _revisionKey = 'one11_auth_revision';
   static const _tokenKey = 'one11_auth_token';
 
@@ -33,8 +36,21 @@ class AuthInterceptor extends Interceptor {
       return;
     }
     try {
+      final expected = options.extra[expectedRevision];
+      bool sessionChanged() => expected is int && expected != _auth.revision;
+      void cancel() => handler.reject(
+        DioException(requestOptions: options, type: DioExceptionType.cancel),
+      );
+      if (sessionChanged()) {
+        cancel();
+        return;
+      }
       final revision = _auth.revision;
       final tokens = await _storage.read();
+      if (sessionChanged()) {
+        cancel();
+        return;
+      }
       // Caller-supplied credentials are intentionally left to that API contract.
       final hasAuthorization = options.headers.keys.any(
         (key) => key.toLowerCase() == 'authorization',

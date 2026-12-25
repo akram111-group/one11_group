@@ -20,6 +20,9 @@ abstract class CommunityRemoteDataSource {
   @GET('user-community/nationalities')
   @Extra({AuthInterceptor.requiresAuth: true})
   Future<HttpResponse<BaseResponse<dynamic>>> nationalities();
+  @GET('user-community/browse')
+  @Extra({AuthInterceptor.requiresAuth: true})
+  Future<HttpResponse<BaseResponse<dynamic>>> browse();
   @GET('user-community/communities')
   @Extra({AuthInterceptor.requiresAuth: true})
   Future<HttpResponse<BaseResponse<dynamic>>> communities(

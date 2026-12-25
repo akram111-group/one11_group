@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'custom_spin_kit_pulse.dart';
 
 class BaseNetworkImage extends StatelessWidget {
   const BaseNetworkImage({
@@ -24,8 +25,7 @@ class BaseNetworkImage extends StatelessWidget {
       width: width,
       height: height,
       fit: fit,
-      placeholder: (_, _) =>
-          const Center(child: CircularProgressIndicator.adaptive()),
+      placeholder: (_, _) => const CustomSpinKitPulse(),
       errorWidget: (_, _, _) => Icon(
         Icons.broken_image_outlined,
         color: Theme.of(context).colorScheme.onSurfaceVariant,

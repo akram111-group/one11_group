@@ -15,6 +15,8 @@ class AccountDesignFixture implements AccountRepository {
   AccountDesignFixture({
     SafetyBoxPinStatus pinStatus = SafetyBoxPinStatus.configured,
   }) : overview = AccountOverview(
+         userId: 101,
+         roles: {'Client'},
          name: 'Angel Test',
          email: 'angel@example.com',
          avatar: Uri(
@@ -75,6 +77,8 @@ class AccountDesignFixture implements AccountRepository {
       avatar: avatar,
     );
     overview = AccountOverview(
+      userId: overview.userId,
+      roles: overview.roles,
       name: '${details.firstName} ${details.lastName}',
       email: details.email,
       avatar: avatar,
@@ -98,6 +102,8 @@ class AccountDesignFixture implements AccountRepository {
     pinSaves++;
     if (pinFailure != null) return Left(pinFailure!);
     overview = AccountOverview(
+      userId: overview.userId,
+      roles: overview.roles,
       name: overview.name,
       email: overview.email,
       avatar: overview.avatar,

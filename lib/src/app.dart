@@ -18,6 +18,10 @@ import '../core/theme/app_theme.dart';
 import '../core/theme/app_system_ui.dart';
 import '../core/theme/dimensions.dart';
 import '../core/utils/ext/build_context_ext.dart';
+import '../core/utils/app_links/app_links_utils.dart';
+import '../core/data/utils/configuration.dart';
+import '../features/account/domain/entities/pin_reset_token.dart';
+import '../features/account/presentation/screens/account_security_screen.dart';
 import '../gen/localizations_generated/l10n.dart';
 import '../injection.dart';
 
@@ -34,11 +38,58 @@ class _AppState extends State<App> {
     navigatorObservers: () => [AutoRouteObserver()],
   );
   final _settings = getIt<AppSettings>();
+  StreamSubscription<Uri>? _linkSubscription;
+  bool _resetLinkOpen = false;
 
   @override
   void initState() {
     super.initState();
     unawaited(_restoreSession());
+    unawaited(_listenForLinks());
+  }
+
+  Future<void> _listenForLinks() async {
+    try {
+      final links = getIt<AppLinksUtils>();
+      final initial = await links.initialLink();
+      if (!mounted) return;
+      _linkSubscription = links.links.listen(
+        _openPinResetLink,
+        onError: (Object _) {},
+      );
+      if (mounted && initial != null) _openPinResetLink(initial);
+    } on Exception {
+      // Link delivery may be unavailable in a preview or platform test.
+    }
+  }
+
+  void _openPinResetLink(Uri link) {
+    if (!mounted || _resetLinkOpen) return;
+    final token = PinResetToken.fromInput(
+      link.toString(),
+      Uri.parse(getIt<Configuration>().baseUrl),
+    );
+    if (token == null) return;
+    _resetLinkOpen = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      try {
+        await _router.push(
+          AccountSecurityRoute(
+            action: AccountSecurityAction.confirmPinReset,
+            initialToken: token,
+          ),
+        );
+      } finally {
+        _resetLinkOpen = false;
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    unawaited(_linkSubscription?.cancel());
+    super.dispose();
   }
 
   Future<void> _restoreSession() async {

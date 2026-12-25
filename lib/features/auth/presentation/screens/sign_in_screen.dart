@@ -2,6 +2,10 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:local_auth/local_auth.dart';
+import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
+import '../../data/services/biometric_login_service.dart';
+import '../widgets/biometric_login_feedback.dart';
 
 import '../../../../core/domain/entities/failures.dart';
 import '../../domain/entities/sign_in_result.dart';
@@ -49,6 +53,54 @@ class _SignInView extends StatefulWidget {
 
 class _SignInViewState extends State<_SignInView> {
   bool _emailMode = false;
+  final _biometrics = getIt<BiometricLoginService>();
+  bool _canUseBiometrics = false, _biometricBusy = false;
+  List<BiometricType> _biometricTypes = [];
+  @override
+  void initState() {
+    super.initState();
+    _loadBiometrics();
+  }
+
+  Future<void> _loadBiometrics() async {
+    final available = await _biometrics.canLogin();
+    final types = available
+        ? await _biometrics.availableBiometrics()
+        : <BiometricType>[];
+    if (mounted) {
+      setState(() {
+        _canUseBiometrics = available;
+        _biometricTypes = types;
+      });
+    }
+  }
+
+  Future<void> _signInWithBiometrics() async {
+    if (_biometricBusy ||
+        context.read<SignInCubit>().state.status == RequestStatus.loading) {
+      return;
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+    context.read<SignInCubit>().reset();
+    setState(() => _biometricBusy = true);
+    final result = await _biometrics.login(
+      context.l10n.biometric_sign_in_reason,
+    );
+    if (!mounted) return;
+    setState(() => _biometricBusy = false);
+    if (result == BiometricLoginResult.success &&
+        getIt<AuthCubit>().state == AuthStatus.authenticated) {
+      if (widget.onAuthenticated case final callback?) {
+        callback();
+      } else {
+        context.router.replaceAll([const HomeRoute()]);
+      }
+    } else {
+      final error = biometricLoginError(context, result);
+      if (error != null) getIt<NavigationService>().showMessage(error);
+      await _loadBiometrics();
+    }
+  }
 
   void _navigate(AuthDestination destination) {
     FocusManager.instance.primaryFocus?.unfocus();
@@ -156,30 +208,43 @@ class _SignInViewState extends State<_SignInView> {
               }
             }
           },
-          builder: (context, state) => AuthScaffold(
-            onBack: () {
-              if (context.router.canPop()) {
-                context.router.maybePop();
-              } else {
-                context.router.replace(const WelcomeRoute());
-              }
-            },
-            body: SignInForm(
-              form: form,
-              emailMode: _emailMode,
-              loading: state.status == RequestStatus.loading,
-              onSubmit: () => _submit(form),
-              onCreateAccount: () => _navigate(AuthDestination.createAccount),
-              onForgotPassword: () => _navigate(AuthDestination.forgotPassword),
-              onUaePass: () {
-                FocusManager.instance.primaryFocus?.unfocus();
-                context.read<SignInCubit>().signInWithUaePass();
+          builder: (context, state) => PopScope(
+            canPop: !_biometricBusy,
+            child: AuthScaffold(
+              onBack: () {
+                if (_biometricBusy) return;
+                if (context.router.canPop()) {
+                  context.router.maybePop();
+                } else {
+                  context.router.replace(const WelcomeRoute());
+                }
               },
-              onToggleMode: () => _toggleMode(form),
-            ),
-            footer: SignInLegalFooter(
-              onTerms: () => _navigate(AuthDestination.terms),
-              onPrivacy: () => _navigate(AuthDestination.privacy),
+              body: SignInForm(
+                form: form,
+                emailMode: _emailMode,
+                loading:
+                    state.status == RequestStatus.loading || _biometricBusy,
+                biometricLabel: _canUseBiometrics
+                    ? biometricLoginLabel(context, _biometricTypes)
+                    : null,
+                biometricIcon: _biometricTypes.contains(BiometricType.face)
+                    ? Icons.face_outlined
+                    : Icons.fingerprint,
+                onBiometric: _signInWithBiometrics,
+                onSubmit: () => _submit(form),
+                onCreateAccount: () => _navigate(AuthDestination.createAccount),
+                onForgotPassword: () =>
+                    _navigate(AuthDestination.forgotPassword),
+                onUaePass: () {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  context.read<SignInCubit>().signInWithUaePass();
+                },
+                onToggleMode: () => _toggleMode(form),
+              ),
+              footer: SignInLegalFooter(
+                onTerms: () => _navigate(AuthDestination.terms),
+                onPrivacy: () => _navigate(AuthDestination.privacy),
+              ),
             ),
           ),
         ),

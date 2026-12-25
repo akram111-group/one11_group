@@ -7,8 +7,8 @@ import '../../domain/repositories/home_repository.dart';
 class HomeCubit extends RequestCubit<HomeOverview> {
   HomeCubit(this._repository);
   final HomeRepository _repository;
-  Future<void> load() async {
+  Future<void> load({bool fresh = false}) async {
     if (isClosed || state.status == RequestStatus.loading) return;
-    await run(_repository.getOverview);
+    await run(() => _repository.getOverview(fresh: fresh));
   }
 }

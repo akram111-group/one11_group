@@ -5,16 +5,16 @@ class CalculatorProgramme {
   const CalculatorProgramme({
     required this.id,
     required this.name,
-    required this.category,
-    required this.minimumInvestment,
+    this.category,
+    this.minimumInvestment,
     required this.currency,
     required this.image,
     this.arabicName,
-  }) : assert(minimumInvestment >= 0);
+  }) : assert(minimumInvestment == null || minimumInvestment >= 0);
   final String id, name, currency;
   final String? arabicName;
-  final CalculatorProgrammeCategory category;
-  final int minimumInvestment;
+  final CalculatorProgrammeCategory? category;
+  final int? minimumInvestment;
   final Uri image;
   String label(bool arabic) => arabic ? arabicName ?? name : name;
 }

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/presentation/blocs/request/request_cubit.dart';
+import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/theme/typography_tokens.dart';
@@ -14,6 +15,7 @@ import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../../../injection.dart';
+import '../../../services/domain/entities/service_detail.dart';
 import '../../domain/entities/visa_requirements.dart';
 import '../../domain/entities/visa_selection.dart';
 import '../blocs/visa_requirements_cubit.dart';
@@ -36,6 +38,25 @@ class VisaRequirementsScreen extends StatefulWidget {
 
 class _VisaRequirementsScreenState extends State<VisaRequirementsScreen> {
   bool _sharing = false, _openingLink = false;
+  bool _openingApplication = false;
+
+  Future<void> _apply() async {
+    if (widget.onApply case final callback?) {
+      callback(widget.request);
+      return;
+    }
+    if (_openingApplication) return;
+    _openingApplication = true;
+    try {
+      // The checker's country code is not an application programme ID.
+      await context.router.root.push(
+        ServiceDetailRoute(slug: PublicService.visaApplication.slug),
+      );
+    } finally {
+      _openingApplication = false;
+    }
+  }
+
   void _failure() {
     if (mounted) {
       getIt<NavigationService>().showMessage(
@@ -310,21 +331,7 @@ class _VisaRequirementsScreenState extends State<VisaRequirementsScreen> {
                               ),
                               child: ElevatedButton(
                                 key: const ValueKey('visa-help-apply'),
-                                onPressed: busy
-                                    ? null
-                                    : () {
-                                        if (widget.onApply
-                                            case final callback?) {
-                                          callback(widget.request);
-                                        } else {
-                                          getIt<NavigationService>()
-                                              .showMessage(
-                                                context
-                                                    .l10n
-                                                    .page_unavailable_message,
-                                              );
-                                        }
-                                      },
+                                onPressed: busy ? null : _apply,
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: context.colors.gold500,
                                   foregroundColor: context.colors.brown950,

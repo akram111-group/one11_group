@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import '../../../../core/presentation/widgets/base_svg_icon.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
@@ -22,14 +22,28 @@ abstract final class NewsStyles {
         NewsCountry.unitedArabEmirates => context.l10n.news_country_uae,
       };
   static String metadata(BuildContext context, NewsArticle article) {
-    return '${flag(article.country)} ${country(context, article.country)} · ${date(context, article)}';
+    return [
+      articleCategory(context, article),
+      date(context, article),
+    ].where((s) => s.isNotEmpty).join(' · ');
+  }
+
+  static String category(BuildContext context, NewsCategory value) =>
+      value.designCountry != null
+      ? country(context, value.designCountry)
+      : value.label(Directionality.of(context) == TextDirection.rtl);
+  static String articleCategory(BuildContext context, NewsArticle article) {
+    if (article.category case final value?) return category(context, value);
+    if (article.country == null) return '';
+    return '${flag(article.country)} ${country(context, article.country)}';
   }
 
   static String date(BuildContext context, NewsArticle article) => DateFormat(
     'd MMM yyyy',
     Localizations.localeOf(context).languageCode,
   ).format(article.publishedAt);
-  static String flag(NewsCountry country) => switch (country) {
+  static String flag(NewsCountry? country) => switch (country) {
+    null => '',
     NewsCountry.unitedStates => '🇺🇸',
     NewsCountry.canada => '🇨🇦',
     NewsCountry.malta => '🇲🇹',

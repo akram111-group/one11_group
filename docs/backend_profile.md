@@ -38,6 +38,8 @@ biometric/push enrollment is inferred. Preference writes remain unavailable.
 New PIN creation is now integrated as a Save Box dependency (see backend_save_box.md); Visa/Passport, Save Box files,
 PIN reset/change and authenticated password-change screens are separate flows.
 The reset-password flow is documented in `backend_password_recovery.md`.
+Own-account password change, existing PIN change and in-app PIN reset confirmation
+are now implemented; see [backend_account_security.md](backend_account_security.md).
 
 Birthday may be absent from the trimmed profile response and remains blank until
 provided. Personal Details currently supports the existing calling-code list;

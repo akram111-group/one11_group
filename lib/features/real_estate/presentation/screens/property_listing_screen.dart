@@ -186,16 +186,18 @@ class _ListingViewState extends State<_ListingView> {
                               ),
                               SizedBox(height: 4.0.hMax),
                               Text(
-                                context.l10n.property_listing_summary(
-                                  PropertyStyles.number(
-                                    context,
-                                    properties!.length,
-                                  ),
-                                  PropertyStyles.label(
-                                    context,
-                                    data.country.programme,
-                                  ),
-                                ),
+                                data.country.programme.english.isEmpty
+                                    ? '${context.l10n.property_total_label} · ${PropertyStyles.number(context, properties!.length)}'
+                                    : context.l10n.property_listing_summary(
+                                        PropertyStyles.number(
+                                          context,
+                                          properties!.length,
+                                        ),
+                                        PropertyStyles.label(
+                                          context,
+                                          data.country.programme,
+                                        ),
+                                      ),
                                 style: PropertyStyles.text(
                                   context,
                                   AppTypography.propertySupporting.copyWith(

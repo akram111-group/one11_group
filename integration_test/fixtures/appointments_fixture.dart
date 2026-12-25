@@ -5,6 +5,14 @@ import 'package:one11_group/features/appointments/data/datasources/local/appoint
 import 'package:one11_group/features/appointments/data/services/appointments_clock.dart';
 import 'package:one11_group/features/appointments/domain/entities/appointment.dart';
 import 'package:one11_group/features/appointments/domain/repositories/appointments_repository.dart';
+import 'package:one11_group/injection.dart';
+
+Future<void> installDesignAppointments() async {
+  await getIt.unregister<AppointmentsRepository>();
+  getIt.registerSingleton<AppointmentsRepository>(AppointmentsFixture());
+  await getIt.unregister<AppointmentsClock>();
+  getIt.registerSingleton<AppointmentsClock>(AppointmentsFixtureClock());
+}
 
 class AppointmentsFixtureClock extends AppointmentsClock {
   DateTime date = DateTime(2026, 10, 29, 10);
@@ -19,7 +27,10 @@ class AppointmentsFixture implements AppointmentsRepository {
   Future<Either<Failure, AppointmentMonth>> Function(DateTime)? monthHandler;
   Future<Either<Failure, List<Appointment>>> Function(DateTime)? dayHandler;
   @override
-  Future<Either<Failure, AppointmentMonth>> getMonth(DateTime month) async {
+  Future<Either<Failure, AppointmentMonth>> getMonth(
+    DateTime month, {
+    bool refresh = false,
+  }) async {
     monthCalls++;
     if (monthHandler != null) return monthHandler!(month);
     return monthFailure == null
@@ -40,8 +51,14 @@ class AppointmentsFixture implements AppointmentsRepository {
   }
 
   @override
-  Future<Either<Failure, List<Appointment>>> getList() async {
+  Future<Either<Failure, List<Appointment>>> getList({
+    bool refresh = false,
+  }) async {
     listCalls++;
     return listFailure == null ? Right(content.all) : Left(listFailure!);
   }
+
+  @override
+  Future<Either<Failure, Appointment>> getDetails(Appointment event) async =>
+      Right(event);
 }

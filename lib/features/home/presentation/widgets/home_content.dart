@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:reactive_forms/reactive_forms.dart';
-import '../../../../core/presentation/widgets/base_empty_widget.dart';
 import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
 import '../../../../core/presentation/widgets/fields/base_reactive_text_field.dart';
 import '../../../../core/theme/app_radius.dart';
@@ -13,7 +12,7 @@ import '../../domain/entities/home_overview.dart';
 import '../home_destination.dart';
 import '../ui-models/home_search_input.dart';
 import 'home_community_card.dart';
-import 'home_service_grid.dart';
+import 'home_service_results.dart';
 import 'home_shortcuts.dart';
 import 'home_styles.dart';
 
@@ -25,12 +24,16 @@ class HomeContent extends StatelessWidget {
     required this.communityVisible,
     required this.onDismissCommunity,
     required this.onNavigate,
+    required this.communityJoined,
+    this.communityLoading = false,
     super.key,
   });
   final HomeOverview overview;
   final HomeSearchInputForm form;
   final GlobalKey quickAccessKey;
   final bool communityVisible;
+  final bool? communityJoined;
+  final bool communityLoading;
   final VoidCallback onDismissCommunity;
   final ValueChanged<HomeDestination> onNavigate;
   @override
@@ -138,37 +141,16 @@ class HomeContent extends StatelessWidget {
           ],
         ),
         SizedBox(height: 4.0.hMax),
-        ReactiveValueListenableBuilder<String>(
-          formControl: form.queryControl,
-          builder: (context, control, child) {
-            final query = (control.value ?? '').trim().toLowerCase();
-            final services = overview.services
-                .where(
-                  (service) =>
-                      '${service.title(context)} ${service.subtitle(context, overview)}'
-                          .toLowerCase()
-                          .contains(query),
-                )
-                .toList(growable: false);
-            if (services.isEmpty) {
-              return BaseEmptyWidget(
-                message: context.l10n.home_no_results,
-                action: TextButton(
-                  onPressed: () => form.queryControl.updateValue(''),
-                  child: Text(context.l10n.home_clear_search),
-                ),
-              );
-            }
-            return HomeServiceGrid(
-              overview: overview,
-              services: services,
-              onNavigate: onNavigate,
-            );
-          },
+        HomeServiceResults(
+          overview: overview,
+          form: form,
+          onNavigate: onNavigate,
         ),
         if (communityVisible) ...[
           SizedBox(height: 24.0.hMax),
           HomeCommunityCard(
+            joined: communityJoined,
+            loading: communityLoading,
             onOpen: () => onNavigate(HomeDestination.community),
             onDismiss: onDismissCommunity,
           ),

@@ -25,10 +25,16 @@ class PropertyCountryCard extends StatelessWidget {
           style: PropertyStyles.text(context, AppTypography.propertyCountry),
         ),
         Text(
-          context.l10n.property_country_summary(
-            PropertyStyles.number(context, country.propertyCount),
-            PropertyStyles.amount(context, country.minimum, country.currency),
-          ),
+          country.currency.isEmpty
+              ? '${context.l10n.property_total_label} · ${PropertyStyles.number(context, country.propertyCount)}'
+              : context.l10n.property_country_summary(
+                  PropertyStyles.number(context, country.propertyCount),
+                  PropertyStyles.amount(
+                    context,
+                    country.minimum,
+                    country.currency,
+                  ),
+                ),
           style: PropertyStyles.text(
             context,
             AppTypography.propertySupporting,
@@ -36,30 +42,31 @@ class PropertyCountryCard extends StatelessWidget {
           ),
         ),
         SizedBox(height: 4.0.hMax),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: EdgeInsets.only(top: 2.0.hMax),
-              child: PropertyStyles.icon(
-                context,
-                '${prefix}_eligible',
-                size: 13,
-              ),
-            ),
-            SizedBox(width: 4.0.wMin),
-            Expanded(
-              child: Text(
-                PropertyStyles.label(context, country.programme),
-                style: PropertyStyles.text(
+        if (country.programme.english.isNotEmpty)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: EdgeInsets.only(top: 2.0.hMax),
+                child: PropertyStyles.icon(
                   context,
-                  AppTypography.propertyProgramme,
-                  color: context.colors.accentText,
+                  '${prefix}_eligible',
+                  size: 13,
                 ),
               ),
-            ),
-          ],
-        ),
+              SizedBox(width: 4.0.wMin),
+              Expanded(
+                child: Text(
+                  PropertyStyles.label(context, country.programme),
+                  style: PropertyStyles.text(
+                    context,
+                    AppTypography.propertyProgramme,
+                    color: context.colors.accentText,
+                  ),
+                ),
+              ),
+            ],
+          ),
       ],
     );
     final image = ClipRRect(
@@ -104,13 +111,20 @@ class PropertyCountryCard extends StatelessWidget {
                   SizedBox(width: 14.0.wMin),
                   Expanded(child: text),
                   SizedBox(width: 6.0.wMin),
-                  PropertyStyles.icon(
-                    context,
-                    '${prefix}_chevron',
-                    size: 16,
-                    directional: true,
-                    color: context.colors.accountSupportingText,
-                  ),
+                  if (country.id.length == 2)
+                    Icon(
+                      Icons.chevron_right,
+                      size: 18,
+                      color: context.colors.accountSupportingText,
+                    )
+                  else
+                    PropertyStyles.icon(
+                      context,
+                      '${prefix}_chevron',
+                      size: 16,
+                      directional: true,
+                      color: context.colors.accountSupportingText,
+                    ),
                 ],
               );
             },

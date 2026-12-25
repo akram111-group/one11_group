@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/theme/app_system_ui.dart';
 import '../../../../core/presentation/routes/app_router.dart';
+import '../../../../core/presentation/routes/portal_access_guard.dart';
+import '../../../../injection.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../home_destination.dart';
 import '../widgets/home_bottom_navigation.dart';
@@ -69,6 +71,15 @@ class _HomeScreenState extends State<HomeScreen> {
                       selected: _tabs[router.activeIndex],
                       onSelected: (tab) {
                         FocusManager.instance.primaryFocus?.unfocus();
+                        if (tab == HomeTab.appointments) {
+                          unawaited(
+                            getIt<PortalAccessGuard>().openTab(
+                              context,
+                              () => router.setActiveIndex(_tabs.indexOf(tab)),
+                            ),
+                          );
+                          return;
+                        }
                         if (tab == HomeTab.account) {
                           unawaited(
                             router.navigate(

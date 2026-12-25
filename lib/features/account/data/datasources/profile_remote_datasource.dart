@@ -22,6 +22,31 @@ abstract class ProfileRemoteDataSource {
   @Extra({AuthInterceptor.requiresAuth: true})
   Future<HttpResponse<BaseResponse<dynamic>>> getProfile();
 
+  @DELETE('users/{id}')
+  @Extra({AuthInterceptor.requiresAuth: true})
+  Future<HttpResponse<BaseResponse<dynamic>>> deleteOwnAccount(
+    @Path('id') int id,
+    @Extras() Map<String, dynamic> session,
+  );
+
+  @PUT('change-password')
+  @Extra({AuthInterceptor.requiresAuth: true})
+  Future<HttpResponse<BaseResponse<dynamic>>> changePassword(
+    @Body() Map<String, dynamic> fields,
+  );
+
+  @POST('change-pin')
+  @Extra({AuthInterceptor.requiresAuth: true})
+  Future<HttpResponse<BaseResponse<dynamic>>> changePin(
+    @Body() Map<String, dynamic> fields,
+  );
+
+  @GET('verify-pin-reset')
+  @Extra({AuthInterceptor.requiresAuth: true})
+  Future<HttpResponse<BaseResponse<dynamic>>> confirmPinReset(
+    @Query('token') String token,
+  );
+
   @POST('profile/nationality')
   @Extra({AuthInterceptor.requiresAuth: true})
   Future<HttpResponse<BaseResponse<dynamic>>> saveVisaNationality(

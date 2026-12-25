@@ -49,7 +49,7 @@ void main() {
         () => Future.wait([
           for (final item in repo.catalogue.services)
             precacheImage(
-              AssetImage(item.image.path),
+              AssetImage(item.image!.path),
               tester.element(find.byType(ServicesScreen)),
             ),
         ]),
@@ -254,7 +254,7 @@ void main() {
           matching: find.byType(Image),
         );
         final image = tester.widget<Image>(artwork);
-        expect((image.image as AssetImage).assetName, item.image.path);
+        expect((image.image as AssetImage).assetName, item.image!.path);
         expect(image.filterQuality, FilterQuality.high);
         expect(
           tester.getSize(artwork),

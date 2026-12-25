@@ -18,19 +18,38 @@ class ProfileModel {
           profileImageUrl(data['image'], base),
       linkedToUaePass =
           data['userUaePass'] is Map && (data['userUaePass'] as Map).isNotEmpty,
+      roles = _roles(data['roles']),
       pinStatus = !data.containsKey('pin')
           ? null
           : data['pin'] == null
           ? SafetyBoxPinStatus.notSet
           : SafetyBoxPinStatus.configured {
-    if (data['id'] is! num || (data['id'] as num) <= 0 || email.isEmpty) {
+    if (data['id'] is! int || (data['id'] as int) <= 0 || email.isEmpty) {
       throw const FormatException('Invalid profile identity');
     }
+    userId = data['id'] as int;
   }
   final String firstName, lastName, email, mobile, areaCode;
+  late final int userId;
   final DateTime? birthDate;
   final Uri? avatar;
   final bool linkedToUaePass;
+  final Set<String> roles;
+  static Set<String> _roles(Object? value) {
+    if (value == null) return const {};
+    if (value is! List) throw const FormatException('Invalid profile roles');
+    final names = <String>{};
+    for (final row in value) {
+      if (row is! Map ||
+          row['name'] is! String ||
+          (row['name'] as String).trim().isEmpty) {
+        throw const FormatException('Invalid profile role');
+      }
+      names.add((row['name'] as String).trim());
+    }
+    return Set.unmodifiable(names);
+  }
+
   final SafetyBoxPinStatus? pinStatus;
   static String _text(Object? value) => value == null
       ? ''
@@ -51,6 +70,8 @@ class ProfileModel {
   }
 
   AccountOverview get overview => AccountOverview(
+    userId: userId,
+    roles: roles,
     name: [firstName, lastName].where((part) => part.isNotEmpty).join(' '),
     email: email,
     avatar: avatar,

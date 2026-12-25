@@ -86,7 +86,11 @@ class _CalculatorHouseholdScreenState extends State<CalculatorHouseholdScreen> {
               continueLabel: context.l10n.calculator_estimate,
               continueIcon: Assets.icons.svg.calculator.estimateArrow,
               onBack: () => context.router.maybePop(),
-              onContinue: data == null || busy
+              onContinue:
+                  data == null ||
+                      busy ||
+                      (data.options.requiresDetails &&
+                          data.draft.members.any((m) => !m.valid))
                   ? null
                   : () {
                       final request = CalculatorEstimateRequest(
@@ -120,6 +124,16 @@ class _CalculatorHouseholdScreenState extends State<CalculatorHouseholdScreen> {
                             enabled: !busy,
                             onChanged: (delta) => cubit.change(member, delta),
                           ),
+                          if (data.options.requiresDetails)
+                            for (var i = 0; i < data.draft.count(member); i++)
+                              _RelativeFields(
+                                key: ValueKey((member, i)),
+                                index: i,
+                                details:
+                                    data.draft.details[(member, i)] ??
+                                    RelativeDetails(member),
+                                cubit: cubit,
+                              ),
                         ],
                         SizedBox(height: 18.0.hMax),
                         Padding(
@@ -145,4 +159,75 @@ class _CalculatorHouseholdScreenState extends State<CalculatorHouseholdScreen> {
           },
         ),
   );
+}
+
+class _RelativeFields extends StatelessWidget {
+  const _RelativeFields({
+    required super.key,
+    required this.index,
+    required this.details,
+    required this.cubit,
+  });
+  final int index;
+  final RelativeDetails details;
+  final CalculatorHouseholdCubit cubit;
+  @override
+  Widget build(BuildContext context) {
+    final group = details.group;
+    final t = context.l10n;
+    final child =
+        group == CalculatorFamilyMember.childUnder18 ||
+        group == CalculatorFamilyMember.childAdult;
+    void edit({String? age, String? relation}) {
+      final current =
+          cubit.state.data!.draft.details[(group, index)] ?? details;
+      cubit.edit(
+        group,
+        index,
+        RelativeDetails(
+          group,
+          age: age == null ? current.age : int.tryParse(age),
+          childRelation: relation ?? current.childRelation,
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        children: [
+          if (child)
+            DropdownButtonFormField<String>(
+              initialValue: details.childRelation,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: '${t.calc_relation} ${index + 1}',
+              ),
+              items: [
+                DropdownMenuItem(value: 'son', child: Text(t.calc_son)),
+                DropdownMenuItem(
+                  value: 'daughter',
+                  child: Text(t.calc_daughter),
+                ),
+              ],
+              onChanged: (v) => edit(relation: v),
+            ),
+          if (child) const SizedBox(height: 10),
+          TextFormField(
+            initialValue: details.age?.toString(),
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(
+              labelText: '${t.calc_member_age} ${index + 1}',
+              hintText: switch (group) {
+                CalculatorFamilyMember.childUnder18 => '0–17',
+                CalculatorFamilyMember.childAdult => '18–30',
+                _ => '0–120',
+              },
+            ),
+            onChanged: (v) => edit(age: v),
+          ),
+        ],
+      ),
+    );
+  }
 }

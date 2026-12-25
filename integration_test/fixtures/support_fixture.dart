@@ -6,6 +6,13 @@ import 'package:one11_group/injection.dart';
 
 /// In-memory tickets for explicit UI tests. No external support requests are sent.
 class SupportFixture implements SupportRepository {
+  @override
+  bool get supportsAttachments => true;
+  @override
+  Future<Either<Failure, SupportTicket>> getTicket(String reference) async =>
+      loadFailure != null
+      ? Left(loadFailure!)
+      : Right(tickets.firstWhere((t) => t.reference == reference));
   List<SupportTicket> tickets = List.generate(
     3,
     (i) => SupportTicket(

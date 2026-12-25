@@ -10,13 +10,18 @@ import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/widgets/base_empty_widget.dart';
 import '../../../../core/presentation/widgets/base_error_widget.dart';
+import '../../../../core/presentation/widgets/base_shimmer_widget.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../../../injection.dart';
+import '../../domain/entities/appointment.dart';
+import '../../domain/entities/appointment_request.dart';
 import '../blocs/appointments_cubit.dart';
 import '../widgets/appointment_calendar.dart';
+import 'appointment_booking_screen.dart';
+import '../widgets/appointment_details_sheet.dart';
 import '../widgets/appointment_item.dart';
 import '../widgets/appointments_header.dart';
 import '../widgets/appointments_list.dart';
@@ -91,6 +96,19 @@ class _AppointmentsViewState extends State<_AppointmentsView>
     with WidgetsBindingObserver {
   final _calendarScroll = ScrollController(), _listScroll = ScrollController();
   bool _signingIn = false;
+  bool _detailsOpen = false;
+
+  Future<void> _openDetails(Appointment event) async {
+    if (_detailsOpen || widget.guest) return;
+    _detailsOpen = true;
+    try {
+      final original = await AppointmentDetailsSheet.show(context, event);
+      if (original != null && mounted) await _book(original);
+    } finally {
+      _detailsOpen = false;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -112,9 +130,46 @@ class _AppointmentsViewState extends State<_AppointmentsView>
     }
   }
 
-  void _pending() => getIt<NavigationService>().showMessage(
-    context.l10n.page_unavailable_message,
-  );
+  bool _booking = false;
+
+  Future<void> _book([Appointment? original]) async {
+    if (widget.guest) return _signIn();
+    if (_booking) return;
+    _booking = true;
+    final calendar = context.read<AppointmentsCubit>();
+    try {
+      final result = await AppointmentBookingScreen.open(
+        context,
+        selected: calendar.state.selectedDay,
+        original: original,
+      );
+      if (mounted && result != null) {
+        final (day, outcome) = result;
+        final l = context.l10n;
+        if (outcome == AppointmentRequestResult.submitted) {
+          getIt<NavigationService>().showMessage(l.booking_sent);
+        } else {
+          await showDialog<void>(
+            context: context,
+            builder: (context) => AlertDialog(
+              scrollable: true,
+              content: Text(l.booking_uncertain),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(l.booking_return),
+                ),
+              ],
+            ),
+          );
+        }
+        await calendar.showRequestedDay(day);
+      }
+    } finally {
+      _booking = false;
+    }
+  }
+
   void _view(bool list) {
     if (list == widget.listView) return;
     widget.onViewChanged(list);
@@ -196,7 +251,7 @@ class _AppointmentsViewState extends State<_AppointmentsView>
                     physics: const AlwaysScrollableScrollPhysics(),
                     slivers: [
                       SliverToBoxAdapter(
-                        child: AppointmentsHeader(onBook: _pending),
+                        child: AppointmentsHeader(onBook: _book),
                       ),
                       SliverToBoxAdapter(
                         child: Padding(
@@ -249,7 +304,7 @@ class _AppointmentsViewState extends State<_AppointmentsView>
       return AppointmentsList(
         items: state.list.data!,
         nowUtc: state.nowUtc,
-        onSelected: (_) => _pending(),
+        onSelected: _openDetails,
       );
     }
     if (state.list.status == RequestStatus.failure) {
@@ -258,7 +313,7 @@ class _AppointmentsViewState extends State<_AppointmentsView>
         onRetry: () => context.read<AppointmentsCubit>().loadList(),
       );
     }
-    return const Center(child: CircularProgressIndicator.adaptive());
+    return const ListSkeleton();
   }
 
   Widget _calendar(BuildContext context, AppointmentsState state) => Column(
@@ -311,7 +366,10 @@ class _AppointmentsViewState extends State<_AppointmentsView>
         children: [
           for (var index = 0; index < items.length; index++) ...[
             if (index > 0) SizedBox(height: 10.0.hMax),
-            AppointmentItem(appointment: items[index], onSelected: _pending),
+            AppointmentItem(
+              appointment: items[index],
+              onSelected: () => _openDetails(items[index]),
+            ),
           ],
         ],
       );
@@ -325,9 +383,6 @@ class _AppointmentsViewState extends State<_AppointmentsView>
     if (state.calendar.status == RequestStatus.failure) {
       return const SizedBox.shrink();
     }
-    return Padding(
-      padding: EdgeInsets.all(24.0.hMax),
-      child: const Center(child: CircularProgressIndicator.adaptive()),
-    );
+    return const ListSkeleton(count: 1);
   }
 }

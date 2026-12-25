@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:dartz/dartz.dart' show Either, Left;
 import 'package:injectable/injectable.dart';
 import '../../../../core/presentation/blocs/request/request_cubit.dart';
 import '../../../../core/domain/entities/failures.dart';
@@ -42,12 +43,18 @@ class AppointmentsState {
 class AppointmentsCubit extends Cubit<AppointmentsState> {
   AppointmentsCubit(this._repository, this._clock)
     : super(_initial(_clock.now()));
-  static AppointmentsState _initial(DateTime now) => AppointmentsState(
-    month: AppointmentDates.month(now),
-    selectedDay: AppointmentDates.day(now),
-    today: AppointmentDates.day(now),
-    nowUtc: now.toUtc(),
-  );
+  static DateTime _officeDay(DateTime now) =>
+      AppointmentDates.day(now.toUtc().add(AppointmentDates.officeOffset));
+  static AppointmentsState _initial(DateTime now) {
+    final today = _officeDay(now);
+    return AppointmentsState(
+      month: AppointmentDates.month(today),
+      selectedDay: today,
+      today: today,
+      nowUtc: now.toUtc(),
+    );
+  }
+
   final AppointmentsRepository _repository;
   final AppointmentsClock _clock;
   bool _authenticated = false;
@@ -63,7 +70,35 @@ class AppointmentsCubit extends Cubit<AppointmentsState> {
   void updateToday() {
     if (isClosed) return;
     final now = _clock.now();
-    emit(state.copyWith(today: AppointmentDates.day(now), nowUtc: now.toUtc()));
+    emit(state.copyWith(today: _officeDay(now), nowUtc: now.toUtc()));
+  }
+
+  Future<Either<Failure, Appointment>> details(Appointment event) async {
+    if (!_authenticated || isClosed) {
+      return const Left(
+        ServerFailure(errorCode: ServerErrorCode.unauthenticated),
+      );
+    }
+    return _repository.getDetails(event);
+  }
+
+  bool _discardIfDenied(Failure? failure) {
+    if (failure is! ServerFailure ||
+        (failure.errorCode != ServerErrorCode.forbidden &&
+            failure.errorCode != ServerErrorCode.unauthenticated)) {
+      return false;
+    }
+    ++_monthRequest;
+    ++_dayRequest;
+    ++_listRequest;
+    emit(
+      state.copyWith(
+        calendar: RequestState(status: RequestStatus.failure, failure: failure),
+        day: const RequestState(),
+        list: RequestState(status: RequestStatus.failure, failure: failure),
+      ),
+    );
+    return true;
   }
 
   Future<void> loadList({bool refresh = false}) async {
@@ -89,8 +124,12 @@ class AppointmentsCubit extends Cubit<AppointmentsState> {
         ),
       ),
     );
-    final result = await _repository.getList();
+    if (refresh) updateToday();
+    final result = await _repository.getList(refresh: refresh);
     if (isClosed || request != _listRequest) return;
+    if (_discardIfDenied(result.fold((failure) => failure, (_) => null))) {
+      return;
+    }
     result.fold(
       (failure) => emit(
         state.copyWith(
@@ -110,9 +149,28 @@ class AppointmentsCubit extends Cubit<AppointmentsState> {
         ),
       ),
     );
+    if (result.isRight() &&
+        (refresh || state.calendar.status == RequestStatus.failure)) {
+      await _loadMonth(state.month, state.selectedDay);
+    }
   }
 
-  Future<void> refresh() => _loadMonth(state.month, state.selectedDay);
+  Future<void> refresh() {
+    updateToday();
+    return _loadMonth(state.month, state.selectedDay, refresh: true);
+  }
+
+  Future<void> showRequestedDay(DateTime day) async {
+    if (isClosed || !_authenticated) return;
+    updateToday();
+    _selectionRevision++;
+    await _loadMonth(
+      AppointmentDates.month(day),
+      AppointmentDates.day(day),
+      refresh: true,
+    );
+  }
+
   Future<void> moveMonth(int delta) async {
     final month = DateTime.utc(state.month.year, state.month.month + delta);
     if (month.year < 1 || month.year > 9999) return;
@@ -132,11 +190,13 @@ class AppointmentsCubit extends Cubit<AppointmentsState> {
     DateTime month,
     DateTime selected, {
     bool chooseUpcoming = false,
+    bool refresh = false,
   }) async {
     if (isClosed) return;
     final request = ++_monthRequest, selection = _selectionRevision;
     ++_dayRequest;
     final same = AppointmentDates.sameMonth(month, state.month);
+    final sameDay = AppointmentDates.sameDay(selected, state.selectedDay);
     emit(
       state.copyWith(
         month: month,
@@ -145,7 +205,7 @@ class AppointmentsCubit extends Cubit<AppointmentsState> {
           status: RequestStatus.loading,
           data: same ? state.calendar.data : null,
         ),
-        day: same ? state.day : const RequestState(),
+        day: sameDay ? state.day : const RequestState(),
       ),
     );
     if (!_authenticated) {
@@ -160,12 +220,13 @@ class AppointmentsCubit extends Cubit<AppointmentsState> {
       );
       return;
     }
-    final result = await _repository.getMonth(month);
+    final result = await _repository.getMonth(month, refresh: refresh);
     if (isClosed || request != _monthRequest) return;
     AppointmentMonth? calendar;
     Failure? failure;
     result.fold((error) => failure = error, (value) => calendar = value);
     if (failure != null) {
+      if (_discardIfDenied(failure)) return;
       emit(
         state.copyWith(
           calendar: RequestState(
@@ -199,18 +260,25 @@ class AppointmentsCubit extends Cubit<AppointmentsState> {
         day = DateTime.utc(month.year, month.month, candidates.first);
       }
     }
+    final reloadList =
+        refresh &&
+        state.list.status != RequestStatus.initial &&
+        state.list.status != RequestStatus.loading;
     emit(
       state.copyWith(
         selectedDay: day,
         calendar: RequestState(status: RequestStatus.success, data: calendar),
+        list: reloadList ? const RequestState() : state.list,
       ),
     );
-    if (selection == _selectionRevision) {
-      await _loadDay(
-        day,
-        retainData: same && AppointmentDates.sameDay(day, selected),
-      );
-    }
+    await Future.wait([
+      if (reloadList) loadList(),
+      if (selection == _selectionRevision)
+        _loadDay(
+          day,
+          retainData: same && AppointmentDates.sameDay(day, selected),
+        ),
+    ]);
   }
 
   Future<void> selectDay(DateTime day) async {

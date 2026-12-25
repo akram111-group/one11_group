@@ -206,7 +206,9 @@ class CommunityRepositoryImpl extends BaseRepositoryImpl
     }
     final fields = FormData.fromMap({
       'nationality': input.nationalityId,
-      'social_community_id': ?id,
+      // The pinned form/injection generators cannot parse null-aware entries.
+      // ignore: use_null_aware_elements
+      if (id != null) 'social_community_id': id,
       'job_title': input.occupation?.trim() ?? '',
     });
     if (photo != null) {

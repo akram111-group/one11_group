@@ -22,13 +22,14 @@ class SupportTicketForm extends StatelessWidget {
     this.error,
     this.busy = false,
     this.picking = false,
+    this.attachmentsSupported = true,
     super.key,
   });
   final SupportTicketFormInputForm form;
   final VoidCallback onSubmit, onPick, onRemove, onTopicChanged;
   final SupportScreenshot? screenshot;
   final String? error;
-  final bool busy, picking;
+  final bool busy, picking, attachmentsSupported;
   @override
   Widget build(BuildContext context) {
     final a = Assets.icons.svg.support;
@@ -104,7 +105,16 @@ class SupportTicketForm extends StatelessWidget {
           textInputAction: TextInputAction.newline,
         ),
         SizedBox(height: 12.0.hMax),
-        if (screenshot case final image?) ...[
+        if (!attachmentsSupported)
+          Text(
+            context.l10n.support_attachments_unavailable,
+            style: SupportStyles.text(
+              context,
+              AppTypography.caption,
+              color: context.colors.accountSupportingText,
+            ),
+          )
+        else if (screenshot case final image?) ...[
           Row(
             children: [
               ClipRRect(
@@ -179,31 +189,38 @@ class SupportTicketForm extends StatelessWidget {
             ),
           ),
         SizedBox(height: 24.0.hMax),
-        BaseElevatedButton.primary(
-          key: const ValueKey('support-open-ticket'),
-          label: context.l10n.support_open_ticket,
-          loading: busy,
-          onPressed: picking ? null : onSubmit,
-          leading: SupportStyles.icon(
-            context,
-            a.ticket,
-            size: 20,
-            color: context.colors.brown950,
-          ),
-          iconSpacing: 8,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: context.colors.gold500,
-            foregroundColor: context.colors.brown950,
-            elevation: 0,
-            minimumSize: Size.fromHeight(56.0.hMax),
-            padding: EdgeInsets.symmetric(
-              horizontal: 20.0.wMin,
-              vertical: 16.0.hMax,
-            ),
-            shape: const StadiumBorder(),
-            textStyle: SupportStyles.text(
+        ReactiveFormConsumer(
+          builder: (context, group, _) => BaseElevatedButton.primary(
+            key: const ValueKey('support-open-ticket'),
+            label: context.l10n.support_open_ticket,
+            loading: busy,
+            onPressed:
+                picking ||
+                    !group.valid ||
+                    form.messageControl.value?.trim().isNotEmpty != true
+                ? null
+                : onSubmit,
+            leading: SupportStyles.icon(
               context,
-              AppTypography.suggestionAction,
+              a.ticket,
+              size: 20,
+              color: context.colors.brown950,
+            ),
+            iconSpacing: 8,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: context.colors.gold500,
+              foregroundColor: context.colors.brown950,
+              elevation: 0,
+              minimumSize: Size.fromHeight(56.0.hMax),
+              padding: EdgeInsets.symmetric(
+                horizontal: 20.0.wMin,
+                vertical: 16.0.hMax,
+              ),
+              shape: const StadiumBorder(),
+              textStyle: SupportStyles.text(
+                context,
+                AppTypography.suggestionAction,
+              ),
             ),
           ),
         ),

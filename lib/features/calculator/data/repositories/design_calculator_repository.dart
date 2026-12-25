@@ -1,5 +1,4 @@
 import 'package:dartz/dartz.dart';
-import 'package:injectable/injectable.dart';
 import '../../../../core/domain/entities/failures.dart';
 import '../../domain/entities/calculator_programme.dart';
 import '../../domain/repositories/calculator_repository.dart';
@@ -11,7 +10,6 @@ import '../../domain/entities/calculator_household.dart';
 import '../datasources/local/calculator_applicant_design_content.dart';
 import '../../domain/entities/calculator_applicant.dart';
 
-@LazySingleton(as: CalculatorRepository)
 class DesignCalculatorRepository implements CalculatorRepository {
   DesignCalculatorRepository(this._content);
   final CalculatorDesignContent _content;

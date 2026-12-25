@@ -10,7 +10,12 @@ abstract class SupportTicketFormInput with _$SupportTicketFormInput {
   const factory SupportTicketFormInput({
     @FormControlAnnotation(validators: [RequiredValidator()])
     SupportTopic? topic,
-    @FormControlAnnotation(validators: [RequiredValidator()])
+    @FormControlAnnotation(
+      validators: [
+        RequiredValidator(),
+        MaxLengthValidator(SupportTicketInput.maxMessageLength),
+      ],
+    )
     @Default('')
     String message,
   }) = _SupportTicketFormInput;

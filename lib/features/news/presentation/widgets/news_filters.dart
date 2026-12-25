@@ -9,11 +9,13 @@ import 'news_styles.dart';
 class NewsFilters extends StatelessWidget {
   const NewsFilters({
     required this.selected,
+    required this.categories,
     required this.onSelected,
     super.key,
   });
-  final NewsCountry? selected;
-  final ValueChanged<NewsCountry?> onSelected;
+  final String? selected;
+  final List<NewsCategory> categories;
+  final ValueChanged<String?> onSelected;
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     key: const ValueKey('news-filters'),
@@ -21,17 +23,19 @@ class NewsFilters extends StatelessWidget {
     padding: EdgeInsets.symmetric(horizontal: 20.0.wMin),
     child: Row(
       children: [
-        for (final country in <NewsCountry?>[null, ...NewsCountry.values]) ...[
+        for (final country in <NewsCategory?>[null, ...categories]) ...[
           if (country != null) SizedBox(width: 8.0.wMin),
           Semantics(
-            label: NewsStyles.country(context, country),
-            selected: selected == country,
+            label: country == null
+                ? context.l10n.news_all
+                : NewsStyles.category(context, country),
+            selected: selected == country?.id,
             button: true,
             excludeSemantics: true,
-            onTap: () => onSelected(country),
+            onTap: () => onSelected(country?.id),
             child: InkWell(
-              key: ValueKey('news-filter-${country?.name ?? 'all'}'),
-              onTap: () => onSelected(country),
+              key: ValueKey('news-filter-${country?.id ?? 'all'}'),
+              onTap: () => onSelected(country?.id),
               borderRadius: BorderRadius.circular(999.0.r),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 48),
@@ -43,17 +47,19 @@ class NewsFilters extends StatelessWidget {
                       vertical: 8.0.hMax,
                     ),
                     decoration: BoxDecoration(
-                      color: selected == country
+                      color: selected == country?.id
                           ? context.colors.gold500
                           : context.colors.accountCardSurface,
                       borderRadius: BorderRadius.circular(999.0.r),
                     ),
                     child: Text(
-                      NewsStyles.country(context, country),
+                      country == null
+                          ? context.l10n.news_all
+                          : NewsStyles.category(context, country),
                       style: NewsStyles.text(
                         context,
                         AppTypography.newsFilter,
-                        color: selected == country
+                        color: selected == country?.id
                             ? context.colors.brown950
                             : context.colors.onSurface,
                       ),

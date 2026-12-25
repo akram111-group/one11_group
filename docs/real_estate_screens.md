@@ -29,9 +29,7 @@ Original source assets: 56 SVG icons and nine photos, all non-empty, unchanged a
 
 ## API boundary and reference data
 
-`RealEstateRepository` separates country, catalogue and property-detail requests. Its injectable design implementation contains only the five country summaries and four Greek property examples in Figma. Full editorial details/reference are supplied only for Curve Park 6; the other properties do not borrow its description or facts. Other countries currently have no supplied property listings and show an empty state. Unknown country/property IDs return not-found failures.
-
-The source country's example count can differ from the four sample listing records. Prices, programme names and eligibility badges reproduce the design reference; they are not live listings or verified current programme rules. Replace the design binding with API-backed inventory and approved content when contracts are supplied. No property purchase, booking, immigration assessment or backend mutation is implemented.
+The production repository groups paginated `GET /properties` results by country code and loads the selected country with the `country` query. Detail uses `GET /properties/{slug}`. The screen identifies missing currency and suppresses hidden prices. Eligibility badges and minimum investment examples are limited to design fixtures. The public catalogue, country filter and property detail passed the development API check. This flow does not submit enquiries.
 
 `PropertyBookmarksRepository` is currently local device storage, separate from any future authenticated account synchronisation. Neither catalogue requests nor local bookmarks require test credentials. Loading, error/retry, retained-content refresh, empty/no-results and late-response disposal use shared RequestCubit/state components.
 

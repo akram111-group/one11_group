@@ -17,6 +17,7 @@ import '../blocs/safety_box_pin_cubit.dart';
 import '../widgets/account_editor_scaffold.dart';
 import '../widgets/account_pin_field.dart';
 import '../widgets/account_styles.dart';
+import 'account_security_screen.dart';
 
 @RoutePage()
 class SafetyBoxPinScreen extends StatelessWidget {
@@ -84,7 +85,20 @@ class _PinViewState extends State<_PinView> {
         } else if (state.status == RequestStatus.success) {
           _pin.clear();
           _confirmation.clear();
-          context.router.maybePop<bool>(true);
+          final router = context.router.root;
+          final afterReset = router.stack.any(
+            (route) =>
+                route.name == AccountSecurityRoute.name &&
+                route.routeData.argsAs<AccountSecurityRouteArgs>().action ==
+                    AccountSecurityAction.confirmPinReset,
+          );
+          if (afterReset) {
+            router.replaceAll([
+              const HomeRoute(children: [AccountRoute()]),
+            ], updateExistingRoutes: false);
+          } else {
+            context.router.maybePop<bool>(true);
+          }
         }
       },
       builder: (context, state) {
@@ -139,6 +153,17 @@ class _PinViewState extends State<_PinView> {
                     color: context.colors.accountSupportingText,
                   ),
                 ),
+              ),
+              TextButton(
+                key: const ValueKey('pin-use-reset-link'),
+                onPressed: busy
+                    ? null
+                    : () => context.router.push(
+                        AccountSecurityRoute(
+                          action: AccountSecurityAction.confirmPinReset,
+                        ),
+                      ),
+                child: Text(context.l10n.security_have_reset_link),
               ),
             ],
           ),

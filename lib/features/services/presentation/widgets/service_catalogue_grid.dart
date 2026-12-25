@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../../core/presentation/widgets/custom_spin_kit_pulse.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
@@ -159,22 +160,29 @@ class ServiceCatalogueTile extends StatelessWidget {
       Directionality.of(context) == TextDirection.rtl,
     );
     final image = service.image;
-    final ImageProvider provider = image.scheme == 'asset'
-        ? AssetImage(image.path)
-        : CachedNetworkImageProvider(image.toString());
-    final imageWidget = Image(
-      image: provider,
-      width: (featured ? 78.0 : 58.0).wMin,
-      height: (featured ? 72.0 : 54.0).wMin,
-      fit: BoxFit.cover,
-      filterQuality: FilterQuality.high,
-      excludeFromSemantics: true,
-      errorBuilder: (_, error, stack) => SizedBox(
-        width: (featured ? 78.0 : 58.0).wMin,
-        height: (featured ? 72.0 : 54.0).wMin,
-        child: Icon(Icons.image_outlined, color: context.colors.gray700),
-      ),
+    final width = (featured ? 78.0 : 58.0).wMin;
+    final height = (featured ? 72.0 : 54.0).wMin;
+    Widget fallback() => SizedBox(
+      width: width,
+      height: height,
+      child: Icon(Icons.image_outlined, color: context.colors.gray700),
     );
+    final imageWidget = image == null
+        ? fallback()
+        : Image(
+            image: image.scheme == 'asset'
+                ? AssetImage(image.path)
+                : CachedNetworkImageProvider(image.toString()),
+            frameBuilder: image.scheme == 'asset'
+                ? null
+                : CustomSpinKitPulse.imageFrame,
+            width: width,
+            height: height,
+            fit: image.scheme == 'asset' ? BoxFit.cover : BoxFit.contain,
+            filterQuality: FilterQuality.high,
+            excludeFromSemantics: true,
+            errorBuilder: (_, error, stack) => fallback(),
+          );
     final artwork = context.theme.brightness == Brightness.dark
         ? DecoratedBox(
             key: ValueKey('catalogue-artwork-${service.id}'),

@@ -244,7 +244,9 @@ void main() {
       result.$2!.updateFailure = const ServerFailure(
         errorCode: ServerErrorCode.timeout,
       );
-      final row = find.byKey(const ValueKey('account-row-biometric'));
+      final row = find.byKey(
+        const ValueKey('account-row-notificationPreference'),
+      );
       await reveal(tester, row);
       AccountToggle toggle() => tester.widget<AccountToggle>(
         find.descendant(of: row, matching: find.byType(AccountToggle)),

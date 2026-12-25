@@ -21,6 +21,7 @@ import 'package:one11_group/features/support/domain/repositories/support_reposit
 import 'package:one11_group/features/support/data/services/support_contact_actions.dart';
 import 'package:one11_group/features/support/data/services/support_screenshot_picker.dart';
 import 'package:one11_group/features/support/presentation/screens/support_screen.dart';
+import 'package:one11_group/features/support/presentation/widgets/support_ticket_detail.dart';
 import 'package:one11_group/injection.dart';
 import '../integration_test/fixtures/support_fixture.dart';
 import 'helpers/auth_harness.dart';
@@ -69,6 +70,11 @@ class _DelayedSupport extends SupportFixture {
     last = input;
     return response.future;
   }
+}
+
+class _ClientSupport extends SupportFixture {
+  @override
+  bool get supportsAttachments => false;
 }
 
 void main() {
@@ -207,8 +213,216 @@ void main() {
     final repo = await open(tester);
     await submit(tester);
     expect(repo.submissions, 0);
-    expect(find.text('Choose a topic and enter a message.'), findsOneWidget);
+    expect(
+      tester
+          .widget<BaseElevatedButton>(
+            find.byKey(const ValueKey('support-open-ticket')),
+          )
+          .onPressed,
+      isNull,
+    );
   });
+  testWidgets(
+    'short ticket sheet hugs its content and keeps controls at the top',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(393, 852);
+      addTearDown(() {
+        tester.view.resetDevicePixelRatio();
+        tester.view.resetPhysicalSize();
+      });
+      final fixture = await open(tester);
+      unawaited(
+        showModalBottomSheet<void>(
+          context: tester.element(find.byType(SupportScreen)),
+          isScrollControlled: true,
+          useSafeArea: true,
+          builder: (_) =>
+              SupportTicketDetail(reference: fixture.tickets.first.reference),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final sheet = tester.getRect(
+        find.byKey(const ValueKey('support-ticket-sheet')),
+      );
+      expect(sheet.height, lessThan(852 * .75));
+      final reference = tester.getRect(
+        find.text(fixture.tickets.first.reference),
+      );
+      expect(reference.top - sheet.top, lessThan(100));
+      expect(
+        find.byKey(const ValueKey('support-close-ticket')).hitTestable(),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('support-refresh-ticket')).hitTestable(),
+        findsOneWidget,
+      );
+    },
+  );
+  for (final size in [const Size(280, 653), const Size(568, 320)]) {
+    for (final language in LanguageEnum.values) {
+      for (final theme in [ThemeMode.light, ThemeMode.dark]) {
+        testWidgets(
+          'long ticket details scroll at $size $language $theme large text',
+          (tester) async {
+            tester.view.devicePixelRatio = 1;
+            tester.view.physicalSize = size;
+            tester.view.viewPadding = const FakeViewPadding(
+              top: 24,
+              bottom: 24,
+            );
+            tester.view.padding = const FakeViewPadding(top: 24, bottom: 24);
+            tester.platformDispatcher.textScaleFactorTestValue = 3;
+            addTearDown(() {
+              tester.view.resetDevicePixelRatio();
+              tester.view.resetPhysicalSize();
+              tester.view.resetViewPadding();
+              tester.view.resetPadding();
+              tester.platformDispatcher.clearTextScaleFactorTestValue();
+            });
+            final fixture = _ClientSupport();
+            fixture.tickets = [
+              SupportTicket(
+                id: '42',
+                reference: 'CT-20261221-ABC123',
+                topic: SupportTopic.technicalIssue,
+                message: List.filled(
+                  60,
+                  'Please help with my document.',
+                ).join(' '),
+                createdAt: DateTime.utc(2026, 12, 21),
+                status: SupportTicketStatus.open,
+                comments: [
+                  SupportTicketComment(
+                    id: '7',
+                    author: 'Support team',
+                    message: List.filled(
+                      60,
+                      'We are checking your documents.',
+                    ).join(' '),
+                  ),
+                ],
+              ),
+            ];
+            await open(
+              tester,
+              fixture: fixture,
+              language: language,
+              theme: theme,
+            );
+            unawaited(
+              showModalBottomSheet<void>(
+                context: tester.element(find.byType(SupportScreen)),
+                isScrollControlled: true,
+                useSafeArea: true,
+                builder: (_) => SupportTicketDetail(
+                  reference: fixture.tickets.first.reference,
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+            final close = find.byKey(const ValueKey('support-close-ticket'));
+            expect(close.hitTestable(), findsOneWidget);
+            expect(tester.getRect(close).top, greaterThanOrEqualTo(24));
+            await tester.drag(
+              find.byKey(const ValueKey('support-ticket-detail-scroll')),
+              const Offset(0, -400),
+            );
+            await tester.pumpAndSettle();
+            expect(close.hitTestable(), findsOneWidget);
+            expect(tester.takeException(), isNull);
+            await tester.tap(close);
+            await tester.pumpAndSettle();
+          },
+        );
+      }
+    }
+  }
+  testWidgets('client API does not offer an unsupported screenshot upload', (
+    tester,
+  ) async {
+    await open(tester, fixture: _ClientSupport());
+    expect(find.byKey(const ValueKey('support-add-screenshot')), findsNothing);
+    expect(
+      find.text(
+        'Screenshot attachments are not supported yet. Please describe the issue in your message.',
+      ),
+      findsOneWidget,
+    );
+  });
+  testWidgets('blank or oversized message keeps Open ticket disabled', (
+    tester,
+  ) async {
+    final repo = await open(tester);
+    await fill(tester);
+    await reveal(tester, message());
+    await tester.enterText(message(), '  ');
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<BaseElevatedButton>(
+            find.byKey(const ValueKey('support-open-ticket')),
+          )
+          .onPressed,
+      isNull,
+    );
+    await tester.enterText(message(), List.filled(4961, 'x').join());
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<BaseElevatedButton>(
+            find.byKey(const ValueKey('support-open-ticket')),
+          )
+          .onPressed,
+      isNull,
+    );
+    expect(repo.submissions, 0);
+  });
+  testWidgets(
+    'own ticket opens staff replies read-only and clears them on sign-out',
+    (tester) async {
+      final fixture = _ClientSupport();
+      fixture.tickets = [
+        const SupportTicket(
+          id: '42',
+          reference: 'CT-20261221-ABC123',
+          topic: null,
+          message: 'A web ticket',
+          createdAt: null,
+          status: SupportTicketStatus.inProgress,
+          comments: [
+            SupportTicketComment(
+              id: '7',
+              message: 'We are checking this.',
+              author: 'Support',
+            ),
+          ],
+        ),
+      ];
+      await open(tester, fixture: fixture);
+      final history = find.byKey(const ValueKey('support-tab-history'));
+      await reveal(tester, history);
+      await tester.tap(history);
+      await tester.pumpAndSettle();
+      final detail = find.byKey(const ValueKey('support-view-42'));
+      await reveal(tester, detail);
+      await tester.tap(detail);
+      await tester.pumpAndSettle();
+      expect(find.text('We are checking this.'), findsOneWidget);
+      expect(
+        find.text('Support replies and updates appear here.'),
+        findsOneWidget,
+      );
+      expect(find.byType(EditableText).hitTestable(), findsNothing);
+      await getIt<AuthCubit>().signOut();
+      await tester.pumpAndSettle();
+      expect(find.text('We are checking this.'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('support-close-ticket')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('support-ticket-42')), findsNothing);
+    },
+  );
   testWidgets('valid ticket is trimmed and refreshes actual count/history', (
     tester,
   ) async {
@@ -234,7 +448,9 @@ void main() {
     await submit(tester);
     expect(repo.submissions, 1);
     expect(
-      find.text('The request timed out. Please try again.'),
+      find.text(
+        'Your ticket may have been created. Check My tickets before trying again.',
+      ),
       findsOneWidget,
     );
     expect(

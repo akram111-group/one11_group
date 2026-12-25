@@ -1,5 +1,20 @@
 # Guest Home screen
 
+## Current backend integration
+
+Production uses `GET services?quick_access=1&limit=4` and debounced paginated
+`GET services?search=...&limit=10&page=...`. Guests stay public; unlocked signed-in
+sessions may attach a bearer token for assigned services. The latest user choice
+uses backend illustrations contained above the card text. API names have Arabic
+fallback. Missing images show a placeholder. The hero retains the original static
+12 programmes, 40+ countries and 15 years of experience pending confirmation.
+Hero Sign in is guest-only. Join/Open community uses authenticated
+membership data and opens the join form or community browser. Calendar/Support
+use the backend's screen-role lists. See [backend_home.md](backend_home.md).
+
+Older baseline notes below describe the original design and bundled assets;
+the latest backend reference and image choice supersede static-photo assumptions.
+
 ## Current design refinements
 
 The user's subsequent design notes supersede the original frame for navigation,
@@ -111,7 +126,14 @@ replaced by native system UI.
   or server-side dismissal contract is assumed. Pull-to-refresh uses the injected
   repository. Loaded content stays mounted during refresh, including a failed
   refresh; failures show a message while preserving the form and scroll position.
-  Initial loading/error/retry still use the shared full-page states.
+  The hero, search and shortcuts are available during the first request. Quick
+  Access and new searches show a responsive four-card shimmer until results
+  arrive. Failures offer an inline retry. Loading another search page keeps
+  existing cards visible and adds a progress indicator below them.
+- Remote illustrations show a pulse until the first decoded frame. Missing or
+  failed images use the fallback icon. Reduced motion replaces shimmer and
+  pulse animations with static placeholders. Screen readers receive a single
+  localized loading label for the group.
 - Navigation stays fixed while content scrolls and hides for the keyboard.
   Bottom content padding uses the navigation's measured Scaffold inset, so the
   nearby button remains reachable with enlarged navigation text. System-bar

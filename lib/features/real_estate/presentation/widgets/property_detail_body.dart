@@ -289,7 +289,12 @@ class PropertyDetailBody extends StatelessWidget {
             PropertyStyles.number(context, p.area),
           ),
         ),
-        ('detail_type', PropertyStyles.type(context, p.type)),
+        (
+          'detail_type',
+          p.type == PropertyType.other
+              ? p.typeLabel
+              : PropertyStyles.type(context, p.type),
+        ),
       ];
       final columns =
           bounds.maxWidth < 280 ||
@@ -332,7 +337,12 @@ class PropertyDetailBody extends StatelessWidget {
   Widget _facts(BuildContext context, Property p) {
     final rows = [
       if (p.reference != null) (context.l10n.property_reference, p.reference!),
-      (context.l10n.property_type, PropertyStyles.type(context, p.type)),
+      (
+        context.l10n.property_type,
+        p.type == PropertyType.other
+            ? p.typeLabel
+            : PropertyStyles.type(context, p.type),
+      ),
       (context.l10n.property_status, PropertyStyles.status(context, p.status)),
       if (p.community != null)
         (

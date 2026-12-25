@@ -23,21 +23,9 @@ does not create an appointment or claim a booking succeeded.
 
 ## Data boundary
 
-CalculatorRepository.getEstimate(request) returns either a failure, a typed
-CalculatorCostEstimate, or CalculatorEstimateUnavailable. Amounts are integer
-minor currency units. Total, each cost component and duration come from the
-repository; presentation does not calculate fees or infer programme policy.
-Failures support Retry with the same input.
+The calculator loads `GET /program-calculator/programs` and `GET /program-calculator/nationality`. The household form collects each member’s age and relationship. `POST /program-calculator` receives `programm_id`, `nationality_id`, `age` and optional `familyMembers`. The client displays the cost and breakdown for each returned option or the eligibility message. Retry keeps the original input.
 
-The bundled design repository contains only the exact Figma snapshot:
-St Kitts & Nevis / USD 250,000 minimum investment, UAE nationality, age 38,
-spouse 1, children under 18 2, adult children 0, parents 0. For that sample it
-returns USD 372,500 total, USD 250,000 investment, USD 75,000 family costs,
-USD 47,500 fees and 4–6 months. It is marked isReference. The total is returned
-explicitly, not derived from an invented formula. Any different input returns
-unavailable and displays no reference prices. Replace the repository when the
-pricing API arrives. No network request, personal data persistence or payment
-is performed.
+The original three-row Figma summary is a test fixture. Production uses the returned options and never derives prices from the example.
 
 ## Original assets
 

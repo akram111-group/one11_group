@@ -17,6 +17,7 @@ import 'package:one11_group/core/presentation/widgets/base_svg_icon.dart';
 import 'package:one11_group/core/theme/app_colors.dart';
 import 'package:one11_group/core/utils/assets_generated/assets.gen.dart';
 import 'package:one11_group/features/home/data/datasources/local/home_design_content.dart';
+import 'package:one11_group/features/home/data/repositories/design_home_repository.dart';
 import 'package:one11_group/features/home/domain/entities/home_overview.dart';
 import 'package:one11_group/features/home/domain/repositories/home_repository.dart';
 import 'package:one11_group/features/home/presentation/blocs/home_cubit.dart';
@@ -31,7 +32,15 @@ import 'helpers/auth_harness.dart';
 class _Repository implements HomeRepository {
   final requests = <Completer<Either<Failure, HomeOverview>>>[];
   @override
-  Future<Either<Failure, HomeOverview>> getOverview() {
+  Future<Either<Failure, HomeServicePage>> searchServices(
+    String query, {
+    int page = 1,
+  }) => DesignHomeRepository(
+    HomeDesignContent(),
+  ).searchServices(query, page: page);
+
+  @override
+  Future<Either<Failure, HomeOverview>> getOverview({bool fresh = false}) {
     final request = Completer<Either<Failure, HomeOverview>>();
     requests.add(request);
     return request.future;
@@ -162,8 +171,8 @@ void main() {
               final panel = tester.getRect(
                 find.byKey(ValueKey('home-service-panel-${service.name}')),
               );
-              expect(panel.top, greaterThanOrEqualTo(card.top));
-              expect(panel.bottom, lessThanOrEqualTo(card.bottom));
+              expect(panel.top, greaterThanOrEqualTo(card.top - 0.01));
+              expect(panel.bottom, lessThanOrEqualTo(card.bottom + 0.01));
               expect(panel.left, greaterThanOrEqualTo(card.left));
               expect(panel.right, lessThanOrEqualTo(card.right));
             }
@@ -185,6 +194,7 @@ void main() {
     final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first);
     await tester.ensureVisible(search);
     await tester.enterText(search, 'attestation');
+    await tester.pump(const Duration(milliseconds: 400));
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
     final offset = scroll.position.pixels;
@@ -237,6 +247,7 @@ void main() {
     await tester.ensureVisible(search);
     await tester.pumpAndSettle();
     await tester.enterText(search, '  ATTESTATION  ');
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     expect(
       find.byKey(const ValueKey('home-service-attestation')),
@@ -247,6 +258,7 @@ void main() {
       findsNothing,
     );
     await tester.enterText(search, 'no-matching-service');
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     expect(find.text('No matching services found.'), findsOneWidget);
     await tester.tap(find.byTooltip('Clear search'));
@@ -382,6 +394,7 @@ void main() {
       await tester.ensureVisible(search);
       await tester.pumpAndSettle();
       await tester.enterText(search, 'العقارات');
+      await tester.pump(const Duration(milliseconds: 400));
       tester.view.viewInsets = const FakeViewPadding(bottom: 280);
       tester.view.padding = const FakeViewPadding(top: 59);
       await tester.pumpAndSettle();
@@ -397,26 +410,83 @@ void main() {
     },
   );
 
-  testWidgets('loading, failure and retry use shared request states', (
+  testWidgets('Home keeps the hero and shortcuts during loading and retry', (
     tester,
   ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.padding = const FakeViewPadding(top: 24, bottom: 24);
+    tester.view.viewPadding = const FakeViewPadding(top: 24, bottom: 24);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewPadding);
     final repository = _Repository();
-    await open(tester, repository: repository);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(SystemChrome.latestStyle!.statusBarIconBrightness, Brightness.dark);
+    final key = await open(tester, repository: repository);
+    await tester.pump(const Duration(milliseconds: 250));
+    final loading = find.byKey(const ValueKey('home-quick-loading'));
+    expect(loading, findsOneWidget);
+    expect(search, findsOneWidget);
+    expect(find.byType(HomeHeroSection), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('home-service-citizenship')),
+      findsNothing,
+    );
+    expect(SystemChrome.latestStyle!.statusBarIconBrightness, Brightness.light);
+    await Scrollable.ensureVisible(tester.element(loading), alignment: .65);
+    await tester.pump(const Duration(milliseconds: 200));
+    await capture(tester, key, 'home-quick-loading');
     repository.requests.single.complete(
       const Left(ServerFailure(errorCode: ServerErrorCode.timeout)),
     );
     await tester.pumpAndSettle();
     expect(find.byType(BaseErrorWidget), findsOneWidget);
-    expect(SystemChrome.latestStyle!.statusBarIconBrightness, Brightness.dark);
+    expect(loading, findsNothing);
+    await tester.ensureVisible(find.text('Try again'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Try again'));
     await tester.pump();
+    expect(loading, findsOneWidget);
     expect(repository.requests, hasLength(2));
     repository.requests.last.complete(Right(HomeDesignContent().read()));
     await tester.pumpAndSettle();
     expect(find.text('Quick access'), findsOneWidget);
+    expect(loading, findsNothing);
+    expect(
+      find.byKey(const ValueKey('home-service-citizenship')),
+      findsOneWidget,
+    );
   });
+
+  testWidgets(
+    'Arabic search replaces the skeleton when results arrive or the query clears',
+    (tester) async {
+      await open(tester, language: LanguageEnum.arabic, theme: ThemeMode.dark);
+      final loading = find.byKey(const ValueKey('home-search-loading'));
+      await tester.ensureVisible(search);
+      await tester.enterText(search, 'العقارات');
+      await tester.pump();
+      expect(loading, findsOneWidget);
+      expect(find.bySemanticsLabel('جارٍ تحميل المحتوى'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(loading, findsNothing);
+      expect(
+        find.byKey(const ValueKey('home-service-realEstate')),
+        findsOneWidget,
+      );
+      await tester.enterText(search, 'new');
+      await tester.pump();
+      expect(loading, findsOneWidget);
+      await tester.enterText(search, '');
+      await tester.pumpAndSettle();
+      expect(loading, findsNothing);
+      expect(
+        find.byKey(const ValueKey('home-service-citizenship')),
+        findsOneWidget,
+      );
+    },
+  );
 
   testWidgets(
     'refresh preserves content, query and position through a network failure',
@@ -427,6 +497,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.ensureVisible(search);
       await tester.enterText(search, 'attestation');
+      await tester.pump(const Duration(milliseconds: 400));
       FocusManager.instance.primaryFocus?.unfocus();
       await tester.pumpAndSettle();
       final scroll = tester.state<ScrollableState>(

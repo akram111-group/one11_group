@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/presentation/widgets/custom_spin_kit_pulse.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
@@ -52,6 +53,9 @@ class AccountAvatar extends StatelessWidget {
               ? _fallback(context)
               : Image(
                   image: image,
+                  frameBuilder: image is CachedNetworkImageProvider
+                      ? CustomSpinKitPulse.imageFrame
+                      : null,
                   fit: BoxFit.cover,
                   errorBuilder: (_, _, _) => _fallback(context),
                 ),

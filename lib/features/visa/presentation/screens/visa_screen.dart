@@ -17,6 +17,7 @@ import '../../domain/entities/visa_selection.dart';
 import '../blocs/visa_selection_cubit.dart';
 import '../widgets/visa_country_selector.dart';
 import '../widgets/visa_styles.dart';
+import '../widgets/visa_trip_dialog.dart';
 
 @RoutePage()
 class VisaScreen extends StatefulWidget {
@@ -36,6 +37,21 @@ class _VisaScreenState extends State<VisaScreen> {
     if (_openingResults) return;
     _openingResults = true;
     try {
+      final options = context.read<VisaSelectionCubit>().state.data!.options;
+      if (options.requiresItinerary) {
+        final trip = await showDialog<VisaTrip>(
+          context: context,
+          builder: (_) =>
+              VisaTripDialog(request: request, countries: options.passports),
+        );
+        if (!context.mounted || trip == null) return;
+        request = VisaCheckRequest(
+          passport: request.passport,
+          destination: request.destination,
+          residencyPermit: request.residencyPermit,
+          trip: trip,
+        );
+      }
       await context.router.push(VisaRequirementsRoute(request: request));
     } finally {
       _openingResults = false;

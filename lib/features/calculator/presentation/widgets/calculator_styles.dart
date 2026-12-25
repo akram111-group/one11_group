@@ -29,17 +29,21 @@ abstract final class CalculatorStyles {
   static String name(BuildContext context, CalculatorProgramme programme) =>
       programme.label(Directionality.of(context) == TextDirection.rtl);
   static String category(BuildContext context, CalculatorProgramme programme) =>
-      programme.category == CalculatorProgrammeCategory.citizenship
+      programme.category == null
+      ? context.l10n.calc_options
+      : programme.category == CalculatorProgrammeCategory.citizenship
       ? context.l10n.calculator_citizenship
       : context.l10n.calculator_golden_visa;
   static String price(BuildContext context, CalculatorProgramme programme) =>
-      context.l10n.calculator_from(
-        NumberFormat.simpleCurrency(
-          locale: 'en_US',
-          name: programme.currency,
-          decimalDigits: 0,
-        ).format(programme.minimumInvestment),
-      );
+      programme.minimumInvestment == null
+      ? ''
+      : context.l10n.calculator_from(
+          NumberFormat.simpleCurrency(
+            locale: 'en_US',
+            name: programme.currency,
+            decimalDigits: 0,
+          ).format(programme.minimumInvestment),
+        );
   static final _sizes = {
     Assets.icons.svg.accountDetails.back.path: const Size.square(18.6697),
     Assets.icons.svg.calculator.nationality.path: const Size.square(18.6697),

@@ -11,10 +11,13 @@ import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../../../injection.dart';
+import '../../data/repositories/application_task_answers.dart';
 import '../../domain/entities/application.dart';
+import 'application_answer_screen.dart';
 import '../../domain/repositories/applications_repository.dart';
 import '../widgets/application_components.dart';
 import '../widgets/application_session.dart';
+import '../widgets/application_items_panel.dart';
 import '../widgets/applications_styles.dart';
 
 @RoutePage()
@@ -52,9 +55,80 @@ class _ApplicationDetail extends StatefulWidget {
   State<_ApplicationDetail> createState() => _ApplicationDetailState();
 }
 
+enum _Section { documents, fees }
+
 class _ApplicationDetailState extends State<_ApplicationDetail> {
   final _scroll = ScrollController();
+  final _actions = GlobalKey();
+  _Section? _section;
   bool _signingIn = false;
+  late final _answers = getIt<ApplicationTaskAnswers>();
+  bool _answerOpen = false;
+
+  Future<void> _answer(ApplicationRecord item, ApplicationTask task) async {
+    if (_answerOpen || !_answers.active) return;
+    _answerOpen = true;
+    try {
+      final result = await Navigator.of(context, rootNavigator: true)
+          .push<AnswerResult>(
+            MaterialPageRoute(
+              fullscreenDialog: true,
+              builder: (_) => ApplicationAnswerScreen(
+                application: item,
+                task: task,
+                answers: _answers,
+              ),
+            ),
+          );
+      if (!mounted || !_answers.active || result == null) return;
+      final l = context.l10n;
+      final appointment = task.responseType == TaskResponseType.appointment;
+      getIt<NavigationService>().showMessage(switch (result) {
+        AnswerResult.saved => appointment ? l.booking_sent : l.task_sent,
+        AnswerResult.uncertain =>
+          appointment ? l.booking_uncertain : l.task_uncertain,
+        _ => l.task_changed,
+      });
+      await _refresh();
+    } finally {
+      _answerOpen = false;
+    }
+  }
+
+  Widget _taskStatus(ApplicationRecord item, ApplicationTask task) {
+    final l = context.l10n;
+    final appointment = task.responseType == TaskResponseType.appointment;
+    final previous = task.canRespond ? _answers.previous(item.id, task) : null;
+    final status = switch (previous) {
+      AnswerResult.saved => l.intake_submitted_task,
+      AnswerResult.uncertain =>
+        appointment ? l.booking_uncertain : l.task_uncertain,
+      _ => taskReviewText(context, task.review),
+    };
+    final style = context.bodySmall?.copyWith(
+      color: context.colors.accountSupportingText,
+    );
+    if (!task.canRespond || previous != null) return Text(status, style: style);
+    if (appointment && _answers.available(task).isEmpty) {
+      return Text(l.task_no_slots, style: style);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (task.review == TaskReview.rejected) Text(status, style: style),
+        const SizedBox(height: 6),
+        OutlinedButton(
+          key: ValueKey('task-respond-${task.stageId}-${task.id}'),
+          onPressed: () => _answer(item, task),
+          child: Text(
+            appointment ? l.task_choose : l.task_answer,
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   void dispose() {
     _scroll.dispose();
@@ -88,7 +162,7 @@ class _ApplicationDetailState extends State<_ApplicationDetail> {
     }
   }
 
-  Future<void> _fees() async {
+  Future<void> _previewFees() async {
     await context.router.root.navigate(
       HomeRoute(
         children: [
@@ -103,9 +177,20 @@ class _ApplicationDetailState extends State<_ApplicationDetail> {
     );
   }
 
-  void _pending() => getIt<NavigationService>().showMessage(
-    context.l10n.page_unavailable_message,
-  );
+  void _toggle(_Section section) {
+    setState(() => _section = _section == section ? null : section);
+    if (_section == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final actions = _actions.currentContext;
+      if (actions != null) {
+        Scrollable.ensureVisible(
+          actions,
+          duration: const Duration(milliseconds: 240),
+        );
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) =>
       BlocBuilder<
@@ -168,7 +253,7 @@ class _ApplicationDetailState extends State<_ApplicationDetail> {
                                         ),
                                         SizedBox(height: 6.43.hMax),
                                         Text(
-                                          item.id,
+                                          item.reference ?? item.id,
                                           textDirection: TextDirection.ltr,
                                           style: ApplicationsStyles.text(
                                             context,
@@ -251,9 +336,21 @@ class _ApplicationDetailState extends State<_ApplicationDetail> {
                                           ),
                                         ),
                                         SizedBox(height: 12.0.hMax),
-                                        if (item.stages.isEmpty)
+                                        if (item.progressUnavailable)
                                           Text(
-                                            ApplicationsStyles.rtl(context)
+                                            context.l10n.intake_progress_error,
+                                          ),
+                                        if (item.stages.isEmpty ||
+                                            item.note.isNotEmpty)
+                                          Text(
+                                            item.note.isEmpty
+                                                ? ApplicationsStyles.status(
+                                                    context,
+                                                    item.status,
+                                                  )
+                                                : ApplicationsStyles.rtl(
+                                                    context,
+                                                  )
                                                 ? item.arabicNote
                                                 : item.note,
                                             style: ApplicationsStyles.text(
@@ -263,16 +360,25 @@ class _ApplicationDetailState extends State<_ApplicationDetail> {
                                                   .colors
                                                   .accountSupportingText,
                                             ),
-                                          )
-                                        else
-                                          _ProgressTimeline(
-                                            stages: item.stages,
+                                          ),
+                                        for (
+                                          var i = 0;
+                                          i < item.stages.length;
+                                          i++
+                                        )
+                                          _Stage(
+                                            stage: item.stages[i],
+                                            index: i,
+                                            last: i == item.stages.length - 1,
+                                            taskStatus: (task) =>
+                                                _taskStatus(item, task),
                                           ),
                                       ],
                                     ),
                                   ),
                                   SizedBox(height: 12.0.hMax),
                                   LayoutBuilder(
+                                    key: _actions,
                                     builder: (context, constraints) {
                                       final documents =
                                           ApplicationOutlineButton(
@@ -287,14 +393,17 @@ class _ApplicationDetailState extends State<_ApplicationDetail> {
                                                 .svg
                                                 .applications
                                                 .documents,
-                                            onPressed: _pending,
+                                            onPressed: () =>
+                                                _toggle(_Section.documents),
                                           );
                                       final fees = ApplicationOutlineButton(
                                         key: const ValueKey('application-fees'),
                                         label: context.l10n.applications_fees,
                                         icon:
                                             Assets.icons.svg.applications.fees,
-                                        onPressed: _fees,
+                                        onPressed: item.reference == null
+                                            ? _previewFees
+                                            : () => _toggle(_Section.fees),
                                       );
                                       return constraints.maxWidth < 310 ||
                                               MediaQuery.textScalerOf(
@@ -319,6 +428,20 @@ class _ApplicationDetailState extends State<_ApplicationDetail> {
                                             );
                                     },
                                   ),
+                                  if (_section != null) ...[
+                                    SizedBox(height: 12.0.hMax),
+                                    if (_section == _Section.documents)
+                                      ApplicationDocumentsPanel(
+                                        key: ObjectKey(item),
+                                        item: item,
+                                        refresh: _refresh,
+                                      )
+                                    else
+                                      ApplicationFeesPanel(
+                                        key: ObjectKey(item),
+                                        applicationId: item.id,
+                                      ),
+                                  ],
                                 ],
                               ],
                             ),
@@ -335,20 +458,14 @@ class _ApplicationDetailState extends State<_ApplicationDetail> {
       );
 }
 
-class _ProgressTimeline extends StatelessWidget {
-  const _ProgressTimeline({required this.stages});
-  final List<ApplicationStage> stages;
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      for (var i = 0; i < stages.length; i++)
-        _Stage(stage: stages[i], index: i, last: i == stages.length - 1),
-    ],
-  );
-}
-
 class _Stage extends StatelessWidget {
-  const _Stage({required this.stage, required this.index, required this.last});
+  const _Stage({
+    required this.stage,
+    required this.index,
+    required this.last,
+    required this.taskStatus,
+  });
+  final Widget Function(ApplicationTask task) taskStatus;
   final ApplicationStage stage;
   final int index;
   final bool last;
@@ -407,7 +524,10 @@ class _Stage extends StatelessWidget {
                         )
                       : FittedBox(
                           child: Text(
-                            ApplicationsStyles.number(context, index + 1),
+                            ApplicationsStyles.number(
+                              context,
+                              stage.number ?? index + 1,
+                            ),
                             style: ApplicationsStyles.text(
                               context,
                               AppTypography.applicationsReference,
@@ -441,11 +561,25 @@ class _Stage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    rtl ? stage.arabicTitle : stage.title,
+                    stage.title.isEmpty && stage.arabicTitle.isEmpty
+                        ? context.l10n.intake_stage
+                        : rtl
+                        ? stage.arabicTitle
+                        : stage.title,
                     style: current
                         ? text.copyWith(fontWeight: FontWeight.w700)
                         : text,
                   ),
+                  for (final task in stage.tasks) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      task.label(rtl).isEmpty
+                          ? context.l10n.intake_task
+                          : task.label(rtl),
+                      style: context.bodyMedium,
+                    ),
+                    taskStatus(task),
+                  ],
                   if (description != null) ...[
                     SizedBox(height: 2.0.hMax),
                     Text(

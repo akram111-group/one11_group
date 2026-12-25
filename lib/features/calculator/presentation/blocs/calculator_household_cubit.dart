@@ -31,7 +31,7 @@ class CalculatorHouseholdCubit
                   member: source
                       .count(member)
                       .clamp(0, options.maximumCounts[member] ?? 0),
-              }),
+              }, details: source.details),
             );
           }),
     );
@@ -49,7 +49,31 @@ class CalculatorHouseholdCubit
         status: RequestStatus.success,
         data: CalculatorHouseholdSelection(
           data.options,
-          CalculatorHouseholdDraft({...data.draft.counts, member: value}),
+          CalculatorHouseholdDraft({
+            ...data.draft.counts,
+            member: value,
+          }, details: {...data.draft.details}..remove((member, value))),
+        ),
+      ),
+    );
+  }
+
+  void edit(CalculatorFamilyMember group, int index, RelativeDetails member) {
+    final data = state.data;
+    if (data == null ||
+        index >= data.draft.count(group) ||
+        member.group != group) {
+      return;
+    }
+    emit(
+      RequestState(
+        status: RequestStatus.success,
+        data: CalculatorHouseholdSelection(
+          data.options,
+          CalculatorHouseholdDraft(
+            data.draft.counts,
+            details: {...data.draft.details, (group, index): member},
+          ),
         ),
       ),
     );

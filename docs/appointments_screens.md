@@ -8,9 +8,9 @@ frame; its enclosing frame was resolved through the Figma page metadata.
 The existing Appointments tab now renders both views. Home's Calendar shortcut
 opens the same destination. The shared five-tab bottom navigation, including
 Services, is retained according to the earlier user instruction; the source's
-separate floating Services button and four-tab bar are superseded. Book and
-appointment-detail screens remain pending their separate designs. Their controls
-currently use the shared unavailable-page message and create no bookings.
+separate floating Services button and four-tab bar are superseded. Selecting
+an event in either view opens its details. Book starts a client appointment request.
+Eligible upcoming appointments offer Request a new time.
 
 ## Layout
 
@@ -47,12 +47,30 @@ navigation height and device inset, so appointments scroll above the bar.
 
 ## State and API boundary
 
-AppointmentsRepository exposes getMonth, getDay and getList; no endpoint or
-booking mutation is invented. Appointment models separate UTC start time and
-the office offset used for calendar/time display. Calendar markers and all five
-reference rows come from the same bundled Figma data: wealth review, biometrics,
-due diligence, CBI consultation and attestation drop-off. Real account data and
-server pagination/status rules await the API contract.
+Production uses the authenticated Retrofit client and an AppointmentsRepositoryImpl
+per screen session. One `GET /api/calendar` supplies every month, day and list.
+The endpoint has no date range or paging. Switching views reuses that response.
+Pull-to-refresh replaces the shared data. The backend scopes results to the
+caller. No Owner-only assignee filter is sent. The Figma examples are isolated
+to design previews and tests.
+
+The supplied Postman timestamps have no timezone. The app assumes the same UAE
+office offset (UTC+4) as the design data, preserves the displayed wall time and
+uses UTC instants for upcoming/past comparisons. Backend confirmation is pending.
+The service name uses Arabic with English fallback. Cards show available status
+and application reference. The API does not specify office or video meeting type.
+
+Selecting a linked calendar event requests `GET /api/appointment-details` with
+`appointmentId` and exactly one of `appSubId` or `appMainId`. A supplied sub ID
+takes precedence to avoid loading a different family member. Unlinked events show
+their calendar summary locally. Missing results and empty appointment arrays show
+an unavailable message. A failed request can be retried. The app rejects mismatched
+application and appointment IDs and requests details only for the current calendar.
+Only the assigned person's name is read from the nested staff record.
+
+Postman documents two backend limitations. Empty calendars can also represent a
+server error, and the detail endpoint needs server-side ownership checks and a
+reduced response. Mobile selection checks cannot enforce authorization on the API.
 
 AppointmentsCubit maintains month, selection, actual current date/time and
 independent month/day/list request states. It initially selects the next marked
@@ -63,8 +81,9 @@ errors support retry. List items are sorted into Upcoming (ascending) and Past
 (descending) against their actual UTC start time. Calendar selection survives
 view changes, and tab changes preserve the active view and scroll.
 
-Guests can browse an empty calendar and sign in through the existing auth route;
-they never fetch personal appointment data. Auth status/revision changes replace
+Guests are directed to sign-in. Calendar allows Owner, Manager, Admin, Client
+and Accounts. A fresh guard check is consumed once for the initial load.
+Guests never fetch personal appointment data. Auth status/revision changes replace
 the feature cubit, clearing private appointments and ignoring late results.
 The active Calendar/List choice survives this transition. Resume updates today
 and List classification without unexpectedly changing the selected month.
@@ -73,6 +92,36 @@ The October 29/30 display uses an injected fixture clock only in tests/previews.
 The production clock uses the real current date; its today indicator is never
 hardcoded to the Figma date. Native preview authentication uses memory-only test
 tokens, not the user's keychain or real appointments.
+
+## Client booking and rescheduling
+
+The [request form](../lib/features/appointments/presentation/screens/appointment_booking_screen.dart) uses the client’s own linked applications. The app asks for an application when several are available. For a new appointment, the user chooses a weekday and time from 09:00 through 18:00 UAE time, then a video call, phone call or office visit. Office visits require a location. These are requested times. The backend provides no confirmed slot inventory for this flow.
+
+The [booking repository](../lib/features/appointments/data/repositories/appointment_booking_repository_impl.dart) rechecks the Client role, application link, session and time before writing. It sends one authenticated JSON request after review.
+
+- A new request uses `PUT /api/appointments/0` with the application's numeric database ID in `application_id`.
+- A change uses `PUT /api/appointments/{appointmentId}` after reloading the current calendar and matching the linked details, application database ID, time and status. The form keeps the application fixed. The server copies the original appointment into a new pending row and leaves the original active.
+- Both requests use `date`, `time`, capitalized `type` and a trimmed `location` for Physical visits. The app omits `admin_id` to request a single appointment. It never calls the staff creation or status endpoints.
+- Only HTTP 200 with boolean `success: true` confirms receipt. Explicit rejection returns to editing. An ambiguous response prompts the user to check Calendar and prevents automatic resubmission. After submission, Calendar selects the requested date and refreshes the shared List.
+
+The supplied contract reports missing server-side ownership checks and no idempotency protection on this PUT. The backend must enforce ownership and handle duplicates before production rollout. A stale ID can create a new record if the appointment disappears between verification and submission. Standalone requests without a linked application remain outside this flow.
+
+## Backend verification
+
+The [booking tests](../test/appointment_booking_test.dart) use an in-memory HTTP adapter. They cover request bodies, UAE hours, client and session checks, rejection and uncertain outcomes, Calendar and List refresh, and English and Arabic forms. No live appointment was created or rescheduled during this check.
+
+
+The development server returned JSON with HTTP 401 for both unauthenticated GET
+requests. Authorized responses were exercised with isolated HTTP fixtures based
+on the supplied collection. On 24 December 2026, the [signed-in dev check](backend_home.md)
+confirmed live Calendar access and empty Calendar and List views. A linked
+appointment is still needed to check the detail endpoint live.
+
+The focused suite passed 198 checks including Calendar, Home access, role
+changes, session expiry, application identity, time boundaries and navigation.
+The iPhone 16 Pro Max simulator passed English/light and Arabic/dark flows for
+Calendar and List, opening details, empty results, retry and logout. The native
+test target is `integration_test/appointments_backend_test.dart`.
 
 ## Original icon mapping
 

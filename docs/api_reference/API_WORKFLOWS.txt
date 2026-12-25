@@ -1,0 +1,715 @@
+API Workflows
+End-to-end sequences built from the same requests as the rest of the collection. In Postman they live in the 90 - WORKFLOWS folder; run one folder top to bottom.
+Read-only steps always run. Any step that writes, deletes or calls a third party stays skipped until you set the matching allow_write / allow_destructive / allow_external flag — so a workflow is safe to run as-is and simply stops at the first guarded step. Ids captured by one step (for example application_id) flow into later steps through the environment. Run workflows only against a throwaway database when you enable writes.
+Each workflow states its prerequisites, the variables it uses or captures, state transitions, external dependencies, what it leaves behind and how to clean up.
+W01 — Login With Email
+Goal: Sign in with an email and open the profile.
+Prerequisites: A verified, approved account.
+Variables used or captured: user_email, user_password; captures auth_token.
+External dependencies: SMS or email OTP only when the account is unverified.
+Persistent changes: One access token row.
+Cleanup: Logout does not revoke the token. Delete it in the database or change the password if you need it gone.
+Run the steps in order. Read-only steps always run. Other steps are skipped until the matching allow_\* flag is true.
+Steps
+#RequestEndpointWhy1
+
+Login - Email
+
+POST /api/login
+
+One endpoint and one username field handle email and mobile. Captures auth_token.
+
+2
+
+Get My Profile - Success
+
+GET /api/profile
+
+Confirms the token works.
+
+3
+
+Logout - Success
+
+GET /api/logout
+
+Ends the session. The bearer token itself stays valid (see Known Limitations).
+
+W02 — Login With Mobile
+Goal: Sign in with a mobile number.
+Prerequisites: A verified, approved account with a mobile.
+Variables used or captured: user_mobile, user_area_code, user_password; captures auth_token.
+External dependencies: As W01.
+Persistent changes: One access token row.
+Cleanup: As W01.
+Run the steps in order. Read-only steps always run. Other steps are skipped until the matching allow_\* flag is true.
+Steps
+#RequestEndpointWhy1
+
+Login - Mobile Number
+
+POST /api/login
+
+Same route and username field; digits are treated as a mobile and areaCode is sent too.
+
+2
+
+Get Session User - Success
+
+GET /api/user
+
+Confirms the token works.
+
+W03 — Registration, OTP, Login, Profile
+Goal: Create a client account and sign in.
+Prerequisites: Unused email on a domain with DNS mail records, and an unused mobile.
+Variables used or captured: new_user_email, new_user_mobile, new_user_password, otp_code; captures auth_token.
+State changes: unverified → verified → signed in
+External dependencies: Sends a real OTP by email or SMS.
+Persistent changes: A user row with the Client role.
+Cleanup: Delete the test user from User Management.
+Run the steps in order. Read-only steps always run. Other steps are skipped until the matching allow_\* flag is true.
+Steps
+#RequestEndpointWhy1
+
+Check Email And Mobile - Unregistered
+
+GET /api/check-email-and-mobile/{email}/{mobile}
+
+The form checks this before it submits.
+
+2
+
+Register - Without Optional Fields
+
+POST /api/register
+
+Creates the account and sends the OTP.
+
+3
+
+Resend OTP - Email
+
+PUT /api/resend-otp
+
+Only if the code did not arrive.
+
+4
+
+Verify OTP - Email
+
+PUT /api/verify-otp
+
+Type the code you received into otp_code first. This returns the token.
+
+5
+
+Update My Profile - Success
+
+POST /api/profile
+
+Completes the profile.
+
+6
+
+Logout - Success
+
+GET /api/logout
+
+Ends the session.
+
+W04 — Forgotten Password
+Goal: Reset a password with an OTP.
+Prerequisites: An existing test account.
+Variables used or captured: reset_test_email, otp_code, new_user_password.
+External dependencies: Sends a real OTP.
+Persistent changes: The account password changes.
+Cleanup: Change the password back.
+Run the steps in order. Read-only steps always run. Other steps are skipped until the matching allow_\* flag is true.
+Steps
+#RequestEndpointWhy1
+
+Forgot Password - Email
+
+PUT /api/forgot-password
+
+Sends the OTP.
+
+2
+
+Verify OTP - Password Reset Flow
+
+PUT /api/verify-otp
+
+Type the code into otp_code first.
+
+3
+
+Reset Password - Email
+
+PUT /api/reset-password
+
+Security gap: the backend accepts this call without checking that the OTP step happened.
+
+4
+
+Login - Email
+
+POST /api/login
+
+Check the new password.
+
+W05 — Saint Kitts Biometrics - Client
+Goal: Complete the biometrics form as the applicant.
+Prerequisites: The service with slug saint-kitts-and-nevis-biometrics, one programme under it and one active location.
+Variables used or captured: biometrics_service_id, biometrics_program_id, biometrics_location_id; captures biometrics_draft_token.
+State changes: step 1 → draft (steps 2 and 3 only) → submitted (pending)
+External dependencies: The draft email and the submission notifications.
+Persistent changes: A draft row with files, then one application row per person.
+Cleanup: Delete the application as the Owner. A successful submission deletes its draft.
+Run the steps in order. Read-only steps always run. Other steps are skipped until the matching allow_\* flag is true.
+Steps
+#RequestEndpointWhy1
+
+View Service - Biometrics
+
+GET /api/services/{slug}
+
+Gives the service id.
+
+2
+
+List Service Programmes
+
+GET /api/get-flag/{service_id}
+
+Gives the programme list.
+
+3
+
+List Active Biometrics Locations
+
+GET /api/biometrics-preferred-locations
+
+Fills the location list.
+
+4
+
+Get Upload Limits
+
+GET /api/service-form/upload-limits
+
+The form checks file sizes against these limits.
+
+5
+
+Save Biometrics Draft - With Documents
+
+POST /api/saint-kitts-biometrics-drafts
+
+Saves an encrypted draft and captures its token.
+
+6
+
+Resume Biometrics Draft
+
+GET /api/saint-kitts-biometrics-drafts/{token}
+
+Returns the state and the files as base64.
+
+7
+
+Email Biometrics Draft Link
+
+POST /api/saint-kitts-biometrics-drafts/{token}/email
+
+Optional. Sends an email.
+
+8
+
+Submit Biometrics - Resume Draft
+
+POST /api/service-form
+
+Files must be attached again. submission_key makes a repeated submit safe.
+
+W06 — Saint Kitts Biometrics - Staff For A Client
+Goal: Complete the form from the staff portal for an existing client.
+Prerequisites: Owner, Manager or Admin token; an existing Client.
+Variables used or captured: client_id, biometrics_\*; captures portal_biometrics_draft_token.
+State changes: draft → submitted (approved, because staff created it)
+External dependencies: Email and submission notifications.
+Persistent changes: As W05.
+Cleanup: As W05.
+Run the steps in order. Read-only steps always run. Other steps are skipped until the matching allow_\* flag is true.
+Steps
+#RequestEndpointWhy1
+
+Save Portal Biometrics Draft - Single Applicant
+
+POST /api/portal-saint-kitts-biometrics-drafts
+
+Saves the draft for the client.
+
+2
+
+List My Biometrics Drafts
+
+GET /api/portal-saint-kitts-biometrics-drafts
+
+Staff see only their own drafts.
+
+3
+
+Resume Portal Biometrics Draft
+
+GET /api/portal-saint-kitts-biometrics-drafts/{token}
+
+Loads it again.
+
+4
+
+Submit Biometrics For Client - From Draft
+
+POST /api/portal-saint-kitts-biometrics-submit
+
+Creates the application.
+
+W07 — Application Lifecycle - Staff
+Goal: Create an application and move it through review.
+Prerequisites: Owner token, a client, a service and a programme.
+Variables used or captured: Captures application_id.
+State changes: approved (created by staff) → underreview / inprogress → completed; unapprove needs a comment. The backend does not enforce the order.
+External dependencies: Creation, assignment and status changes can notify the client.
+Persistent changes: Application, comments, task stages.
+Cleanup: Run Delete Application - Staff on application_id.
+Run the steps in order. Read-only steps always run. Other steps are skipped until the matching allow_\* flag is true.
+Steps
+#RequestEndpointWhy1
+
+Create Application - Required Fields Only
+
+POST /api/applications
+
+Captures application_id.
+
+2
+
+Get Application - Owner
+
+GET /api/applications/{application}
+
+Reads it back.
+
+3
+
+Assign Application - Without Comment
+
+POST /api/applications/{application}/assign/{user}
+
+Gives it to a staff member.
+
+4
+
+Add Comment - Success
+
+POST /api/applications/{application}/comments
+
+Internal note.
+
+5
+
+Save Task - New Document Upload Stage
+
+POST /api/whitepages/{application}
+
+Adds a stage the client has to fill in.
+
+6
+
+Application Tasks - Forms
+
+GET /api/whitepages/{application}
+
+Shows the stage.
+
+7
+
+Export Application - PDF
+
+POST /api/applications/{application}/export
+
+Read-only export.
+
+8
+
+Delete Application - Staff
+
+DELETE /api/applications/{id}
+
+Cleanup. Runs only with allow_destructive.
+
+W08 — Application - Client Side
+Goal: Open my application and answer a stage.
+Prerequisites: Client token; an application linked to that client with a stage already sent to them.
+Variables used or captured: client_application_id, whitepage_id, input_question_id.
+External dependencies: Staff can be notified.
+Persistent changes: Saved answers.
+Cleanup: None; answers can be overwritten.
+Run the steps in order. Read-only steps always run. Other steps are skipped until the matching allow_\* flag is true.
+Steps
+#RequestEndpointWhy1
+
+List Applications - Client
+
+GET /api/applications
+
+My applications.
+
+2
+
+Get Application - Client Own
+
+GET /api/applications/{application}
+
+Details.
+
+3
+
+Application Tasks - Client View
+
+GET /api/whitepages/{application}
+
+Stages that were sent to the client.
+
+4
+
+Submit Answers - Text Answer
+
+POST /api/submit-answer/{whitepage}
+
+Answers one element.
+
+W09 — Document Attestation
+Goal: Submit an attestation request as a guest or a client.
+Prerequisites: The Document Attestation service.
+Variables used or captured: attestation_service_id.
+External dependencies: Confirmation email.
+Persistent changes: One application.
+Cleanup: Delete the application as the Owner.
+Run the steps in order. Read-only steps always run. Other steps are skipped until the matching allow_\* flag is true.
+Steps
+#RequestEndpointWhy1
+
+View Service
+
+GET /api/services/{slug}
+
+Service details.
+
+2
+
+Get Upload Limits
+
+GET /api/service-form/upload-limits
+
+File limits.
+
+3
+
+Submit Document Attestation - Family Package
+
+POST /api/service-form
+
+Creates the request.
+
+W10 — Proposal, Payment, Receipt
+Goal: Send an offer, record a payment and file the receipt.
+Prerequisites: Owner token and an application.
+Variables used or captured: application_id, proposal_id, whitepagequestion_id, payment_receipt_id.
+State changes: proposal → selected → payment stage → paid in part or in full
+External dependencies: Sending to the client notifies them. This flow uses an offline payment and never calls Stripe.
+Persistent changes: Proposal, payment stage, partial payment, receipt.
+Cleanup: Use a test application and delete it afterwards.
+Run the steps in order. Read-only steps always run. Other steps are skipped until the matching allow_\* flag is true.
+Steps
+#RequestEndpointWhy1
+
+Create Proposal - Two Offers
+
+POST /api/proposals
+
+Replaces any existing proposal stage, so it counts as destructive.
+
+2
+
+Select Proposal
+
+GET /api/proposals/{proposal}/select
+
+The client picks an offer.
+
+3
+
+Create Payment Stage
+
+POST /api/payments/{application}
+
+Adds the amount due.
+
+4
+
+List Payments - Owner
+
+GET /api/payments
+
+Shows it.
+
+5
+
+Add Partial Payment
+
+POST /api/partial-payments
+
+Records part of the amount. Known bug: partial amounts are counted twice (PartialPaymentService.php:46,56).
+
+6
+
+Upload Receipts - Single
+
+POST /api/payment-receipts/bulk-upload
+
+Files the receipt.
+
+7
+
+List Receipts
+
+GET /api/payment-receipts/{whitepagequestion_id}
+
+Shows it.
+
+W11 — Chat
+Goal: Start a chat, send, react, read.
+Prerequisites: Two accounts allowed to chat with each other.
+Variables used or captured: chat_contact_id; captures conversation_id, chat_message_id.
+External dependencies: Realtime delivery needs Reverb; push needs Firebase. Sending works without both.
+Persistent changes: Conversation and messages.
+Cleanup: Delete Message - Success removes the message.
+Run the steps in order. Read-only steps always run. Other steps are skipped until the matching allow_\* flag is true.
+Steps
+#RequestEndpointWhy1
+
+List Conversations - Success
+
+GET /api/chat/conversations
+
+My conversations.
+
+2
+
+Start Private Chat - Success
+
+POST /api/chat/conversations/private
+
+Returns the existing chat when there is one.
+
+3
+
+Send Message - Text
+
+POST /api/chat/conversations/{conversation}/messages
+
+Captures chat_message_id.
+
+4
+
+List Messages - Latest
+
+GET /api/chat/conversations/{conversation}/messages
+
+Reads it back.
+
+5
+
+Toggle Reaction - Success
+
+POST /api/chat/messages/{message}/reactions/toggle
+
+Adds a reaction.
+
+6
+
+Mark as Read - All Messages
+
+POST /api/chat/conversations/{conversation}/read
+
+Clears the unread counter.
+
+7
+
+Delete Message - Success
+
+POST /api/chat/messages/{message}/delete
+
+Cleanup.
+
+W12 — Appointment
+Goal: Book and confirm an appointment.
+Prerequisites: Staff token and a client.
+Variables used or captured: Captures appointment_id.
+State changes: pending → approved or unapproved
+External dependencies: Emails and notifications to the client.
+Persistent changes: One appointment.
+Cleanup: Delete Appointment.
+Run the steps in order. Read-only steps always run. Other steps are skipped until the matching allow_\* flag is true.
+Steps
+#RequestEndpointWhy1
+
+Create Appointment - Virtual
+
+POST /api/appointments
+
+Captures appointment_id.
+
+2
+
+Change Status - Approve
+
+PUT /api/appointments/{appointment}/status
+
+Confirms it.
+
+3
+
+Delete Appointment
+
+DELETE /api/appointments/{id}
+
+Cleanup.
+
+W13 — Leave Request
+Goal: Ask for leave and decide on it.
+Prerequisites: An account with an employee record, and an HR or Owner token.
+Variables used or captured: Captures leave_id.
+State changes: requested → approved or rejected
+External dependencies: Notifications.
+Persistent changes: One leave row and its balance.
+Cleanup: Delete Leave.
+Run the steps in order. Read-only steps always run. Other steps are skipped until the matching allow_\* flag is true.
+Steps
+#RequestEndpointWhy1
+
+Request My Leave
+
+POST /api/employee/leaves
+
+The employee asks.
+
+2
+
+List Leaves - HR
+
+GET /api/leaves
+
+HR sees it.
+
+3
+
+Update Leave - Approve
+
+PUT /api/leaves/{id}
+
+HR decides.
+
+4
+
+Delete Leave
+
+DELETE /api/leaves/{id}
+
+Cleanup.
+
+W14 — Support Ticket
+Goal: Open a ticket and reply.
+Prerequisites: Client token and Owner token.
+Variables used or captured: Captures ticket_id, ticket_number.
+State changes: open → in progress → closed
+External dependencies: Staff notification.
+Persistent changes: One ticket and a comment.
+Cleanup: There is no delete endpoint for tickets.
+Run the steps in order. Read-only steps always run. Other steps are skipped until the matching allow_\* flag is true.
+Steps
+#RequestEndpointWhy1
+
+Create Support Ticket - Success
+
+POST /api/contact-us/tickets
+
+Opens it.
+
+2
+
+List My Tickets - Success
+
+GET /api/contact-us/tickets
+
+Client list.
+
+3
+
+List All Tickets - Success
+
+GET /api/contact-us-management/tickets
+
+Staff list.
+
+4
+
+Add Ticket Comment - Success
+
+POST /api/contact-us/tickets/{ticket}/comments
+
+Reply.
+
+5
+
+Update Ticket - Success
+
+PUT /api/contact-us-management/tickets/{ticket}
+
+Changes the status.
+
+W15 — Company Registration and Corporate Request
+Goal: Register a company, then file a corporate attestation.
+Prerequisites: A company approved by staff and a Corporate Owner token.
+Variables used or captured: new_company_email, company_id.
+State changes: company pending → approved
+External dependencies: Emails to the company and to staff.
+Persistent changes: Company, owner account, application.
+Cleanup: Delete the company and the application as the Owner.
+Run the steps in order. Read-only steps always run. Other steps are skipped until the matching allow_\* flag is true.
+Steps
+#RequestEndpointWhy1
+
+Register Company - Success
+
+POST /api/corporates/register
+
+Creates the company and its owner.
+
+2
+
+List Corporate Applications - Corporate Owner
+
+GET /api/corporates/applications
+
+After staff approve the company.
+
+3
+
+Create Corporate Attestation - Single Package
+
+POST /api/corporates/document-attestation
+
+Files a request.

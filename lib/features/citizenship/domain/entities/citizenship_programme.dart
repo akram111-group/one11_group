@@ -46,19 +46,31 @@ class CitizenshipOverview {
   final List<ProgrammeSection> sections;
 }
 
+class ProgrammeContent {
+  const ProgrammeContent(this.intro, this.details, this.documents);
+  final ProgrammeText intro, details, documents;
+}
+
 class CitizenshipCountry {
   const CitizenshipCountry({
     required this.id,
     required this.name,
     required this.flag,
-    required this.minimumInvestment,
-    required this.timeline,
-    required this.visaFreeCountries,
+    this.minimumInvestment,
+    this.timeline,
+    this.visaFreeCountries,
+    this.content,
     required this.image,
   });
   final String id, flag;
-  final ProgrammeText name, timeline;
-  final int minimumInvestment, visaFreeCountries;
+  final ProgrammeText name;
+  final ProgrammeText? timeline;
+  final int? minimumInvestment, visaFreeCountries;
+  final ProgrammeContent? content;
+  bool get hasMetrics =>
+      minimumInvestment != null &&
+      visaFreeCountries != null &&
+      timeline != null;
   final Uri image;
 }
 

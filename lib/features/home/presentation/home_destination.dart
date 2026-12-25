@@ -1,4 +1,5 @@
 enum HomeDestination {
+  unavailableService,
   services,
   signIn,
   safetyBox,

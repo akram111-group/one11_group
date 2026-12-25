@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../../core/presentation/widgets/custom_spin_kit_pulse.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
@@ -74,23 +75,34 @@ class CalculatorProgrammeCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.start,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Opacity(
-                        opacity: selected ? 1 : 0.75,
-                        child: Image(
-                          image: provider,
+                      if (image.toString().isEmpty)
+                        SizedBox(
                           height: 125.0.hMax,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Container(
+                          child: const Icon(Icons.image_outlined),
+                        )
+                      else
+                        Opacity(
+                          opacity: selected ? 1 : 0.75,
+                          child: Image(
+                            image: provider,
+                            frameBuilder: image.scheme == 'asset'
+                                ? null
+                                : CustomSpinKitPulse.imageFrame,
                             height: 125.0.hMax,
-                            color: context.colors.accountCardSurface,
-                            alignment: Alignment.center,
-                            child: Icon(
-                              Icons.image_outlined,
-                              color: context.colors.accountSupportingText,
+                            fit: image.scheme == 'asset'
+                                ? BoxFit.cover
+                                : BoxFit.contain,
+                            errorBuilder: (_, _, _) => Container(
+                              height: 125.0.hMax,
+                              color: context.colors.accountCardSurface,
+                              alignment: Alignment.center,
+                              child: Icon(
+                                Icons.image_outlined,
+                                color: context.colors.accountSupportingText,
+                              ),
                             ),
                           ),
                         ),
-                      ),
                       Flexible(
                         fit: FlexFit.loose,
                         child: Padding(
@@ -118,14 +130,15 @@ class CalculatorProgrammeCard extends StatelessWidget {
                                   color: context.colors.accountSupportingText,
                                 ),
                               ),
-                              SizedBox(height: 6.0.hMax),
-                              Text(
-                                price,
-                                style: CalculatorStyles.text(
-                                  context,
-                                  AppTypography.calculatorProgrammePrice,
+                              if (price.isNotEmpty) SizedBox(height: 6.0.hMax),
+                              if (price.isNotEmpty)
+                                Text(
+                                  price,
+                                  style: CalculatorStyles.text(
+                                    context,
+                                    AppTypography.calculatorProgrammePrice,
+                                  ),
                                 ),
-                              ),
                             ],
                           ),
                         ),

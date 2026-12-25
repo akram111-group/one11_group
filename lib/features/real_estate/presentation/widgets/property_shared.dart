@@ -22,6 +22,8 @@ class PropertyImage extends StatelessWidget {
           height: double.infinity,
           excludeFromSemantics: true,
         )
+      : image.toString().isEmpty
+      ? const Center(child: Icon(Icons.image_outlined))
       : BaseNetworkImage(url: image.toString());
 }
 

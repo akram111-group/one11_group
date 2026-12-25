@@ -16,23 +16,32 @@ abstract final class PropertyStyles {
       .copyWith(inherit: true);
   static String label(BuildContext context, PropertyText text) =>
       text.label(Directionality.of(context) == TextDirection.rtl);
-  static String number(BuildContext context, num value) =>
-      NumberFormat.decimalPattern(
-        Localizations.localeOf(context).languageCode,
-      ).format(value);
-  static String amount(BuildContext context, int value, String currency) =>
+  static String number(BuildContext context, num? value) => value == null
+      ? '—'
+      : NumberFormat.decimalPattern(
+          Localizations.localeOf(context).languageCode,
+        ).format(value);
+  static String amount(BuildContext context, num value, String currency) =>
       '${switch (currency) {
         'EUR' => '€',
         'USD' => 'US\$',
         'AED' => 'AED ',
         _ => '$currency ',
       }}${number(context, value)}';
-  static String price(BuildContext context, Property p) =>
-      p.status == PropertyStatus.rent
-      ? context.l10n.property_monthly_price(
-          amount(context, p.price, p.currency),
-        )
-      : amount(context, p.price, p.currency);
+  static String price(BuildContext context, Property p) {
+    final value = p.price;
+    if (value == null) return context.l10n.property_price_missing;
+    final display = p.currency.isEmpty
+        ? '${number(context, value)} · ${context.l10n.property_currency_unknown}'
+        : amount(context, value, p.currency);
+    if (p.status != PropertyStatus.rent || p.rentFrequency.isEmpty) {
+      return display;
+    }
+    return p.rentFrequency == 'monthly'
+        ? context.l10n.property_monthly_price(display)
+        : '$display / ${p.rentFrequency}';
+  }
+
   static String status(BuildContext context, PropertyStatus status) =>
       status == PropertyStatus.sale
       ? context.l10n.property_sale
@@ -41,6 +50,7 @@ abstract final class PropertyStyles {
     PropertyType.apartment => context.l10n.property_apartment,
     PropertyType.villa => context.l10n.property_villa,
     PropertyType.house => context.l10n.property_house,
+    PropertyType.other => '—',
   };
   static String filter(BuildContext context, PropertyFilter filter) =>
       switch (filter) {

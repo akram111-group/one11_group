@@ -6,6 +6,26 @@ import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../domain/entities/appointment.dart';
 
 abstract final class AppointmentsStyles {
+  static String title(BuildContext context, Appointment event) {
+    final label = event.label(Directionality.of(context) == TextDirection.rtl);
+    return label.isEmpty ? context.l10n.appointments_generic : label;
+  }
+
+  static String status(BuildContext context, Appointment event) {
+    final l = context.l10n;
+    return switch (event.status.toLowerCase()) {
+      'pending' => l.appointments_pending,
+      'confirmed' => l.appointments_confirmed,
+      'cancelled' || 'canceled' => l.appointments_cancelled,
+      'completed' => l.appointments_completed,
+      'scheduled' => l.appointments_scheduled,
+      'approved' => l.appointments_approved,
+      'rejected' => l.appointments_rejected,
+      'rescheduled' => l.appointments_rescheduled,
+      _ => event.status,
+    };
+  }
+
   static TextStyle text(
     BuildContext context,
     TextStyle token, {

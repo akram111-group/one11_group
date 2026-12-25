@@ -3,6 +3,8 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/domain/entities/failures.dart';
+import '../../../../core/domain/repositories/portal_access_repository.dart';
+import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
 import '../../../../core/presentation/blocs/request/request_cubit.dart';
 import '../../../../core/presentation/routes/app_router.dart';
@@ -16,6 +18,7 @@ import '../../../account/presentation/widgets/account_editor_scaffold.dart';
 import '../../data/services/support_contact_actions.dart';
 import '../../data/services/support_screenshot_picker.dart';
 import '../../domain/entities/support_ticket.dart';
+import '../../domain/repositories/support_repository.dart';
 import '../blocs/support_cubits.dart';
 import '../ui-models/support_ticket_input.dart';
 import '../widgets/support_contacts.dart';
@@ -77,8 +80,46 @@ class _SupportViewState extends State<_SupportView> {
     }
   }
 
+  // Route guards do not run again when an expired session is renewed in place.
+  Future<bool>? _accessCheck;
+  int? _checkedRevision;
+  Failure? _accessFailure;
+  bool _checkingAccess = false;
+
+  Future<bool> _recheckAccess() {
+    final auth = getIt<AuthCubit>();
+    final revision = auth.revision;
+    if (_checkedRevision == revision && _accessCheck != null) {
+      return _accessCheck!;
+    }
+    _checkedRevision = revision;
+    setState(() {
+      _checkingAccess = true;
+      _accessFailure = null;
+    });
+    return _accessCheck = getIt<PortalAccessRepository>()
+        .check(PortalFeature.support)
+        .then((result) {
+          if (!mounted ||
+              auth.revision != revision ||
+              auth.state != AuthStatus.authenticated) {
+            return false;
+          }
+          setState(() {
+            _checkingAccess = false;
+            _accessFailure = result.fold((failure) => failure, (_) => null);
+          });
+          if (result.isRight()) {
+            unawaited(context.read<SupportTicketsCubit>().load());
+          }
+          return result.isRight();
+        });
+  }
+
   Future<bool> _signIn() async {
-    if (getIt<AuthCubit>().state == AuthStatus.authenticated) return true;
+    if (getIt<AuthCubit>().state == AuthStatus.authenticated) {
+      return _accessCheck ?? Future.value(true);
+    }
     final router = context.router.root;
     await router.push(
       SignInRoute(
@@ -87,7 +128,10 @@ class _SupportViewState extends State<_SupportView> {
         },
       ),
     );
-    return mounted && getIt<AuthCubit>().state == AuthStatus.authenticated;
+    if (!mounted || getIt<AuthCubit>().state != AuthStatus.authenticated) {
+      return false;
+    }
+    return _recheckAccess();
   }
 
   Future<void> _openContact(SupportContact action) async {
@@ -187,8 +231,12 @@ class _SupportViewState extends State<_SupportView> {
               current == AuthStatus.authenticated,
           listener: (context, status) {
             if (status == AuthStatus.authenticated) {
-              context.read<SupportTicketsCubit>().load();
+              unawaited(_recheckAccess());
             } else {
+              _checkedRevision = null;
+              _accessCheck = null;
+              _checkingAccess = false;
+              _accessFailure = null;
               context.read<SupportTicketsCubit>().reset();
               context.read<CreateSupportTicketCubit>().reset();
               form.form.reset(value: {'topic': null, 'message': ''});
@@ -240,63 +288,103 @@ class _SupportViewState extends State<_SupportView> {
                     backLabel: context.l10n.support_back,
                     backButtonKey: const ValueKey('support-back'),
                     onBack: () => context.router.maybePop(),
-                    body: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SupportContacts(onOpen: _openContact),
-                        SizedBox(height: 28.0.hMax),
-                        SupportStyles.heading(
-                          context,
-                          context.l10n.support_tickets,
-                        ),
-                        SizedBox(height: 12.0.hMax),
-                        SupportTicketTabs(
-                          history: _history,
-                          count: tickets.data?.length,
-                          onSelected: (value) =>
-                              setState(() => _history = value),
-                        ),
-                        SizedBox(height: 16.0.hMax),
-                        if (_history)
-                          SupportTicketHistory(
-                            authenticated:
-                                getIt<AuthCubit>().state ==
-                                AuthStatus.authenticated,
-                            cubit: context.read<SupportTicketsCubit>(),
-                            onSignIn: () {
-                              _signIn();
+                    body: _checkingAccess
+                        ? const Center(
+                            child: CircularProgressIndicator.adaptive(),
+                          )
+                        : _accessFailure != null
+                        ? BaseErrorWidget(
+                            key: const ValueKey('support-access-error'),
+                            failure: _accessFailure,
+                            onRetry: () {
+                              _accessCheck = null;
+                              unawaited(_recheckAccess());
                             },
                           )
-                        else
-                          SupportTicketForm(
-                            form: form,
-                            busy:
-                                _submitting ||
-                                submission.status == RequestStatus.loading,
-                            picking: _picking,
-                            screenshot: _screenshot,
-                            onPick: _pickScreenshot,
-                            onRemove: () => setState(() => _screenshot = null),
-                            onSubmit: () => _submit(form),
-                            onTopicChanged: () => setState(() {}),
-                            error:
-                                _attachmentError ??
-                                (submission.status == RequestStatus.failure
-                                    ? submission.failure!.localizedMessage(
-                                        context,
-                                      )
-                                    : _attempted &&
-                                          form.topicControl.value == null
-                                    ? context.l10n.support_required
-                                    : null),
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              SupportContacts(onOpen: _openContact),
+                              SizedBox(height: 28.0.hMax),
+                              SupportStyles.heading(
+                                context,
+                                context.l10n.support_tickets,
+                              ),
+                              SizedBox(height: 12.0.hMax),
+                              SupportTicketTabs(
+                                history: _history,
+                                count: tickets.data?.length,
+                                onSelected: (value) {
+                                  setState(() => _history = value);
+                                  if (value &&
+                                      getIt<AuthCubit>().state ==
+                                          AuthStatus.authenticated) {
+                                    context.read<SupportTicketsCubit>().load(
+                                      refresh: true,
+                                    );
+                                  }
+                                },
+                              ),
+                              SizedBox(height: 16.0.hMax),
+                              if (_history)
+                                SupportTicketHistory(
+                                  authenticated:
+                                      getIt<AuthCubit>().state ==
+                                      AuthStatus.authenticated,
+                                  cubit: context.read<SupportTicketsCubit>(),
+                                  onSignIn: () {
+                                    _signIn();
+                                  },
+                                )
+                              else
+                                SupportTicketForm(
+                                  form: form,
+                                  attachmentsSupported:
+                                      getIt<SupportRepository>()
+                                          .supportsAttachments,
+                                  busy:
+                                      _submitting ||
+                                      submission.status ==
+                                          RequestStatus.loading,
+                                  picking: _picking,
+                                  screenshot: _screenshot,
+                                  onPick: _pickScreenshot,
+                                  onRemove: () =>
+                                      setState(() => _screenshot = null),
+                                  onSubmit: () => _submit(form),
+                                  onTopicChanged: () => setState(() {}),
+                                  error:
+                                      _attachmentError ??
+                                      (submission.status ==
+                                              RequestStatus.failure
+                                          ? _submissionError(
+                                              context,
+                                              submission.failure!,
+                                            )
+                                          : _attempted &&
+                                                form.topicControl.value == null
+                                          ? context.l10n.support_required
+                                          : null),
+                                ),
+                              SizedBox(height: 28.0.hMax),
+                              SupportVisit(onOpen: _openContact),
+                            ],
                           ),
-                        SizedBox(height: 28.0.hMax),
-                        SupportVisit(onOpen: _openContact),
-                      ],
-                    ),
                   ),
                 ),
           ),
     ),
   );
+
+  String _submissionError(BuildContext context, Failure failure) {
+    if (failure is ServerFailure &&
+        ((failure.statusCode ?? 0) >= 500 ||
+            failure.errorCode == ServerErrorCode.timeout ||
+            failure.errorCode == ServerErrorCode.noInternetConnection ||
+            (failure.errorCode == ServerErrorCode.invalidData &&
+                failure.statusCode == null))) {
+      return context.l10n.support_creation_uncertain;
+    }
+    return failure.localizedMessage(context);
+  }
 }

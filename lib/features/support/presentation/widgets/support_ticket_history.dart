@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/presentation/widgets/base_empty_widget.dart';
+import '../../../../core/presentation/widgets/base_shimmer_widget.dart';
 import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
 import '../../../../core/presentation/widgets/request_builder.dart';
 import '../../../../core/theme/app_radius.dart';
@@ -11,6 +12,7 @@ import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../domain/entities/support_ticket.dart';
 import '../blocs/support_cubits.dart';
 import 'support_styles.dart';
+import 'support_ticket_detail.dart';
 
 class SupportTicketHistory extends StatelessWidget {
   const SupportTicketHistory({
@@ -37,6 +39,7 @@ class SupportTicketHistory extends StatelessWidget {
         )
       : RequestBuilder<List<SupportTicket>>(
           cubit: cubit,
+          loading: const ListSkeleton(),
           onRetry: cubit.load,
           builder: (context, tickets) => tickets!.isEmpty
               ? BaseEmptyWidget(message: context.l10n.support_empty_tickets)
@@ -61,23 +64,26 @@ class SupportTicketHistory extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Text(
-                                '${ticket.reference} · ${SupportStyles.topic(context, ticket.topic)}',
+                                ticket.topic == null
+                                    ? ticket.reference
+                                    : '${ticket.reference} · ${SupportStyles.topic(context, ticket.topic!)}',
                                 style: SupportStyles.text(
                                   context,
                                   AppTypography.supportRowTitle,
                                 ),
                               ),
                               SizedBox(height: 4.0.hMax),
-                              Text(
-                                DateFormat.yMMMd(
-                                  Localizations.localeOf(context).toString(),
-                                ).format(ticket.createdAt.toLocal()),
-                                style: SupportStyles.text(
-                                  context,
-                                  AppTypography.caption,
-                                  color: context.colors.accountSupportingText,
+                              if (ticket.createdAt != null)
+                                Text(
+                                  DateFormat.yMMMd(
+                                    Localizations.localeOf(context).toString(),
+                                  ).format(ticket.createdAt!.toLocal()),
+                                  style: SupportStyles.text(
+                                    context,
+                                    AppTypography.caption,
+                                    color: context.colors.accountSupportingText,
+                                  ),
                                 ),
-                              ),
                               SizedBox(height: 8.0.hMax),
                               Text(
                                 ticket.message,
@@ -100,6 +106,23 @@ class SupportTicketHistory extends StatelessWidget {
                                   context,
                                   AppTypography.supportTopic,
                                 ),
+                              ),
+                              TextButton(
+                                key: ValueKey('support-view-${ticket.id}'),
+                                onPressed: () async {
+                                  await showModalBottomSheet<void>(
+                                    context: context,
+                                    isScrollControlled: true,
+                                    useSafeArea: true,
+                                    builder: (_) => SupportTicketDetail(
+                                      reference: ticket.reference,
+                                    ),
+                                  );
+                                  if (context.mounted) {
+                                    cubit.load(refresh: true);
+                                  }
+                                },
+                                child: Text(context.l10n.support_view_ticket),
                               ),
                             ],
                           ),

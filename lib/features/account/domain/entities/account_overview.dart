@@ -6,6 +6,8 @@ class AccountOverview {
   const AccountOverview({
     required this.name,
     required this.email,
+    this.userId,
+    this.roles = const {},
     this.avatar,
     this.verifiedWithUaePass = false,
     this.overduePayments,
@@ -18,6 +20,8 @@ class AccountOverview {
   const AccountOverview.guest() : this(name: '', email: '');
 
   final String name, email;
+  final int? userId;
+  final Set<String> roles;
   final Uri? avatar;
   final bool verifiedWithUaePass;
   final int? overduePayments, passwordChangedMonthsAgo;
@@ -32,6 +36,8 @@ class AccountOverview {
   }) => AccountOverview(
     name: name,
     email: email,
+    userId: userId,
+    roles: roles,
     avatar: avatar,
     verifiedWithUaePass: verifiedWithUaePass,
     overduePayments: overduePayments,

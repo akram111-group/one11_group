@@ -25,3 +25,13 @@ class CreateSupportTicketCubit extends RequestCubit<SupportTicket> {
     await run(() => _repository.createTicket(input, screenshot: screenshot));
   }
 }
+
+@injectable
+class SupportTicketDetailsCubit extends RequestCubit<SupportTicket> {
+  SupportTicketDetailsCubit(this._repository);
+  final SupportRepository _repository;
+  Future<void> load(String reference) async {
+    if (isClosed || state.status == RequestStatus.loading) return;
+    await run(() => _repository.getTicket(reference));
+  }
+}

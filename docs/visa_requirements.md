@@ -26,15 +26,9 @@ opposite edge. It scrolls with the page as in Figma.
 
 ## Data and actions
 
-VisaRepository.getRequirements(request) returns either Failure,
-VisaRequirementsUnavailable, or VisaRequirements. Requirement sections/items
-have stable IDs, typed icon roles, English/Arabic text, optional URI/link label
-and an isReference marker. All collections are immutable. This keeps entry,
-document and health content out of presentation widgets. The only bundled rule
-snapshot is the exact Figma UAE → Angola combination with no residency permit.
-Different inputs return unavailable; they never reuse this snapshot. No entry
-rule, exemption, document validity, health guidance, timestamp or live IATA
-response is inferred or verified. This is a design preview pending the API.
+The production form uses country codes from `GET /program-calculator/nationality`. Before `POST /timatic/document-check` it requests the airports, travel date, duration, birth date and country, passport expiry and gender. It covers a direct holiday trip with a return ticket. The date-only request uses 08:00 UTC for both endpoints. Residence defaults to the passport country if omitted.
+
+Only recognized provider content is displayed. A client feedback message alone cannot establish travel requirements. The provider response shape remains unverified live. The UAE to Angola design example is isolated to fixtures.
 
 Share delegates to the existing AppShareUtils/native share sheet with its anchor
 for iPad. The payload includes the displayed route, optional permit, every

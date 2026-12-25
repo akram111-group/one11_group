@@ -10,11 +10,13 @@ class RequestBuilder<T> extends StatelessWidget {
     required this.cubit,
     required this.builder,
     this.onRetry,
+    this.loading,
     this.retainData = false,
   });
   final RequestCubit<T> cubit;
   final Widget Function(BuildContext, T?) builder;
   final VoidCallback? onRetry;
+  final Widget? loading;
 
   /// Keeps loaded content mounted during refresh and a recoverable refresh error.
   /// The caller should surface refresh failures without replacing that content.
@@ -29,9 +31,9 @@ class RequestBuilder<T> extends StatelessWidget {
           }
           return switch (state.status) {
             RequestStatus.initial => const SizedBox.shrink(),
-            RequestStatus.loading => const Center(
-              child: CircularProgressIndicator.adaptive(),
-            ),
+            RequestStatus.loading =>
+              loading ??
+                  const Center(child: CircularProgressIndicator.adaptive()),
             RequestStatus.failure => BaseErrorWidget(
               failure: state.failure,
               onRetry: onRetry,

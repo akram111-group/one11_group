@@ -182,24 +182,23 @@ class HomeHeroSection extends StatelessWidget {
                           ),
                           iconSpacing: 6,
                         ),
-                        BaseElevatedButton.primary(
-                          key: const ValueKey('home-sign-in'),
-                          label: authenticated
-                              ? context.l10n.home_nav_account
-                              : context.l10n.sign_in_title,
-                          onPressed: onSignIn,
-                          style: actionStyle.copyWith(
-                            backgroundColor: WidgetStatePropertyAll(
-                              context.colors.white,
-                            ),
-                            foregroundColor: WidgetStatePropertyAll(
-                              context.colors.ink900,
-                            ),
-                            textStyle: WidgetStatePropertyAll(
-                              action.copyWith(fontWeight: FontWeight.w500),
+                        if (!authenticated)
+                          BaseElevatedButton.primary(
+                            key: const ValueKey('home-sign-in'),
+                            label: context.l10n.sign_in_title,
+                            onPressed: onSignIn,
+                            style: actionStyle.copyWith(
+                              backgroundColor: WidgetStatePropertyAll(
+                                context.colors.white,
+                              ),
+                              foregroundColor: WidgetStatePropertyAll(
+                                context.colors.ink900,
+                              ),
+                              textStyle: WidgetStatePropertyAll(
+                                action.copyWith(fontWeight: FontWeight.w500),
+                              ),
                             ),
                           ),
-                        ),
                       ],
                     ),
                   ],

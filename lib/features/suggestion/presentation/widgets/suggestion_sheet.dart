@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/presentation/blocs/request/request_cubit.dart';
+import '../../../../core/domain/entities/failures.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/widgets/base_sheet/base_sheet.dart';
 import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
@@ -68,7 +69,28 @@ class SuggestionSheet extends StatelessWidget {
         message: value.message,
       ),
     );
-    if (context.mounted) form.form.markAsEnabled();
+    if (context.mounted) {
+      form.form.markAsEnabled();
+      final failure = cubit.state.failure;
+      if (failure is ServerFailure) {
+        final controls = {
+          'name': form.firstNameControl,
+          'email': form.emailControl,
+          'mobile': form.mobileControl,
+          'body': form.messageControl,
+        };
+        for (final entry in failure.fieldErrors.entries) {
+          final control = controls[entry.key];
+          if (control != null && entry.value.isNotEmpty) {
+            control.setErrors({
+              ...control.errors,
+              'server': entry.value.first,
+            }, markAsDirty: false);
+            control.markAsTouched();
+          }
+        }
+      }
+    }
   }
 
   @override

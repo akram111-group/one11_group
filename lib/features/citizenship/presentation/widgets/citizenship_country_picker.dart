@@ -260,14 +260,15 @@ class _CountryChoice extends StatelessWidget {
                       AppTypography.citizenshipCountry,
                     ),
                   ),
-                  Text(
-                    '${context.l10n.citizenship_from_amount(CitizenshipStyles.number(context, country.minimumInvestment))} · ${CitizenshipStyles.label(context, country.timeline)} · ${context.l10n.citizenship_visa_free_summary(CitizenshipStyles.number(context, country.visaFreeCountries))}',
-                    style: CitizenshipStyles.text(
-                      context,
-                      AppTypography.paymentsMetadata,
-                      color: context.colors.accountSupportingText,
+                  if (country.hasMetrics)
+                    Text(
+                      '${context.l10n.citizenship_from_amount(CitizenshipStyles.number(context, country.minimumInvestment!))} · ${CitizenshipStyles.label(context, country.timeline!)} · ${context.l10n.citizenship_visa_free_summary(CitizenshipStyles.number(context, country.visaFreeCountries!))}',
+                      style: CitizenshipStyles.text(
+                        context,
+                        AppTypography.paymentsMetadata,
+                        color: context.colors.accountSupportingText,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),

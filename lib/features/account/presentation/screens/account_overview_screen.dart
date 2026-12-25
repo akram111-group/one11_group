@@ -19,11 +19,17 @@ import '../../../../injection.dart';
 import '../../domain/entities/account_overview.dart';
 import '../../domain/entities/personal_details.dart';
 import '../../../auth/presentation/blocs/logout_cubit.dart';
+import '../../../auth/data/services/biometric_login_service.dart';
+import '../../../auth/presentation/widgets/biometric_login_feedback.dart';
+import 'package:local_auth/local_auth.dart';
 import '../../../suggestion/presentation/widgets/suggestion_sheet.dart';
 import '../../../community/presentation/widgets/community_sheet.dart';
 import '../account_destination.dart';
 import '../blocs/account_cubit.dart';
 import '../widgets/account_content.dart';
+import '../widgets/delete_account_dialog.dart';
+import 'account_security_screen.dart';
+import '../../../safety_box/domain/entities/safety_box_pin_status.dart';
 
 @RoutePage()
 class AccountOverviewScreen extends StatefulWidget {
@@ -75,11 +81,89 @@ class _AccountBody extends StatefulWidget {
 
 class _AccountBodyState extends State<_AccountBody> {
   final _logout = getIt<LogoutCubit>();
+  final _biometrics = getIt<BiometricLoginService>();
+  bool _biometricEnabled = false, _biometricBusy = true;
+  List<BiometricType> _biometricTypes = [];
   bool _signingOut = false;
   bool _changingPreference = false;
   bool _suggestionOpen = false;
   bool _communityOpen = false;
   bool _paymentsOpen = false;
+  bool _deletionOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadBiometrics());
+  }
+
+  Future<void> _loadBiometrics() async {
+    try {
+      final enabled = await _biometrics.isEnabled();
+      final types = enabled
+          ? await _biometrics.availableBiometrics()
+          : <BiometricType>[];
+      if (mounted) {
+        setState(() {
+          _biometricEnabled = enabled;
+          _biometricTypes = types;
+        });
+      }
+    } on Exception {
+      // Keep off if local settings cannot be read.
+    } finally {
+      if (mounted) setState(() => _biometricBusy = false);
+    }
+  }
+
+  Future<void> _changeBiometrics() async {
+    if (_biometricBusy) return;
+    setState(() => _biometricBusy = true);
+    try {
+      final enabling = !_biometricEnabled;
+      final result = enabling
+          ? await _biometrics.enable(context.l10n.biometric_enable_reason)
+          : await _biometrics.disable();
+      if (!mounted) return;
+      final error = biometricLoginError(context, result);
+      if (error != null) {
+        getIt<NavigationService>().showMessage(
+          enabling && result == BiometricLoginResult.invalidSession
+              ? context.l10n.biometric_enable_sign_in_first
+              : error,
+        );
+      }
+      if (result == BiometricLoginResult.success) {
+        final enabled = await _biometrics.isEnabled();
+        final types = enabled
+            ? await _biometrics.availableBiometrics()
+            : <BiometricType>[];
+        if (mounted) {
+          setState(() {
+            _biometricEnabled = enabled;
+            _biometricTypes = types;
+          });
+        }
+      } else if (enabling &&
+          result == BiometricLoginResult.invalidSession &&
+          mounted) {
+        final router = context.router.root;
+        await router.push(
+          SignInRoute(
+            onAuthenticated: () {
+              router.maybePop();
+            },
+          ),
+        );
+      }
+    } on Exception {
+      if (mounted) {
+        getIt<NavigationService>().showMessage(context.l10n.biometric_failed);
+      }
+    } finally {
+      if (mounted) setState(() => _biometricBusy = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -220,6 +304,21 @@ class _AccountBodyState extends State<_AccountBody> {
       unawaited(context.router.root.push(SignInRoute()));
       return;
     }
+    if (destination == AccountDestination.deleteAccount) {
+      if (_deletionOpen || _signingOut) return;
+      _deletionOpen = true;
+      try {
+        await showDialog<void>(
+          context: context,
+          useRootNavigator: true,
+          barrierDismissible: false,
+          builder: (_) => const DeleteAccountDialog(),
+        );
+      } finally {
+        _deletionOpen = false;
+      }
+      return;
+    }
     if (destination == AccountDestination.personalDetails ||
         destination == AccountDestination.emailMobile) {
       final saved = await context.router.root.push<PersonalDetails>(
@@ -230,9 +329,17 @@ class _AccountBodyState extends State<_AccountBody> {
     }
     if (destination == AccountDestination.safetyBoxPin) {
       final saved = await context.router.root.push<bool>(
-        const SafetyBoxPinRoute(),
+        data.pinStatus == SafetyBoxPinStatus.configured
+            ? AccountSecurityRoute(action: AccountSecurityAction.changePin)
+            : const SafetyBoxPinRoute(),
       );
       if (mounted && saved == true) await context.read<AccountCubit>().load();
+      return;
+    }
+    if (destination == AccountDestination.password) {
+      await context.router.root.push<bool>(
+        AccountSecurityRoute(action: AccountSecurityAction.password),
+      );
       return;
     }
     if (destination == AccountDestination.payments) {
@@ -250,9 +357,7 @@ class _AccountBodyState extends State<_AccountBody> {
       return;
     }
     if (destination == AccountDestination.biometric) {
-      await context.read<AccountCubit>().updatePreferences(
-        biometricSignIn: !data.biometricSignInEnabled,
-      );
+      await _changeBiometrics();
       return;
     }
     if (destination == AccountDestination.notificationPreference) {
@@ -274,6 +379,11 @@ class _AccountBodyState extends State<_AccountBody> {
           guest: widget.guest,
           busy: busy,
           signOutBusy: state.status == RequestStatus.loading,
+          biometricEnabled: _biometricEnabled,
+          biometricBusy: _biometricBusy,
+          biometricLabel: _biometricTypes.isEmpty
+              ? null
+              : biometricLoginLabel(context, _biometricTypes),
           onNavigate: (destination) =>
               unawaited(_navigate(destination, overview)),
         ),

@@ -3,17 +3,55 @@ import 'calculator_applicant.dart';
 enum CalculatorFamilyMember { spouse, childUnder18, childAdult, parent }
 
 class CalculatorHouseholdDraft {
-  CalculatorHouseholdDraft(Map<CalculatorFamilyMember, int> counts)
-    : counts = Map.unmodifiable(counts);
+  CalculatorHouseholdDraft(
+    Map<CalculatorFamilyMember, int> counts, {
+    Map<(CalculatorFamilyMember, int), RelativeDetails> details = const {},
+  }) : counts = Map.unmodifiable(counts),
+       details = Map.unmodifiable(details);
+  final Map<(CalculatorFamilyMember, int), RelativeDetails> details;
+  Iterable<RelativeDetails> get members sync* {
+    for (final group in CalculatorFamilyMember.values) {
+      for (var index = 0; index < count(group); index++) {
+        yield details[(group, index)] ?? RelativeDetails(group);
+      }
+    }
+  }
+
   final Map<CalculatorFamilyMember, int> counts;
   int count(CalculatorFamilyMember member) => counts[member] ?? 0;
   int get total => 1 + counts.values.fold(0, (sum, count) => sum + count);
+}
+
+class RelativeDetails {
+  const RelativeDetails(this.group, {this.age, this.childRelation});
+  final CalculatorFamilyMember group;
+  final int? age;
+  final String? childRelation;
+  String? get relationship => switch (group) {
+    CalculatorFamilyMember.spouse => 'spouse',
+    CalculatorFamilyMember.parent => 'parent',
+    _ => childRelation,
+  };
+  bool get valid {
+    final years = age;
+    if (years == null || years < 0 || years > 120) return false;
+    return switch (group) {
+      CalculatorFamilyMember.childUnder18 =>
+        years < 18 && ['son', 'daughter'].contains(childRelation),
+      CalculatorFamilyMember.childAdult =>
+        years >= 18 &&
+            years <= 30 &&
+            ['son', 'daughter'].contains(childRelation),
+      _ => true,
+    };
+  }
 }
 
 class CalculatorHouseholdOptions {
   CalculatorHouseholdOptions({
     required Map<CalculatorFamilyMember, int> maximumCounts,
     required this.initialDraft,
+    this.requiresDetails = false,
   }) : assert(
          CalculatorFamilyMember.values.every(
            (m) => (maximumCounts[m] ?? 0) >= 0,
@@ -24,6 +62,7 @@ class CalculatorHouseholdOptions {
   /// UI bounds supplied by the repository, not eligibility decisions.
   final Map<CalculatorFamilyMember, int> maximumCounts;
   final CalculatorHouseholdDraft initialDraft;
+  final bool requiresDetails;
 }
 
 class CalculatorEstimateRequest {

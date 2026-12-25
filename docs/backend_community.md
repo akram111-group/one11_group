@@ -47,9 +47,10 @@ Revision checks reject results after a different login and avoid re-fetching a
 new user's profile for an older join. No raw user model, PIN/OTP/reset/chat token
 or membership/profile cache is persisted. Each modal gets its own repository.
 
-Memberships accumulate on the backend; this flow changes the active community
-without offering an unsupported leave operation. Directory navigation after
-joining belongs to the web frontend, not to the provided mobile Figma flow.
+Memberships accumulate on the backend. This flow changes the active community.
+There is no Leave action. The [Home integration](backend_home.md) adds a
+community browser with membership status and counts. It offers no directory
+of individual members.
 
 ## Backend alignment and acceptance limits
 
@@ -79,5 +80,12 @@ the other authenticated flows. It never changes a real membership.
 Results: **3,260 unit/widget tests passed**, static analysis reported no issues,
 and the native iOS join/profile-refresh flow passed. The normal Firebase-enabled
 simulator build passed. Logs are retained in
-`tmp/community-backend-2026-12-20/` (ignored by Git). Live backend acceptance is
-still pending with a real account and valid nationality/community data.
+`tmp/community-backend-2026-12-20/` (ignored by Git).
+
+## Live membership verification on 24 December 2026
+
+On the signed-in iPhone 16 Pro dev build, the tester selected Canada for both
+nationality and community, leaving the occupation and photo unchanged. One Join
+submission succeeded. Home changed to Open community. The browser displayed
+Canada as active on initial load and after Refresh communities. The account
+remains a member. The mobile browser did not request a member directory.

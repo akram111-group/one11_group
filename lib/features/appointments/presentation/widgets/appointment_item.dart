@@ -26,12 +26,20 @@ class AppointmentItem extends StatelessWidget {
       final time = DateFormat.Hm(
         AppointmentsStyles.locale(context),
       ).format(appointment.displayStart);
-      final format = appointment.format == AppointmentFormat.videoCall
+      final title = AppointmentsStyles.title(context, appointment);
+      final format = appointment.format == null
+          ? AppointmentsStyles.status(context, appointment)
+          : appointment.format == AppointmentFormat.videoCall
           ? context.l10n.appointments_video
           : listView
           ? context.l10n.appointments_office_short
           : context.l10n.appointments_office;
       final advisor = appointment.advisorLabel(rtl);
+      final metadata = [
+        if (format.isNotEmpty) format,
+        if (advisor.isNotEmpty) advisor,
+        if (appointment.subId ?? appointment.mainId case final id?) '#$id',
+      ].join(' · ');
       final icons = AppointmentsStyles.itemIcons(
         appointment,
         listView: listView,
@@ -43,7 +51,7 @@ class AppointmentItem extends StatelessWidget {
       final text = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(appointment.label(rtl), style: titleStyle),
+          Text(title, style: titleStyle),
           Text.rich(
             TextSpan(
               children: [
@@ -51,12 +59,20 @@ class AppointmentItem extends StatelessWidget {
                   alignment: PlaceholderAlignment.middle,
                   child: AppointmentsStyles.icon(context, icons.$1, size: 13),
                 ),
-                TextSpan(text: ' $time · '),
-                WidgetSpan(
-                  alignment: PlaceholderAlignment.middle,
-                  child: AppointmentsStyles.icon(context, icons.$2, size: 13),
-                ),
-                TextSpan(text: ' $format · $advisor'),
+                TextSpan(text: ' $time'),
+                if (metadata.isNotEmpty) ...[
+                  const TextSpan(text: ' · '),
+                  if (appointment.format != null)
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: AppointmentsStyles.icon(
+                        context,
+                        icons.$2,
+                        size: 13,
+                      ),
+                    ),
+                  TextSpan(text: ' $metadata'),
+                ],
               ],
             ),
             style: AppointmentsStyles.text(
@@ -108,7 +124,7 @@ class AppointmentItem extends StatelessWidget {
       return Semantics(
         button: true,
         label:
-            '${DateFormat.yMMMMd(AppointmentsStyles.locale(context)).format(appointment.displayStart)}, ${appointment.label(rtl)}, $time, $format, $advisor',
+            '${DateFormat.yMMMMd(AppointmentsStyles.locale(context)).format(appointment.displayStart)}, $title, $time, $metadata',
         onTap: onSelected,
         excludeSemantics: true,
         child: grouped

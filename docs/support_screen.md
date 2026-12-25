@@ -1,5 +1,8 @@
 # Support
 
+The client API is now connected. See [ticket integration](backend_support_tickets.md)
+for current contracts, validation, attachment limitations and test results.
+
 Source: [Figma 70:31214](https://www.figma.com/design/6P42Tv6IjXyov7F36NPMnS/111-Group-App-UI-Improvement?node-id=70-31214).
 
 Home's Support shortcut and Account's Technical support row open the public
@@ -25,10 +28,10 @@ bytes remain in memory until submission and are not persisted locally.
 
 SupportRepository.createTicket accepts SupportTicketInput and an optional
 SupportScreenshot, returning the server-created SupportTicket. getTickets returns
-the member's ticket records. PendingSupportRepository returns unavailable until
-API contracts are supplied. No endpoint, successful receipt, reference or ticket
-count is invented in production. The five topics are typed UI choices; API wire
-codes remain a responsibility of the future repository implementation.
+the member's ticket records. SupportRepositoryImpl connects the supplied client
+endpoints; no successful receipt, reference or ticket count is invented. Topics
+are retained as a prefix in the API's single message field. The API has no file
+field, so production shows an attachment-unavailable note instead of the picker.
 
 Contacts and the new-ticket draft are public. Private tickets load only when
 signed in. My tickets prompts guests to sign in. Opening a valid new ticket also
@@ -36,8 +39,9 @@ requires sign-in, with the existing callback returning the user to Support.
 Success clears the draft and screenshot, opens My tickets and refreshes its
 server-backed count. Failures preserve the draft and show inline feedback.
 History supports loading, retry and confirmed empty states; simple read-only
-records show the returned reference, date, message and status. Ticket conversation
-UI is not part of the supplied frame.
+records show the returned reference, available date, message and status. View
+ticket opens a read-only detail sheet with staff replies. A client reply action
+is excluded because the backend restricts comment writes to Owner/Accounts.
 
 Duplicate submission, stale history refreshes and late responses after Back are
 guarded. Sign-out resets private history, clears the draft/attachment and

@@ -1,6 +1,6 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../../core/presentation/widgets/custom_spin_kit_pulse.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
@@ -158,13 +158,8 @@ class NewsArticleImage extends StatelessWidget {
   const NewsArticleImage({required this.article, super.key});
   final NewsArticle article;
   @override
-  Widget build(BuildContext context) => Image(
-    image: article.image.scheme == 'asset'
-        ? AssetImage(article.image.path)
-        : CachedNetworkImageProvider(article.image.toString()) as ImageProvider,
-    fit: BoxFit.cover,
-    excludeFromSemantics: true,
-    errorBuilder: (_, error, stack) => ColoredBox(
+  Widget build(BuildContext context) {
+    Widget fallback() => ColoredBox(
       color: context.colors.accountCardSurface,
       child: Center(
         child: Icon(
@@ -172,6 +167,19 @@ class NewsArticleImage extends StatelessWidget {
           color: context.colors.accountSupportingText,
         ),
       ),
-    ),
-  );
+    );
+    final uri = article.image;
+    if (uri == null) return fallback();
+    return Image(
+      image: uri.scheme == 'asset'
+          ? AssetImage(uri.path)
+          : NetworkImage(uri.toString()),
+      frameBuilder: uri.scheme == 'asset'
+          ? null
+          : CustomSpinKitPulse.imageFrame,
+      fit: BoxFit.cover,
+      excludeFromSemantics: true,
+      errorBuilder: (_, error, stack) => fallback(),
+    );
+  }
 }

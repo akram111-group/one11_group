@@ -21,10 +21,16 @@ class AccountContent extends StatefulWidget {
     required this.onNavigate,
     this.busy = false,
     this.signOutBusy = false,
+    this.biometricEnabled,
+    this.biometricBusy = false,
+    this.biometricLabel,
     super.key,
   });
   final AccountOverview overview;
   final bool guest, busy, signOutBusy;
+  final bool? biometricEnabled;
+  final bool biometricBusy;
+  final String? biometricLabel;
   final ValueChanged<AccountDestination> onNavigate;
   @override
   State<AccountContent> createState() => _AccountContentState();
@@ -60,6 +66,8 @@ class _AccountContentState extends State<AccountContent> {
       toggleValue: toggle,
       busy:
           (destination == AccountDestination.signOut && widget.signOutBusy) ||
+          (destination == AccountDestination.biometric &&
+              widget.biometricBusy) ||
           (toggle != null &&
               destination != AccountDestination.darkAppearance &&
               widget.busy),
@@ -222,11 +230,14 @@ class _AccountContentState extends State<AccountContent> {
                       ),
                       row(
                         AccountDestination.biometric,
-                        context.theme.platform == TargetPlatform.iOS
-                            ? context.l10n.account_face_id
-                            : context.l10n.account_biometrics,
+                        widget.biometricLabel ??
+                            (context.theme.platform == TargetPlatform.iOS
+                                ? context.l10n.account_face_id
+                                : context.l10n.account_biometrics),
                         a.biometric,
-                        toggle: data.biometricSignInEnabled,
+                        toggle:
+                            widget.biometricEnabled ??
+                            data.biometricSignInEnabled,
                       ),
                     ],
                   ),

@@ -18,7 +18,7 @@ void main() {
   });
   tearDown(resetInjection);
   testWidgets(
-    'authenticated Home action opens Account and switches back to Sign in after logout',
+    'authenticated Home hides hero Sign in, Account remains in navigation, logout restores Sign in',
     (tester) async {
       await pumpAuthApp(
         tester,
@@ -31,12 +31,8 @@ void main() {
         },
       );
       final action = find.byKey(const ValueKey('home-sign-in'));
-      expect(
-        find.descendant(of: action, matching: find.text('Account')),
-        findsOneWidget,
-      );
-      await tester.ensureVisible(action);
-      await tester.tap(action);
+      expect(action, findsNothing);
+      await tester.tap(find.byKey(const ValueKey('home-nav-account')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('account-screen')), findsOneWidget);
       expect(

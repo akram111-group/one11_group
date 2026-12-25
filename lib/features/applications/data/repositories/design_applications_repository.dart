@@ -1,12 +1,15 @@
 import 'package:dartz/dartz.dart';
-import 'package:injectable/injectable.dart';
 import '../../../../core/domain/entities/failures.dart';
 import '../../domain/entities/application.dart';
 import '../../domain/repositories/applications_repository.dart';
 
 /// Public Figma examples only. Replace this binding when APIs are supplied.
-@LazySingleton(as: ApplicationsRepository)
 class DesignApplicationsRepository implements ApplicationsRepository {
+  @override
+  Future<Either<Failure, List<ApplicationFee>>> getFees(
+    String applicationId,
+  ) async => const Right([]);
+
   static const ahmed = ApplicationOwner(
     'design-ahmed',
     'Ahmed Al Mansoori',

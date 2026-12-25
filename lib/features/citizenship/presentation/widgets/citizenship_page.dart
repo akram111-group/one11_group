@@ -20,7 +20,9 @@ class CitizenshipImage extends StatelessWidget {
           height: double.infinity,
           excludeFromSemantics: true,
         )
-      : BaseNetworkImage(url: image.toString());
+      : image.toString().isEmpty
+      ? const Icon(Icons.flag_outlined)
+      : BaseNetworkImage(url: image.toString(), fit: BoxFit.contain);
 }
 
 class CitizenshipPage extends StatefulWidget {

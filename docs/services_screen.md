@@ -4,9 +4,8 @@ Source: [Figma 48:11043](https://www.figma.com/design/6P42Tv6IjXyov7F36NPMnS/111
 Also verified against the full catalogue in [Figma 48:11258](https://www.figma.com/design/6P42Tv6IjXyov7F36NPMnS/111-Group-App-UI-Improvement?node-id=48-11258) and the supplied screenshot. Both frames use the same 25 illustration exports and normalized card geometry.
 Native status bars and safe areas replace the drawn device chrome; 48:11261 is only that status-bar layer.
 
-The existing Services tab now displays the catalogue: 25 services grouped into
-Citizenship & immigration (9), Documents & information (3), Wealth & property (2)
-and Legal services (11). Home's View Services action opens the same tab. The
+The Services tab displays the backend catalogue. The original 25-card Figma
+catalogue is retained for design tests. Home's View Services opens the same tab. The
 existing five-tab balanced navigation is retained, including the Services label
 and active state, following the user's earlier instruction. The separate floating
 Services button and older four-tab bar in this source are intentionally superseded.
@@ -15,7 +14,7 @@ The page uses 20-unit margins, a 30-unit bold title, a 56-unit search field and
 horizontally scrolling category chips. Normal-size cards follow the source:
 two featured cards, then four compact columns; gaps are 10, section gaps 28,
 card radius 16, featured height 108 and compact height 104. Labels are 14/10
-semibold with 1.25 line height. Original illustrations remain unchanged.
+semibold with 1.25 line height. Remote illustrations fit inside the original slots.
 
 Narrow screens and large text reduce the number of columns. Text is measured
 with the current locale/font/text scale, and each row grows to its tallest label.
@@ -29,28 +28,40 @@ RTL are supported without mirroring illustration artwork.
 
 ## Interaction and data
 
-Search and the All/Immigration/Documents/Wealth/Legal filters work together.
-Search trims spaces, ignores case and supports English and Arabic titles,
-keywords and section names. Arabic diacritics/alif variants are normalized.
-Empty results offer Clear filters, resetting both query and category. Clearing
-only the search field retains the category. The generated reactive form and
-shared BaseReactiveTextField are reused. Category controls expose selected state
-and an explicit accessibility action; decorative illustrations are excluded
-from card descriptions, which use the full service title.
+The production repository requests `GET /api/services` and `GET /api/services/category`
+in parallel. It omits limit and page to request the complete grouped catalogue.
+No popular or quick-access query flag is sent. The backend's `is_popular` flag
+selects larger cards. Each group preserves server order within its two card sizes.
+Images prefer `mobile_image`, then `image`. Missing images use a neutral icon.
+Arabic service and filter names fall back to English when empty.
 
-Tab switches and returning from a service route preserve query, category and
-scroll. Pull to refresh uses the shared request cubit. Failed refreshes retain
-content and filters; first-load errors offer Retry. ServiceCatalogue and item
-keyword collections are immutable. ServicesRepository.getCatalogue is the API
-boundary; its bundled design implementation supplies only public reference
-catalogue metadata, IDs, categories, images, featured flags and action roles.
-Remote image URIs are supported with an error fallback. No endpoint is invented.
+The All filter is local. The remaining chips follow API order and use the supplied
+IDs. The virtual `information` category covers `country-dictionary` and
+`visa-information` even with null category IDs. Other unmatched rows appear in
+a localized Other services section without adding a synthetic filter.
 
-Every card passes its typed CatalogueService to a selection handler. Visa
-Information opens the existing Visa checker; Back returns to Services. The
-remaining detail pages await their separate designs and currently use the shared
-unavailable-page message. Visa Application is kept distinct from Visa Information.
-Shipping & Maritime is the source legal-service label, not a shipment portal.
+Search waits 350 ms after typing. It sends trimmed `search` and optional
+`category` together and keeps backend matches for programme countries.
+The category list is reused while filtering. Clear search preserves the selected
+filter. Clear filters resets both. Pull to refresh reloads both endpoints and sends
+`fresh=1` to the service list. Refresh errors retain previous content, and an
+initial failure offers Retry. Loading and artwork use shared shimmer and pulse
+widgets. Changing sessions resets the catalogue and discards late responses.
+
+Citizenship by Investment, Real Estate and Visa Information use existing typed
+routes. Home cards, search results and catalogue entries open the same public
+detail route for Document Attestation and Visa Application. Only those two slugs
+are accepted. The client calls `GET /api/services/{slug}` without credentials,
+renders the introduction, overview and steps as text, and offers retry on failure.
+The current API returns English copy for both language headers. Arabic uses
+localized controls and titles. Body direction follows the returned text.
+
+Contact an adviser opens an editable Support draft behind the usual sign-in
+and role checks. Visa Application also links to the requirements checker.
+Signed-in Clients can start an [individual application](applications_screens.md)
+from either detail page. Visa loads the destination questionnaire. Attestation
+requires a type, package and files, with a 30 MB combined limit. Unsupported
+destinations retain unavailable feedback. Server route strings are ignored.
 
 ## Original image mapping
 
@@ -115,14 +126,11 @@ Flutter analysis is clean, the Android dev debug APK builds, and the iPhone 16 P
 native integration passes search clearing, filters, tab retention and Visa navigation.
 English top/bottom, Documents and Arabic dark top/bottom captures are saved under
 output/screenshots/services-ios*.png. Android was build-verified, not device-tested.
-The API boundary is prepared; live backend integration and remaining service detail
-pages are pending their endpoints and designs.
+## API verification
 
-Follow-up review: every rendered card label and illustration is checked against
-its card bounds throughout the 60-case size/language/theme/text-scale matrix.
-A rendered typography check confirms Poppins and Figma-normalized sizes/weights
-at 393×852. Small-screen keyboard/clear-button and live rotation/resizing checks
-pass, including retained category/search state. No production change was needed.
-Arabic uses the existing app family/platform glyph fallback because the supplied
-Figma frames contain only English typography. The full-suite count above refers
-to the earlier 1,303-test run before these three additional Services checks.
+`test/services_backend_test.dart` covers production injection, request parameters,
+mapping, optional bearer headers, stale responses, errors and Arabic filter UI.
+Run `flutter test test/home_live_backend_test.dart --dart-define=RUN_HOME_LIVE_READS=true`
+for anonymous development checks. At verification the guest catalogue returned
+26 rows and the Legal, Immigration and Information filters. Counts can change.
+Signed-in assignment visibility still needs a live account with assigned services.

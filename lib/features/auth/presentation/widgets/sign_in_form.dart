@@ -22,6 +22,9 @@ class SignInForm extends StatelessWidget {
     required this.onForgotPassword,
     required this.onUaePass,
     required this.onToggleMode,
+    this.biometricLabel,
+    this.onBiometric,
+    this.biometricIcon = Icons.fingerprint,
     super.key,
   });
 
@@ -33,6 +36,9 @@ class SignInForm extends StatelessWidget {
   final VoidCallback onForgotPassword;
   final VoidCallback onUaePass;
   final VoidCallback onToggleMode;
+  final String? biometricLabel;
+  final VoidCallback? onBiometric;
+  final IconData biometricIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -146,6 +152,16 @@ class SignInForm extends StatelessWidget {
               ),
             ),
             SizedBox(height: 28.0.hMax),
+            if (biometricLabel != null && onBiometric != null) ...[
+              BaseElevatedButton.outline(
+                key: const ValueKey('sign-in-biometric'),
+                label: biometricLabel!,
+                leading: Icon(biometricIcon, size: 24),
+                onPressed: loading ? null : onBiometric,
+                style: outlineStyle,
+              ),
+              SizedBox(height: 16.0.hMax),
+            ],
             Row(
               children: [
                 Expanded(

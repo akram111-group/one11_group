@@ -13,6 +13,8 @@ import '../integration_test/fixtures/visa_actions_fixture.dart';
 import 'package:one11_group/features/visa/domain/entities/visa_selection.dart';
 import 'package:one11_group/features/visa/domain/repositories/visa_repository.dart';
 import 'package:one11_group/injection.dart';
+import 'package:one11_group/features/services/data/datasources/services_remote_datasource.dart';
+import '../integration_test/fixtures/home_backend_fixture.dart';
 import '../integration_test/fixtures/visa_fixture.dart';
 import 'helpers/auth_harness.dart';
 
@@ -29,6 +31,7 @@ void main() {
     LanguageEnum language = LanguageEnum.english,
     ThemeMode theme = ThemeMode.light,
     VisaFixture? fixture,
+    HomeBackendFixture? service,
     ValueChanged<VisaCheckRequest>? onApply,
     VisaCheckRequest? request,
     VisaShareFixture? share,
@@ -53,6 +56,12 @@ void main() {
       theme: theme,
       settleRoute: settle,
       afterInjection: () async {
+        if (service != null) {
+          await getIt.unregister<ServicesRemoteDataSource>();
+          getIt.registerSingleton<ServicesRemoteDataSource>(
+            ServicesRemoteDataSource(service.dio, service.configuration),
+          );
+        }
         await getIt.unregister<VisaRepository>();
         getIt.registerSingleton<VisaRepository>(repo);
         await getIt.unregister<AppShareUtils>();
@@ -145,6 +154,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(launcher.uri, Uri.https('smevisa.gov.ao'));
   });
+  testWidgets(
+    'Help opens Visa Application details once and returns to results',
+    (tester) async {
+      final service = HomeBackendFixture();
+      addTearDown(service.close);
+      service.adapter.handler = (_) async => HomeFixtureAdapter.json({
+        'id': 42,
+        'name': 'Visa Application',
+        'intro': 'Apply for a visa.',
+        'description': 'Choose a destination.',
+        'stepsProcedure': 'Check your details.',
+      });
+      await open(tester, service: service);
+      final button = find.byKey(const ValueKey('visa-help-apply'));
+      await reveal(tester, button);
+      await tester.tap(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      final request = service.adapter.requests.single;
+      expect(request.method, 'GET');
+      expect(request.uri.path, '/api/services/visa-application');
+      expect(request.headers['Authorization'], isNull);
+      expect(
+        find.byKey(const ValueKey('service-start-application')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byType(BackButton).first);
+      await tester.pumpAndSettle();
+      expect(button, findsOneWidget);
+    },
+  );
+
   testWidgets('Help action receives the exact selected request', (
     tester,
   ) async {

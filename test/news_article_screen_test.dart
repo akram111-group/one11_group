@@ -15,7 +15,6 @@ import 'package:one11_group/features/news/domain/repositories/news_bookmarks_rep
 import 'package:one11_group/features/news/presentation/screens/news_article_screen.dart';
 import 'package:one11_group/features/news/presentation/widgets/news_article_hero.dart';
 import 'package:one11_group/features/news/presentation/widgets/news_filters.dart';
-import 'package:one11_group/features/news/domain/entities/news_catalogue.dart';
 import 'package:one11_group/features/support/presentation/screens/support_screen.dart';
 import 'package:one11_group/injection.dart';
 import '../integration_test/fixtures/news_fixture.dart';
@@ -59,7 +58,7 @@ void main() {
     if (repo.failure == null && id == 'caribbean-funding') {
       await tester.runAsync(
         () => precacheImage(
-          AssetImage(repo.catalogue.articles.first.image.path),
+          AssetImage(repo.catalogue.articles.first.image!.path),
           tester.element(find.byType(NewsArticleScreen)),
         ),
       );
@@ -280,7 +279,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester.widget<NewsFilters>(find.byType(NewsFilters)).selected,
-        NewsCountry.canada,
+        'canada',
       );
     },
   );

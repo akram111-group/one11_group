@@ -39,6 +39,9 @@ abstract class InjectableModule {
       BaseOptions(
         baseUrl: configuration.baseUrl,
         headers: {'Accept': 'application/json'},
+        // API contracts return JSON directly. Native automatic redirects skip
+        // AuthInterceptor and could forward Bearer headers outside /api.
+        followRedirects: false,
         connectTimeout: const Duration(seconds: 30),
         sendTimeout: const Duration(seconds: 30),
         receiveTimeout: const Duration(seconds: 30),

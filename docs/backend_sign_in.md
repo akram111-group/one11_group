@@ -3,6 +3,10 @@
 Branch: `backend/auth`. Sources: the supplied Postman Login collection and its
 related Verify OTP / Resend OTP documentation under Authentication.
 
+The [21 December review](postman_auth_profile_review.md) checks the newer
+`111Group postman 2` package, explains First Login's token-save script and the
+web-only CSRF helper, and lists implemented and missing profile endpoints.
+
 ## Endpoints
 
 All requests use JSON, `Accept: application/json`, the configured `/api/` base

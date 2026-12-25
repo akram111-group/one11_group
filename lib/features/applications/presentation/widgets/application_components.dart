@@ -44,9 +44,10 @@ class ApplicationBadge extends StatelessWidget {
     final c = context.colors;
     final (background, foreground) = switch (item.status) {
       ApplicationStatus.inProgress => (c.warningContainer, c.warning),
-      ApplicationStatus.actionNeeded => (c.errorContainer, c.error),
+      ApplicationStatus.actionNeeded ||
+      ApplicationStatus.rejected => (c.errorContainer, c.error),
       ApplicationStatus.completed => (c.successContainer, c.success),
-      ApplicationStatus.submitted => (c.infoContainer, c.info),
+      _ => (c.infoContainer, c.info),
     };
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10.0.wMin, vertical: 4.0.hMax),
@@ -70,6 +71,7 @@ class ApplicationBadge extends StatelessWidget {
                 Assets.icons.svg.applications.residencyStatus,
               ApplicationStatus.completed =>
                 Assets.icons.svg.applications.attestationStatus,
+              _ => Assets.icons.svg.applications.cbiStatus,
             },
             size: 13,
             color: foreground,
@@ -115,7 +117,12 @@ class ApplicationFacts extends StatelessWidget {
         rtl = ApplicationsStyles.rtl(context),
         icons = ApplicationsStyles.icons(item);
     final facts = <(SvgGenImage, String, String)>[
-      if (detail) (a.reference, context.l10n.applications_reference, item.id),
+      if (detail)
+        (
+          a.reference,
+          context.l10n.applications_reference,
+          item.reference ?? item.id,
+        ),
       (
         detail ? a.detailApplicant : icons[1],
         context.l10n.applications_applicant,
@@ -126,11 +133,12 @@ class ApplicationFacts extends StatelessWidget {
         context.l10n.applications_submitted,
         ApplicationsStyles.date(context, item.submitted),
       ),
-      (
-        detail ? a.detailType : icons[3],
-        context.l10n.applications_type,
-        rtl ? item.arabicType : item.type,
-      ),
+      if (item.type.isNotEmpty || item.arabicType.isNotEmpty)
+        (
+          detail ? a.detailType : icons[3],
+          context.l10n.applications_type,
+          rtl ? item.arabicType : item.type,
+        ),
       if (detail && item.office != null)
         (
           a.office,
