@@ -55,7 +55,10 @@ void main() {
       Firebase.app().options.appId,
       getFlavorSettings().firebaseOptions.appId,
     );
-    expect(Firebase.app().options.projectId, 'divine-tempo-442206-d6');
+    expect(
+      Firebase.app().options.projectId,
+      appFlavor == 'dev' ? 'group-bd58e' : 'divine-tempo-442206-d6',
+    );
     final info = await PackageInfo.fromPlatform();
     final suffix = switch (appFlavor) {
       'dev' => '.dev',

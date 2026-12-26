@@ -32,15 +32,18 @@ content at 600 logical units.
   come from AccountOverview. They are never inferred from being logged in.
 - Preference commands preserve the current state until a successful repository
   result; failed saves keep the previous value and show a localized message.
-- Biometric enrollment/token binding and notification permission/backend
-  registration remain pending with their real contracts. This screen does not
-  enable device biometrics or push messaging by flipping a local flag.
+- On Firebase-enabled development builds the notification switch controls
+  [device registration](service_configuration.md#development-notifications).
+  The bell opens the full-screen inbox with All and Unread filters and a shared
+  push toggle. The menu switches feeds. Latest, Assigned and
+  Community support read actions. Community also supports likes. The Grouped
+  view is limited to authorized staff. Chat remains read-only.
 - The profile card and Personal details open the [Personal details editor](personal_details.md), where the user can edit their email and mobile number.
 - Safety Box PIN opens the [PIN editor](safety_box_pin.md).
 - Technical support opens the [Support page](support_screen.md).
 - Join the community opens the [community modal](community_modal.md) after sign-in.
 - Share a suggestion opens the [suggestion modal](suggestion_modal.md).
-- Payments, password setup, notifications,
+- Payments, password setup,
   contact and deletion screens/endpoints remain
   separate future work. Their typed actions currently show the shared unavailable
   message; deletion does not remove any account.

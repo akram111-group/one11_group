@@ -19,6 +19,7 @@ class AccountContent extends StatefulWidget {
     required this.overview,
     required this.guest,
     required this.onNavigate,
+    this.unreadCount,
     this.busy = false,
     this.signOutBusy = false,
     this.biometricEnabled,
@@ -27,6 +28,7 @@ class AccountContent extends StatefulWidget {
     super.key,
   });
   final AccountOverview overview;
+  final int? unreadCount;
   final bool guest, busy, signOutBusy;
   final bool? biometricEnabled;
   final bool biometricBusy;
@@ -126,7 +128,21 @@ class _AccountContentState extends State<AccountContent> {
                             a.notificationsHeader,
                             size: 21,
                           ),
-                          if (data.hasUnreadNotifications)
+                          if ((widget.unreadCount ?? 0) > 0)
+                            PositionedDirectional(
+                              key: const ValueKey('account-unread-count'),
+                              top: 0,
+                              end: 0,
+                              child: Badge.count(
+                                count: widget.unreadCount!,
+                                maxCount: 99,
+                                backgroundColor:
+                                    context.theme.colorScheme.error,
+                                textColor: context.theme.colorScheme.onError,
+                              ),
+                            )
+                          else if (widget.unreadCount == null &&
+                              data.hasUnreadNotifications)
                             PositionedDirectional(
                               key: const ValueKey('account-unread-dot'),
                               top: 6.0.wMin,

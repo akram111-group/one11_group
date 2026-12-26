@@ -1,3 +1,4 @@
+import 'package:dartz/dartz.dart' show Either, Left;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart' show DateFormat;
@@ -11,14 +12,50 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../injection.dart';
 import '../../domain/entities/appointment.dart';
+import '../../domain/repositories/appointments_repository.dart';
 import '../blocs/appointments_cubit.dart';
 import 'appointments_styles.dart';
 
 class AppointmentDetailsSheet extends StatelessWidget {
-  const AppointmentDetailsSheet._(this.calendar, this.event, this.revision);
-  final AppointmentsCubit calendar;
-  final Appointment event;
+  const AppointmentDetailsSheet._(this.load, this.revision, {this.calendar});
+  final AppointmentsCubit? calendar;
+  final Future<Either<Failure, Appointment>> Function() load;
   final int revision;
+
+  /// Resolve an ID against the authorized calendar before requesting details.
+  static Future<void> showById(BuildContext context, String id) async {
+    final auth = getIt<AuthCubit>();
+    if (auth.state != AuthStatus.authenticated) return;
+    final revision = auth.revision;
+    final repository = getIt<AppointmentsRepository>();
+    Future<Either<Failure, Appointment>> load() async {
+      final events = await repository.getList(refresh: true);
+      return events.fold<Future<Either<Failure, Appointment>>>(
+        (failure) async => Left(failure),
+        (items) async {
+          final event = items.where((item) => item.id == id).firstOrNull;
+          if (event == null ||
+              auth.revision != revision ||
+              auth.state != AuthStatus.authenticated) {
+            return const Left(
+              ServerFailure(errorCode: ServerErrorCode.notFound),
+            );
+          }
+          return repository.getDetails(event);
+        },
+      );
+    }
+
+    await BaseSheet.show<void>(
+      context,
+      useRootNavigator: true,
+      showDragHandle: true,
+      builder: (_) => BlocProvider(
+        create: (_) => RequestCubit<Appointment>()..run(load),
+        child: AppointmentDetailsSheet._(load, revision),
+      ),
+    );
+  }
 
   static Future<Appointment?> show(
     BuildContext context,
@@ -35,7 +72,11 @@ class AppointmentDetailsSheet extends StatelessWidget {
       builder: (_) => BlocProvider(
         create: (_) =>
             RequestCubit<Appointment>()..run(() => calendar.details(event)),
-        child: AppointmentDetailsSheet._(calendar, event, revision),
+        child: AppointmentDetailsSheet._(
+          () => calendar.details(event),
+          revision,
+          calendar: calendar,
+        ),
       ),
     );
   }
@@ -80,9 +121,8 @@ class AppointmentDetailsSheet extends StatelessWidget {
                 if (state.failure != null) {
                   return BaseErrorWidget(
                     failure: state.failure,
-                    onRetry: () => context
-                        .read<RequestCubit<Appointment>>()
-                        .run(() => calendar.details(event)),
+                    onRetry: () =>
+                        context.read<RequestCubit<Appointment>>().run(load),
                   );
                 }
                 final value = state.data;
@@ -140,7 +180,8 @@ class AppointmentDetailsSheet extends StatelessWidget {
             const SizedBox(height: 3),
             Text(field.value, style: context.bodyMedium),
           ],
-          if (value.canRequestChange(calendar.state.nowUtc)) ...[
+          if (calendar != null &&
+              value.canRequestChange(calendar!.state.nowUtc)) ...[
             const SizedBox(height: 18),
             OutlinedButton(
               key: const ValueKey('appointment-reschedule'),

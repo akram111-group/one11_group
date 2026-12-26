@@ -30,7 +30,7 @@ Production uses the remote repositories below. The design examples are isolated 
 
 ## Other unfinished actions
 
-- **Account notifications** lack an inbox and an implemented [preference update](../lib/features/account/data/repositories/account_repository_impl.dart). Postman has `GET /notifications`, `GET /notifications/unread-count` and `GET /notifications/mark-as-read?notification_id=…`. The last request changes state. Confirm mobile push and preference handling separately.
+- **Account notifications** now have a [development inbox and device registration](service_configuration.md#development-notifications). Chat remains read-only. Backend event delivery and production rollout still need verification.
 - **Support contacts** use fixed phone and email details. WhatsApp and social links await official URLs in [Support configuration](support_screen.md).
 
 ## Remaining Services checks

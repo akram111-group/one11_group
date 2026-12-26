@@ -18,10 +18,12 @@ class HomeHeroSection extends StatelessWidget {
     required this.onTheme,
     required this.onLanguage,
     required this.onSafetyBox,
+    this.notificationAction,
     this.scrollController,
     this.authenticated = false,
     super.key,
   });
+  final Widget? notificationAction;
   final HomeOverview overview;
   final bool authenticated;
   final ScrollController? scrollController;
@@ -30,6 +32,7 @@ class HomeHeroSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final assets = Assets.icons.svg.home;
+    final compact = notificationAction != null;
     final action = HomeStyles.text(
       context,
       AppTypography.homeHeroAction,
@@ -78,7 +81,7 @@ class HomeHeroSection extends StatelessWidget {
                 padding: EdgeInsetsDirectional.fromSTEB(
                   context.dimens.compactPageInset.w,
                   12.0.hMax,
-                  context.dimens.compactPageInset.w,
+                  context.dimens.compactPageInset.w - (compact ? 4 : 0),
                   16.0.hMax,
                 ),
                 child: Row(
@@ -95,7 +98,8 @@ class HomeHeroSection extends StatelessWidget {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _HeaderAction(
+                        HomeHeaderAction(
+                          compact: compact,
                           tooltip: context.theme.brightness == Brightness.light
                               ? context.l10n.home_switch_to_dark
                               : context.l10n.home_switch_to_light,
@@ -103,20 +107,23 @@ class HomeHeroSection extends StatelessWidget {
                           onTap: onTheme,
                           buttonKey: const ValueKey('home-theme'),
                         ),
-                        SizedBox(width: 8.0.wMin),
-                        _HeaderAction(
+                        if (!compact) SizedBox(width: 8.0.wMin),
+                        HomeHeaderAction(
+                          compact: compact,
                           tooltip: context.l10n.home_safety_box,
                           icon: assets.safetyBox,
                           onTap: onSafetyBox,
                           buttonKey: const ValueKey('home-safety-box'),
                         ),
-                        SizedBox(width: 8.0.wMin),
-                        _HeaderAction(
+                        if (!compact) SizedBox(width: 8.0.wMin),
+                        HomeHeaderAction(
+                          compact: compact,
                           tooltip: context.l10n.home_switch_language,
                           icon: assets.language,
                           onTap: onLanguage,
                           buttonKey: const ValueKey('home-language'),
                         ),
+                        ?notificationAction,
                       ],
                     ),
                   ],
@@ -213,32 +220,81 @@ class HomeHeroSection extends StatelessWidget {
   }
 }
 
-class _HeaderAction extends StatelessWidget {
-  const _HeaderAction({
+class HomeHeaderAction extends StatelessWidget {
+  const HomeHeaderAction({
+    super.key,
     required this.tooltip,
     required this.icon,
     required this.onTap,
     required this.buttonKey,
+    this.compact = true,
+    this.unread = false,
   });
   final String tooltip;
   final SvgGenImage icon;
   final VoidCallback onTap;
   final Key buttonKey;
+  final bool compact, unread;
+
   @override
-  Widget build(BuildContext context) => ConstrainedBox(
-    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-    child: IconButton(
-      key: buttonKey,
-      tooltip: tooltip,
-      onPressed: onTap,
-      style: IconButton.styleFrom(
-        backgroundColor: context.colors.homeCardSurface,
-        padding: EdgeInsets.all(9.5.wMin),
-        shape: const CircleBorder(),
+  Widget build(BuildContext context) {
+    final surface = context.colors.homeCardSurface;
+    final symbol = HomeStyles.icon(
+      icon,
+      size: 21,
+      color: compact ? context.colors.gold500 : context.colors.onSurface,
+    );
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+      child: IconButton(
+        key: buttonKey,
+        tooltip: tooltip,
+        onPressed: onTap,
+        style: IconButton.styleFrom(
+          backgroundColor: compact ? Colors.transparent : surface,
+          padding: EdgeInsets.all(compact ? 0 : 9.5.wMin),
+          shape: const CircleBorder(),
+        ),
+        // Keep a 48dp hit target around each 40dp circle in the four-action row.
+        icon: !compact
+            ? symbol
+            : Ink(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: surface,
+                ),
+                child: Center(
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      symbol,
+                      if (unread)
+                        PositionedDirectional(
+                          top: -1,
+                          end: -1,
+                          child: Semantics(
+                            label: context.l10n.notifications_unread,
+                            child: Container(
+                              key: const ValueKey('home-notifications-unread'),
+                              width: 9,
+                              height: 9,
+                              decoration: BoxDecoration(
+                                color: context.colors.gold500,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: surface, width: 1.5),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
       ),
-      icon: HomeStyles.icon(icon, size: 21, color: context.colors.onSurface),
-    ),
-  );
+    );
+  }
 }
 
 class _Statistics extends StatelessWidget {

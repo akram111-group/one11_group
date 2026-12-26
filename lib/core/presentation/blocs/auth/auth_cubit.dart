@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
@@ -13,15 +15,18 @@ class AuthCubit extends Cubit<AuthStatus> {
   int _revision = 0;
   int get revision => _revision;
 
+  // A lock and a sign-out both block private UI. Only the latter should
+  // invalidate device registrations, even when already locked.
+  final _sessionEnded = StreamController<void>.broadcast();
+  Stream<void> get sessionEnded => _sessionEnded.stream;
+
   Future<void> restore() async {
     final revision = _revision;
-    final tokens = await _storage.read();
+    final session = await _storage.readSession();
     if (revision != _revision || isClosed) return;
-    emit(
-      tokens != null && !tokens.isExpired
-          ? AuthStatus.authenticated
-          : AuthStatus.unauthenticated,
-    );
+    final active = session.tokens?.isExpired == false;
+    if (!active && !session.locked) _sessionEnded.add(null);
+    emit(active ? AuthStatus.authenticated : AuthStatus.unauthenticated);
   }
 
   /// Returns false when a newer session mutation supersedes this save.
@@ -39,7 +44,9 @@ class AuthCubit extends Cubit<AuthStatus> {
   Future<void> signOut() async {
     final revision = ++_revision;
     await _storage.clear();
-    if (!isClosed && revision == _revision) emit(AuthStatus.unauthenticated);
+    if (isClosed || revision != _revision) return;
+    _sessionEnded.add(null);
+    emit(AuthStatus.unauthenticated);
   }
 
   /// Retain an enrolled saved token while closing local private access.
@@ -60,5 +67,8 @@ class AuthCubit extends Cubit<AuthStatus> {
 
   @override
   @disposeMethod
-  Future<void> close() => super.close();
+  Future<void> close() async {
+    unawaited(_sessionEnded.close());
+    await super.close();
+  }
 }

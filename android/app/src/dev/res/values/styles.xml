@@ -1,0 +1,9 @@
+<resources>
+    <style name="One11DevLaunchBase" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:windowBackground">@color/one11_launch_gold</item>
+        <item name="android:statusBarColor">@color/one11_launch_gold</item>
+        <item name="android:navigationBarColor">@color/one11_launch_gold</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+    <style name="One11DevLaunch" parent="One11DevLaunchBase" />
+</resources>

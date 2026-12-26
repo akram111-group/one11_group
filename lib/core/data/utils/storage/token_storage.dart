@@ -49,13 +49,19 @@ class TokenStorage {
   }
 
   /// Protected API callers cannot read an enrolled session before local unlock.
-  Future<SessionTokens?> read() => _ordered(() async {
-    final saved = await _snapshot();
-    if (saved == null || (saved.userId != null && !isSessionUnlocked(saved))) {
-      return null;
-    }
-    return saved.tokens;
-  });
+  Future<SessionTokens?> read() async => (await readSession()).tokens;
+
+  /// Distinguish a temporary biometric gate from a missing or expired session
+  /// without exposing the protected credentials.
+  Future<({SessionTokens? tokens, bool locked})> readSession() => _ordered(
+    () async {
+      final saved = await _snapshot();
+      if (saved != null && saved.userId != null && !isSessionUnlocked(saved)) {
+        return (tokens: null, locked: !saved.tokens.isExpired);
+      }
+      return (tokens: saved?.tokens, locked: false);
+    },
+  );
 
   /// Only the biometric service uses this to prepare the system prompt.
   Future<BiometricSessionSnapshot?> readForBiometrics() => _ordered(_snapshot);

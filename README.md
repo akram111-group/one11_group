@@ -21,17 +21,18 @@ Regenerate after changing configuration, models, routes, injectable classes, or 
 
 If Firebase reports invalid credentials, run `./scripts/firebase_cli.sh login --reauth` first.
 
-The Firebase project ID is `divine-tempo-442206-d6`, with display name **One11 Group**.
-This project was restored and renamed to reuse existing project quota. Google Cloud project IDs cannot be renamed.
-All three flavors use the same Firebase project, following the reference app.
+Development uses **111Group** (`group-bd58e`, project number `1008179026250`).
+Staging and production still use **One11 Group** (`divine-tempo-442206-d6`).
+The Firebase CLI default remains the latter. Use explicit `--project group-bd58e`
+when inspecting development registrations.
 Android and iOS use `com.mutanttech.one11group`, with `.dev` / `.stg` suffixes.
-To override these settings, copy `scripts/firebase.env.example` to `scripts/firebase.env`.
-Native identifiers must be updated together with that file.
+The setup script reads `scripts/firebase.env` when present, otherwise
+`scripts/firebase.env.example`. If you have an older local override, check
+`DEV_FIREBASE_PROJECT` before regenerating. Running the setup script without
+`--dry-run` regenerates **all three flavors**.
 
 ```sh
 ./scripts/firebase_setup.sh --dry-run
-# Configure the restored project, or regenerate configuration:
-./scripts/firebase_setup.sh
 flutter run --flavor dev --dart-define=FIREBASE_ENABLED=true
 ```
 

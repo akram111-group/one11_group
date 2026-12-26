@@ -16,7 +16,6 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
   });
-  const projectId = 'divine-tempo-442206-d6';
   const cases = [
     (FlavorType.dev, 'dev', '.dev', DevConfiguration),
     (FlavorType.staging, 'staging', '.stg', StagingConfiguration),
@@ -67,16 +66,28 @@ void main() {
               'then bash scripts/generate.sh after changing env files.',
         );
 
+        final dev = flavor == FlavorType.dev;
+        final projectId = dev ? 'group-bd58e' : 'divine-tempo-442206-d6';
+        final sender = dev ? '1008179026250' : '503631575209';
         debugDefaultTargetPlatformOverride = TargetPlatform.android;
         final android = settings.firebaseOptions;
         expect(android.projectId, projectId);
-        expect(android.appId, contains(':android:'));
+        expect(android.messagingSenderId, sender);
+        expect(android.appId, startsWith('1:$sender:android:'));
 
         debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
         final ios = settings.firebaseOptions;
         expect(ios.projectId, projectId);
+        expect(ios.messagingSenderId, sender);
         expect(ios.iosBundleId, 'com.mutanttech.one11group$suffix');
-        expect(ios.appId, contains(':ios:'));
+        expect(ios.appId, startsWith('1:$sender:ios:'));
+        if (dev) {
+          expect(
+            android.appId,
+            '1:1008179026250:android:5fc79cf35bd66d7ada49b3',
+          );
+          expect(ios.appId, '1:1008179026250:ios:6f007c6b590cb32bda49b3');
+        }
       },
     );
   }

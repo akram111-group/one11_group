@@ -11,10 +11,13 @@ import '../../../../core/presentation/blocs/request/request_cubit.dart';
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/routes/portal_access_guard.dart';
+import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../injection.dart';
 import '../../domain/entities/home_overview.dart';
+import '../../../notifications/presentation/notification_inbox.dart';
+import '../../../notifications/presentation/push_controller.dart';
 import '../../../safety_box/presentation/widgets/safety_box_sheet.dart';
 import '../blocs/home_cubit.dart';
 import '../../../community/presentation/blocs/community_browse_cubit.dart';
@@ -58,6 +61,7 @@ class _HomeViewState extends State<_HomeView> {
   final _heroKey = GlobalKey();
   final _quickAccessKey = GlobalKey();
   bool _communityVisible = true;
+  bool _notificationsOpen = false;
   bool _safetyBoxOpen = false;
   bool _suggestionOpen = false;
   bool _communityOpen = false;
@@ -148,6 +152,48 @@ class _HomeViewState extends State<_HomeView> {
           const CacheFailure().localizedMessage(context),
         );
       }
+    }
+  }
+
+  Widget _notificationBell(PushController push) => ListenableBuilder(
+    listenable: push,
+    builder: (context, _) => HomeHeaderAction(
+      buttonKey: const ValueKey('home-notifications'),
+      tooltip: context.l10n.account_notifications,
+      icon: Assets.icons.svg.account.notificationsHeader,
+      unread: (push.unreadCount ?? 0) > 0,
+      onTap: () => unawaited(_openNotifications(push)),
+    ),
+  );
+
+  Future<void> _openNotifications(PushController push) async {
+    if (_notificationsOpen) return;
+    _notificationsOpen = true;
+    FocusManager.instance.primaryFocus?.unfocus();
+    try {
+      final auth = push.auth;
+      if (auth.state == AuthStatus.unknown) await auth.restore();
+      if (!mounted) return;
+      if (auth.state != AuthStatus.authenticated) {
+        final router = context.router.root;
+        await router.push(
+          SignInRoute(
+            onAuthenticated: () {
+              router.maybePop();
+            },
+          ),
+        );
+      }
+      if (!mounted || auth.state != AuthStatus.authenticated) return;
+      await NotificationInbox.show(context, push);
+    } on Exception {
+      if (mounted) {
+        getIt<NavigationService>().showMessage(
+          context.l10n.something_went_wrong_message,
+        );
+      }
+    } finally {
+      _notificationsOpen = false;
     }
   }
 
@@ -302,6 +348,9 @@ class _HomeViewState extends State<_HomeView> {
   @override
   Widget build(BuildContext context) {
     final settings = getIt<AppSettings>();
+    final push = getIt.isRegistered<PushController>()
+        ? getIt<PushController>()
+        : null;
     final overview =
         context.watch<HomeCubit>().state.data ?? HomeOverview.marketing;
     final overlay =
@@ -363,6 +412,9 @@ class _HomeViewState extends State<_HomeView> {
                             onServices: () =>
                                 _navigate(HomeDestination.services),
                             onSignIn: () => _navigate(HomeDestination.signIn),
+                            notificationAction: push == null
+                                ? null
+                                : _notificationBell(push),
                             onSafetyBox: () =>
                                 _navigate(HomeDestination.safetyBox),
                             onTheme: () => _changePreference(

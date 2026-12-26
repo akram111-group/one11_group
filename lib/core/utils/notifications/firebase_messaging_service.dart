@@ -14,6 +14,16 @@ class FirebaseMessagingService {
     return FirebaseMessaging.instance;
   }
 
+  // Foreground messages use our local notification, including on iOS.
+  Future<void> useLocalForegroundAlerts() =>
+      _messaging.setForegroundNotificationPresentationOptions(
+        alert: false,
+        badge: false,
+        sound: false,
+      );
+
+  Future<NotificationSettings> settings() =>
+      _messaging.getNotificationSettings();
   Future<NotificationSettings> requestPermission() =>
       _messaging.requestPermission();
   Future<String?> token({String? webVapidKey}) =>

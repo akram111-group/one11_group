@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "503631575209",
-    "project_id": "divine-tempo-442206-d6",
-    "storage_bucket": "divine-tempo-442206-d6.firebasestorage.app"
+    "project_number": "1008179026250",
+    "project_id": "group-bd58e",
+    "storage_bucket": "group-bd58e.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:503631575209:android:d09c7797d1b8b9942cd1b8",
+        "mobilesdk_app_id": "1:1008179026250:android:5fc79cf35bd66d7ada49b3",
         "android_client_info": {
           "package_name": "com.mutanttech.one11group.dev"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyClOpYskGAkUH27BY63hJNOBS1K-w9YIgA"
+          "current_key": "AIzaSyBJMzIw1PceH7fCR_7pwwFwuOMxUSYXUQU"
         }
       ],
       "services": {

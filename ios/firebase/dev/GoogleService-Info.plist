@@ -3,17 +3,17 @@
 <plist version="1.0">
 <dict>
 	<key>API_KEY</key>
-	<string>AIzaSyAvSm78-mAh3QdiouSHyst3Y8fpAyFzGwo</string>
+	<string>AIzaSyDcXmC53uoJSB-E3mrOp_BcAAXugUTNDd8</string>
 	<key>GCM_SENDER_ID</key>
-	<string>503631575209</string>
+	<string>1008179026250</string>
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
 	<string>com.mutanttech.one11group.dev</string>
 	<key>PROJECT_ID</key>
-	<string>divine-tempo-442206-d6</string>
+	<string>group-bd58e</string>
 	<key>STORAGE_BUCKET</key>
-	<string>divine-tempo-442206-d6.firebasestorage.app</string>
+	<string>group-bd58e.firebasestorage.app</string>
 	<key>IS_ADS_ENABLED</key>
 	<false></false>
 	<key>IS_ANALYTICS_ENABLED</key>
@@ -25,6 +25,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:503631575209:ios:3eec1d09a71061112cd1b8</string>
+	<string>1:1008179026250:ios:6f007c6b590cb32bda49b3</string>
 </dict>
 </plist>

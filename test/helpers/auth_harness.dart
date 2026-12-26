@@ -45,6 +45,7 @@ Future<GlobalKey> pumpAuthApp(
   LanguageEnum language = LanguageEnum.english,
   ThemeMode theme = ThemeMode.light,
   Future<void> Function()? afterInjection,
+  Widget Function(Widget app)? wrapApp,
   bool settleRoute = true,
   bool catalogueFixtures = true,
 }) async {
@@ -74,7 +75,12 @@ Future<GlobalKey> pumpAuthApp(
   await getIt<AppSettings>().setLanguage(language);
   await getIt<AppSettings>().setThemeMode(theme);
   final preview = GlobalKey();
-  await tester.pumpWidget(RepaintBoundary(key: preview, child: const App()));
+  await tester.pumpWidget(
+    RepaintBoundary(
+      key: preview,
+      child: wrapApp?.call(const App()) ?? const App(),
+    ),
+  );
   await tester.pumpAndSettle();
   unawaited(getIt<AppRouter>().push(route));
   if (settleRoute) {

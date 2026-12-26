@@ -24,6 +24,8 @@ import '../../../auth/presentation/widgets/biometric_login_feedback.dart';
 import 'package:local_auth/local_auth.dart';
 import '../../../suggestion/presentation/widgets/suggestion_sheet.dart';
 import '../../../community/presentation/widgets/community_sheet.dart';
+import '../../../notifications/presentation/notification_inbox.dart';
+import '../../../notifications/presentation/push_controller.dart';
 import '../account_destination.dart';
 import '../blocs/account_cubit.dart';
 import '../widgets/account_content.dart';
@@ -81,6 +83,14 @@ class _AccountBody extends StatefulWidget {
 
 class _AccountBodyState extends State<_AccountBody> {
   final _logout = getIt<LogoutCubit>();
+  final _push = getIt.isRegistered<PushController>()
+      ? getIt<PushController>()
+      : null;
+
+  void _pushChanged() {
+    if (mounted) setState(() {});
+  }
+
   final _biometrics = getIt<BiometricLoginService>();
   bool _biometricEnabled = false, _biometricBusy = true;
   List<BiometricType> _biometricTypes = [];
@@ -94,6 +104,7 @@ class _AccountBodyState extends State<_AccountBody> {
   @override
   void initState() {
     super.initState();
+    _push?.addListener(_pushChanged);
     unawaited(_loadBiometrics());
   }
 
@@ -167,6 +178,7 @@ class _AccountBodyState extends State<_AccountBody> {
 
   @override
   void dispose() {
+    _push?.removeListener(_pushChanged);
     unawaited(_logout.close());
     super.dispose();
   }
@@ -241,6 +253,10 @@ class _AccountBodyState extends State<_AccountBody> {
       if (confirmed != true || !mounted) return;
       await _savePreference(() async {
         final router = context.router.root;
+        final auth = getIt<AuthCubit>();
+        final revision = auth.revision;
+        await _push?.beforeLogout();
+        if (revision != auth.revision || !mounted) return;
         await _logout.logout();
         if (!mounted) return;
         final failure = _logout.state.failure;
@@ -302,6 +318,31 @@ class _AccountBodyState extends State<_AccountBody> {
     }
     if (widget.guest) {
       unawaited(context.router.root.push(SignInRoute()));
+      return;
+    }
+    final push = _push;
+    if (push != null && destination == AccountDestination.notifications) {
+      await NotificationInbox.show(
+        context,
+        push,
+        roles: data.roles,
+        userId: data.userId,
+      );
+      return;
+    }
+    if (push != null &&
+        destination == AccountDestination.notificationPreference) {
+      final id = data.userId;
+      if (id == null || _signingOut || _deletionOpen) return;
+      final result = await push.setEnabled(id, !push.enabledFor(id));
+      if (!mounted) return;
+      final message = switch (result) {
+        PushResult.denied => context.l10n.push_permission_denied,
+        PushResult.unavailable => context.l10n.push_unavailable,
+        PushResult.failed => context.l10n.push_update_failed,
+        _ => null,
+      };
+      if (message != null) getIt<NavigationService>().showMessage(message);
       return;
     }
     if (destination == AccountDestination.deleteAccount) {
@@ -374,9 +415,14 @@ class _AccountBodyState extends State<_AccountBody> {
       BlocBuilder<LogoutCubit, RequestState<Unit>>(
         bloc: _logout,
         builder: (context, state) => AccountContent(
-          overview: overview,
+          overview: _push == null
+              ? overview
+              : overview.withPreferences(
+                  notifications: _push.enabledFor(overview.userId),
+                ),
+          unreadCount: widget.guest ? null : _push?.unreadCount,
           guest: widget.guest,
-          busy: busy,
+          busy: busy || (_push?.busy ?? false),
           signOutBusy: state.status == RequestStatus.loading,
           biometricEnabled: _biometricEnabled,
           biometricBusy: _biometricBusy,

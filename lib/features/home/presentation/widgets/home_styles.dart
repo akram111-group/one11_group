@@ -26,6 +26,9 @@ abstract final class HomeStyles {
   );
 
   static final _sizes = {
+    Assets.icons.svg.account.notificationsHeader.path: const Size.square(
+      19.6032,
+    ),
     Assets.icons.svg.home.theme.path: const Size.square(19.6032),
     Assets.icons.svg.home.safetyBox.path: const Size.square(19.6032),
     Assets.icons.svg.home.language.path: const Size.square(19.6032),
