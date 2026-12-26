@@ -93,7 +93,7 @@ void main() {
       );
       for (final service in PublicService.values) {
         final detail = (await details.getDetail(
-          service,
+          service.slug,
         )).getOrElse(() => fail('Live detail failed for ${service.slug}'));
         expect(
           detail.name,

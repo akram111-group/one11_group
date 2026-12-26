@@ -1,3 +1,5 @@
+import '../../../services/domain/entities/service_slug.dart';
+
 enum HomeServiceType { citizenship, attestation, realEstate, visa }
 
 /// Public Home content. Counts are display information, never user/session data.
@@ -50,7 +52,7 @@ class HomeService {
   HomeServiceType? get type => switch (slug) {
     'citizenship-by-investment' => HomeServiceType.citizenship,
     'document-attestation' => HomeServiceType.attestation,
-    'real-estate' => HomeServiceType.realEstate,
+    ServiceSlug.estate || ServiceSlug.estateAlias => HomeServiceType.realEstate,
     'visa-application' => HomeServiceType.visa,
     _ => null,
   };

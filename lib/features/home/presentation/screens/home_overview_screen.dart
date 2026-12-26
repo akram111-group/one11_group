@@ -15,7 +15,6 @@ import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../injection.dart';
 import '../../domain/entities/home_overview.dart';
-import '../../../services/domain/entities/service_detail.dart';
 import '../../../safety_box/presentation/widgets/safety_box_sheet.dart';
 import '../blocs/home_cubit.dart';
 import '../../../community/presentation/blocs/community_browse_cubit.dart';
@@ -287,16 +286,6 @@ class _HomeViewState extends State<_HomeView> {
       context.router.root.push(VisaRoute());
     } else if (destination == HomeDestination.calculator) {
       context.router.root.push(CalculatorRoute());
-    } else if (destination == HomeDestination.attestation ||
-        destination == HomeDestination.visaApplication) {
-      final service = destination == HomeDestination.attestation
-          ? PublicService.attestation
-          : PublicService.visaApplication;
-      context.router.root.push(ServiceDetailRoute(slug: service.slug));
-    } else if (destination == HomeDestination.citizenship) {
-      context.router.root.push(const CitizenshipRoute());
-    } else if (destination == HomeDestination.realEstate) {
-      context.router.root.push(const RealEstateRoute());
     } else if (destination == HomeDestination.signIn) {
       if (getIt<AuthCubit>().state == AuthStatus.authenticated) {
         AutoTabsRouter.of(context).navigate(const AccountRoute());

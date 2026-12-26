@@ -11,7 +11,7 @@ The latest [backend reference](api_reference/HOME_INTEGRATION_REFERENCE.md) supe
 - Per the user's latest choice, all cards use backend images in a separate contained illustration area above readable text. Known services no longer replace API images with bundled photos. Card heights accommodate large text, Arabic and landscape.
 - The hero, shortcut icons/labels, headings, action labels and non-numeric subtitles stay localized app content. Hero Sign in is visible only to guests.
 - The hero shows the original Figma values of 12 programmes, 40+ countries and 15 years of experience in both languages. These are temporary static values pending backend confirmation. Separate numerical service subtitles remain hidden.
-- Supported slugs map to existing typed app routes; server route strings are never executed. Incomplete destinations retain localized unavailable feedback.
+- Quick Access and search use the [shared Services destinations](services_screen.md#interaction-and-data). Real Estate appears once even when both identifiers appear across search pages. Server route strings are never executed.
 - Home reloads service data and resets community/search state when sign-in state changes. Repositories reject results from an earlier auth revision. Errors never substitute design fixture content.
 
 ## Access and community

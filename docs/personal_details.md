@@ -2,7 +2,7 @@
 
 Source: [Figma 61:26353](https://www.figma.com/design/6P42Tv6IjXyov7F36NPMnS/111-Group-App-UI-Improvement?node-id=61-26353).
 
-Account's profile card, Personal details and Email and mobile actions open this
+The Account profile card and Personal details row open this
 protected route. It uses the existing responsive extensions, typography tokens,
 reactive form controls and year-first birthday picker. Native safe areas replace
 Figma's phone chrome. Content scrolls on short screens and with the keyboard;

@@ -9,7 +9,7 @@ import '../../../../injection.dart';
 import '../../domain/entities/home_overview.dart';
 import '../blocs/home_cubit.dart';
 import '../blocs/home_search_cubit.dart';
-import '../home_destination.dart';
+import '../../../services/presentation/service_navigation.dart';
 import '../ui-models/home_search_input.dart';
 import 'home_service_grid.dart';
 
@@ -17,17 +17,16 @@ class HomeServiceResults extends StatefulWidget {
   const HomeServiceResults({
     required this.overview,
     required this.form,
-    required this.onNavigate,
     super.key,
   });
   final HomeOverview overview;
   final HomeSearchInputForm form;
-  final ValueChanged<HomeDestination> onNavigate;
   @override
   State<HomeServiceResults> createState() => _HomeServiceResultsState();
 }
 
 class _HomeServiceResultsState extends State<HomeServiceResults> {
+  final _navigation = ServiceNavigation();
   final _search = getIt<HomeSearchCubit>();
   StreamSubscription<String?>? _subscription;
   @override
@@ -79,7 +78,8 @@ class _HomeServiceResultsState extends State<HomeServiceResults> {
               HomeServiceGrid(
                 overview: widget.overview,
                 services: services,
-                onNavigate: widget.onNavigate,
+                onNavigate: (service) =>
+                    _navigation.open(context, service.slug, service.arabicName),
               ),
             if (loading)
               const Padding(

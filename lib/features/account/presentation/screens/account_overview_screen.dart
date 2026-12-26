@@ -319,8 +319,7 @@ class _AccountBodyState extends State<_AccountBody> {
       }
       return;
     }
-    if (destination == AccountDestination.personalDetails ||
-        destination == AccountDestination.emailMobile) {
+    if (destination == AccountDestination.personalDetails) {
       final saved = await context.router.root.push<PersonalDetails>(
         const PersonalDetailsRoute(),
       );

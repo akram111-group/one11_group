@@ -45,7 +45,9 @@ All/United States/Canada/Malta/United Arab Emirates filters use country enums.
 Changing country resets vertical scrolling; the chip row scrolls horizontally
 to expose the last country. Pull to refresh retains the current filter and
 content, and reports a failed refresh through the shared message service.
-Initial failure offers Retry; an empty category offers All. Cards expose the
+An initial failure centers the message and retry action below the heading.
+The filter row stays hidden until categories are available. Only an empty
+filtered result offers All as a reset action. Cards expose the
 full title, metadata and available summary as an accessible tap target. Selection
 opens the correct article ID in the detail route, preserving listing filters
 and scroll on Back. See [news_article_screen.md](news_article_screen.md).

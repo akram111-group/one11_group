@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:injectable/injectable.dart';
 import '../../../../core/presentation/blocs/request/request_cubit.dart';
 import '../../domain/entities/home_overview.dart';
+import '../../../services/domain/entities/service_slug.dart';
 import '../../domain/repositories/home_repository.dart';
 
 @injectable
@@ -51,7 +52,7 @@ class HomeSearchCubit extends RequestCubit<HomeServicePage> {
             service.id: service,
         };
         return HomeServicePage(
-          services: List.unmodifiable(unique.values),
+          services: ServiceSlug.distinct(unique.values, (s) => s.slug),
           page: value.page,
           hasMore: value.hasMore,
         );

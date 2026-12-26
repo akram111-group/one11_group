@@ -255,7 +255,10 @@ class _IntakeState extends State<ApplicationIntakeScreen> {
                 ],
               ],
             ),
-            Text([relation, ?gender].join(' · '), style: context.bodyMedium),
+            Text(
+              gender == null ? relation : '$relation · $gender',
+              style: context.bodyMedium,
+            ),
             if (_visa) ...[
               Text('${member.first} ${member.last}', style: context.titleSmall),
               Text(ApplicationsStyles.date(context, member.birth!)),
@@ -376,17 +379,17 @@ class _IntakeState extends State<ApplicationIntakeScreen> {
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 500),
-                child: SingleChildScrollView(
-                  controller: _scroll,
-                  padding: const EdgeInsets.fromLTRB(22, 16, 22, 32),
-                  child: !_active
-                      ? Text(l.applications_sign_in)
-                      : RequestBuilder<IntakeOptions>(
-                          cubit: _options,
-                          onRetry: _load,
-                          builder: (context, options) => _form(options!),
+                child: !_active
+                    ? Text(l.applications_sign_in)
+                    : RequestBuilder<IntakeOptions>(
+                        cubit: _options,
+                        onRetry: _load,
+                        builder: (context, options) => SingleChildScrollView(
+                          controller: _scroll,
+                          padding: const EdgeInsets.fromLTRB(22, 16, 22, 32),
+                          child: _form(options!),
                         ),
-                ),
+                      ),
               ),
             ),
           ),

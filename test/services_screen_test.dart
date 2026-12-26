@@ -383,6 +383,13 @@ void main() {
     expect(scroll.position.pixels, offset);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('No All chip without service categories', (tester) async {
+    final repo = ServicesFixture()
+      ..catalogue = ServiceCatalogue(services: [], categories: []);
+    await open(tester, fixture: repo);
+    expect(find.byType(ServicesFilters), findsNothing);
+    expect(find.text('All'), findsNothing);
+  });
   testWidgets('Failed load retries and refresh retains the selected filters', (
     tester,
   ) async {
@@ -390,6 +397,7 @@ void main() {
       ..failure = const ServerFailure(errorCode: ServerErrorCode.timeout);
     await open(tester, fixture: repo);
     expect(find.byType(BaseErrorWidget), findsOneWidget);
+    expect(find.byType(ServicesFilters), findsNothing);
     repo.failure = null;
     tester.widget<BaseErrorWidget>(find.byType(BaseErrorWidget)).onRetry!();
     await tester.pumpAndSettle();

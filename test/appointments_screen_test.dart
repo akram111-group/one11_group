@@ -306,8 +306,29 @@ void main() {
         );
       await open(tester, fixture: repo);
       expect(find.byType(BaseErrorWidget), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('appointments-selected-date')),
+        findsNothing,
+      );
+      void expectCenteredError(bool list) {
+        final viewport = tester.getRect(vertical(list));
+        final tabs = tester.getRect(
+          find.byKey(const ValueKey('appointments-calendar-tab')),
+        );
+        final content = find
+            .descendant(
+              of: find.byType(BaseErrorWidget),
+              matching: find.byType(Column),
+            )
+            .first;
+        final center = tester.getCenter(content);
+        expect(center.dx, closeTo(viewport.center.dx, 1));
+        expect(center.dy, closeTo((tabs.bottom + viewport.bottom) / 2, 5));
+      }
+
+      expectCenteredError(false);
       repo.monthFailure = null;
-      await cubit(tester).refresh();
+      await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       await cubit(tester).selectDay(DateTime.utc(2026, 10, 30));
       await tester.pumpAndSettle();
@@ -317,8 +338,9 @@ void main() {
       );
       await mode(tester, true);
       expect(find.byType(BaseErrorWidget), findsOneWidget);
+      expectCenteredError(true);
       repo.listFailure = null;
-      tester.widget<BaseErrorWidget>(find.byType(BaseErrorWidget)).onRetry!();
+      await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       repo.listFailure = const ServerFailure(
         errorCode: ServerErrorCode.timeout,
@@ -329,6 +351,28 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets('Calendar retry stays reachable on a short Arabic screen', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(568, 320);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final repo = AppointmentsFixture()
+      ..monthFailure = const ServerFailure(errorCode: ServerErrorCode.timeout);
+    await open(tester, language: LanguageEnum.arabic, fixture: repo);
+    await end(tester);
+    final retry = find.descendant(
+      of: find.byType(BaseErrorWidget),
+      matching: find.byType(ElevatedButton),
+    );
+    expect(retry.hitTestable(), findsOneWidget);
+    repo.monthFailure = null;
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(find.byType(BaseErrorWidget), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('Selected day, List mode and scroll survive Home tab changes', (
     tester,
   ) async {

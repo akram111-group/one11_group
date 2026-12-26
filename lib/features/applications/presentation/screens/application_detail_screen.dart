@@ -192,270 +192,294 @@ class _ApplicationDetailState extends State<_ApplicationDetail> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      BlocBuilder<
-        RequestCubit<ApplicationRecord>,
-        RequestState<ApplicationRecord>
-      >(
-        builder: (context, state) {
-          final item = state.data;
-          return ColoredBox(
-            key: const ValueKey('application-detail-screen'),
-            color: context.colors.surface,
-            child: SafeArea(
-              bottom: false,
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 480),
-                  child: RefreshIndicator(
-                    onRefresh: _refresh,
-                    child: SingleChildScrollView(
-                      controller: _scroll,
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: EdgeInsets.only(
-                        top: 32.14.hMax,
-                        bottom:
-                            24.0.hMax + MediaQuery.paddingOf(context).bottom,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 16.0.wMin,
-                            ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                ApplicationBack(onPressed: _back),
-                                SizedBox(width: 8.0.wMin),
-                                if (item != null)
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        ApplicationBadge(
-                                          item: item,
-                                          detail: true,
-                                        ),
-                                        SizedBox(height: 6.43.hMax),
-                                        Text(
-                                          item.label(
-                                            ApplicationsStyles.rtl(context),
-                                          ),
-                                          style: ApplicationsStyles.text(
-                                            context,
-                                            AppTypography
-                                                .applicationsDetailTitle,
-                                          ),
-                                        ),
-                                        SizedBox(height: 6.43.hMax),
-                                        Text(
-                                          item.reference ?? item.id,
-                                          textDirection: TextDirection.ltr,
-                                          style: ApplicationsStyles.text(
-                                            context,
-                                            AppTypography
-                                                .applicationsStageDescription,
-                                            color: context
-                                                .colors
-                                                .accountSupportingText,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                              ],
-                            ),
+  Widget build(
+    BuildContext context,
+  ) => BlocBuilder<RequestCubit<ApplicationRecord>, RequestState<ApplicationRecord>>(
+    builder: (context, state) {
+      final item = state.data;
+      final failed =
+          widget.authenticated && state.status == RequestStatus.failure;
+      return ColoredBox(
+        key: const ValueKey('application-detail-screen'),
+        color: context.colors.surface,
+        child: SafeArea(
+          bottom: false,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: RefreshIndicator(
+                onRefresh: _refresh,
+                child: failed
+                    ? ErrorScrollView(
+                        controller: _scroll,
+                        header: Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            16.0.wMin,
+                            32.14.hMax,
+                            16.0.wMin,
+                            0,
                           ),
-                          Padding(
-                            padding: EdgeInsets.fromLTRB(
-                              24.0.wMin,
-                              17.3.hMax,
-                              24.0.wMin,
-                              0,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                if (!widget.authenticated)
-                                  BaseEmptyWidget(
-                                    message: context.l10n.applications_sign_in,
-                                    action: TextButton(
-                                      onPressed: _signIn,
-                                      child: Text(
-                                        context
-                                            .l10n
-                                            .appointments_sign_in_action,
-                                      ),
-                                    ),
-                                  )
-                                else if (state.status == RequestStatus.failure)
-                                  BaseErrorWidget(
-                                    failure: state.failure,
-                                    onRetry: _refresh,
-                                  )
-                                else if (item == null)
-                                  const Center(
-                                    child: CircularProgressIndicator.adaptive(),
-                                  )
-                                else ...[
-                                  ApplicationPanel(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        Text(
-                                          context.l10n.applications_details,
-                                          style: ApplicationsStyles.text(
-                                            context,
-                                            AppTypography.applicationsSection,
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: ApplicationBack(onPressed: _back),
+                          ),
+                        ),
+                        error: BaseErrorWidget(
+                          failure: state.failure,
+                          onRetry: _refresh,
+                        ),
+                      )
+                    : SingleChildScrollView(
+                        controller: _scroll,
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: EdgeInsets.only(
+                          top: 32.14.hMax,
+                          bottom:
+                              24.0.hMax + MediaQuery.paddingOf(context).bottom,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 16.0.wMin,
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  ApplicationBack(onPressed: _back),
+                                  SizedBox(width: 8.0.wMin),
+                                  if (item != null)
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          ApplicationBadge(
+                                            item: item,
+                                            detail: true,
                                           ),
-                                        ),
-                                        SizedBox(height: 4.0.hMax),
-                                        ApplicationFacts(
-                                          item: item,
-                                          detail: true,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  SizedBox(height: 12.0.hMax),
-                                  ApplicationPanel(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        Text(
-                                          context.l10n.applications_progress,
-                                          style: ApplicationsStyles.text(
-                                            context,
-                                            AppTypography.applicationsSection,
-                                          ),
-                                        ),
-                                        SizedBox(height: 12.0.hMax),
-                                        if (item.progressUnavailable)
+                                          SizedBox(height: 6.43.hMax),
                                           Text(
-                                            context.l10n.intake_progress_error,
-                                          ),
-                                        if (item.stages.isEmpty ||
-                                            item.note.isNotEmpty)
-                                          Text(
-                                            item.note.isEmpty
-                                                ? ApplicationsStyles.status(
-                                                    context,
-                                                    item.status,
-                                                  )
-                                                : ApplicationsStyles.rtl(
-                                                    context,
-                                                  )
-                                                ? item.arabicNote
-                                                : item.note,
+                                            item.label(
+                                              ApplicationsStyles.rtl(context),
+                                            ),
                                             style: ApplicationsStyles.text(
                                               context,
-                                              AppTypography.applicationsNote,
+                                              AppTypography
+                                                  .applicationsDetailTitle,
+                                            ),
+                                          ),
+                                          SizedBox(height: 6.43.hMax),
+                                          Text(
+                                            item.reference ?? item.id,
+                                            textDirection: TextDirection.ltr,
+                                            style: ApplicationsStyles.text(
+                                              context,
+                                              AppTypography
+                                                  .applicationsStageDescription,
                                               color: context
                                                   .colors
                                                   .accountSupportingText,
                                             ),
                                           ),
-                                        for (
-                                          var i = 0;
-                                          i < item.stages.length;
-                                          i++
-                                        )
-                                          _Stage(
-                                            stage: item.stages[i],
-                                            index: i,
-                                            last: i == item.stages.length - 1,
-                                            taskStatus: (task) =>
-                                                _taskStatus(item, task),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                  SizedBox(height: 12.0.hMax),
-                                  LayoutBuilder(
-                                    key: _actions,
-                                    builder: (context, constraints) {
-                                      final documents =
-                                          ApplicationOutlineButton(
-                                            key: const ValueKey(
-                                              'application-documents',
-                                            ),
-                                            label: context
-                                                .l10n
-                                                .applications_documents,
-                                            icon: Assets
-                                                .icons
-                                                .svg
-                                                .applications
-                                                .documents,
-                                            onPressed: () =>
-                                                _toggle(_Section.documents),
-                                          );
-                                      final fees = ApplicationOutlineButton(
-                                        key: const ValueKey('application-fees'),
-                                        label: context.l10n.applications_fees,
-                                        icon:
-                                            Assets.icons.svg.applications.fees,
-                                        onPressed: item.reference == null
-                                            ? _previewFees
-                                            : () => _toggle(_Section.fees),
-                                      );
-                                      return constraints.maxWidth < 310 ||
-                                              MediaQuery.textScalerOf(
-                                                    context,
-                                                  ).scale(15) >
-                                                  21
-                                          ? Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.stretch,
-                                              children: [
-                                                documents,
-                                                SizedBox(height: 8.0.hMax),
-                                                fees,
-                                              ],
-                                            )
-                                          : Row(
-                                              children: [
-                                                Expanded(child: documents),
-                                                SizedBox(width: 8.0.wMin),
-                                                Expanded(child: fees),
-                                              ],
-                                            );
-                                    },
-                                  ),
-                                  if (_section != null) ...[
-                                    SizedBox(height: 12.0.hMax),
-                                    if (_section == _Section.documents)
-                                      ApplicationDocumentsPanel(
-                                        key: ObjectKey(item),
-                                        item: item,
-                                        refresh: _refresh,
-                                      )
-                                    else
-                                      ApplicationFeesPanel(
-                                        key: ObjectKey(item),
-                                        applicationId: item.id,
+                                        ],
                                       ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            Padding(
+                              padding: EdgeInsets.fromLTRB(
+                                24.0.wMin,
+                                17.3.hMax,
+                                24.0.wMin,
+                                0,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  if (!widget.authenticated)
+                                    BaseEmptyWidget(
+                                      message:
+                                          context.l10n.applications_sign_in,
+                                      action: TextButton(
+                                        onPressed: _signIn,
+                                        child: Text(
+                                          context
+                                              .l10n
+                                              .appointments_sign_in_action,
+                                        ),
+                                      ),
+                                    )
+                                  else if (item == null)
+                                    const Center(
+                                      child:
+                                          CircularProgressIndicator.adaptive(),
+                                    )
+                                  else ...[
+                                    ApplicationPanel(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          Text(
+                                            context.l10n.applications_details,
+                                            style: ApplicationsStyles.text(
+                                              context,
+                                              AppTypography.applicationsSection,
+                                            ),
+                                          ),
+                                          SizedBox(height: 4.0.hMax),
+                                          ApplicationFacts(
+                                            item: item,
+                                            detail: true,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    SizedBox(height: 12.0.hMax),
+                                    ApplicationPanel(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          Text(
+                                            context.l10n.applications_progress,
+                                            style: ApplicationsStyles.text(
+                                              context,
+                                              AppTypography.applicationsSection,
+                                            ),
+                                          ),
+                                          SizedBox(height: 12.0.hMax),
+                                          if (item.progressUnavailable)
+                                            Text(
+                                              context
+                                                  .l10n
+                                                  .intake_progress_error,
+                                            ),
+                                          if (item.stages.isEmpty ||
+                                              item.note.isNotEmpty)
+                                            Text(
+                                              item.note.isEmpty
+                                                  ? ApplicationsStyles.status(
+                                                      context,
+                                                      item.status,
+                                                    )
+                                                  : ApplicationsStyles.rtl(
+                                                      context,
+                                                    )
+                                                  ? item.arabicNote
+                                                  : item.note,
+                                              style: ApplicationsStyles.text(
+                                                context,
+                                                AppTypography.applicationsNote,
+                                                color: context
+                                                    .colors
+                                                    .accountSupportingText,
+                                              ),
+                                            ),
+                                          for (
+                                            var i = 0;
+                                            i < item.stages.length;
+                                            i++
+                                          )
+                                            _Stage(
+                                              stage: item.stages[i],
+                                              index: i,
+                                              last: i == item.stages.length - 1,
+                                              taskStatus: (task) =>
+                                                  _taskStatus(item, task),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                    SizedBox(height: 12.0.hMax),
+                                    LayoutBuilder(
+                                      key: _actions,
+                                      builder: (context, constraints) {
+                                        final documents =
+                                            ApplicationOutlineButton(
+                                              key: const ValueKey(
+                                                'application-documents',
+                                              ),
+                                              label: context
+                                                  .l10n
+                                                  .applications_documents,
+                                              icon: Assets
+                                                  .icons
+                                                  .svg
+                                                  .applications
+                                                  .documents,
+                                              onPressed: () =>
+                                                  _toggle(_Section.documents),
+                                            );
+                                        final fees = ApplicationOutlineButton(
+                                          key: const ValueKey(
+                                            'application-fees',
+                                          ),
+                                          label: context.l10n.applications_fees,
+                                          icon: Assets
+                                              .icons
+                                              .svg
+                                              .applications
+                                              .fees,
+                                          onPressed: item.reference == null
+                                              ? _previewFees
+                                              : () => _toggle(_Section.fees),
+                                        );
+                                        return constraints.maxWidth < 310 ||
+                                                MediaQuery.textScalerOf(
+                                                      context,
+                                                    ).scale(15) >
+                                                    21
+                                            ? Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.stretch,
+                                                children: [
+                                                  documents,
+                                                  SizedBox(height: 8.0.hMax),
+                                                  fees,
+                                                ],
+                                              )
+                                            : Row(
+                                                children: [
+                                                  Expanded(child: documents),
+                                                  SizedBox(width: 8.0.wMin),
+                                                  Expanded(child: fees),
+                                                ],
+                                              );
+                                      },
+                                    ),
+                                    if (_section != null) ...[
+                                      SizedBox(height: 12.0.hMax),
+                                      if (_section == _Section.documents)
+                                        ApplicationDocumentsPanel(
+                                          key: ObjectKey(item),
+                                          item: item,
+                                          refresh: _refresh,
+                                        )
+                                      else
+                                        ApplicationFeesPanel(
+                                          key: ObjectKey(item),
+                                          applicationId: item.id,
+                                        ),
+                                    ],
                                   ],
                                 ],
-                              ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ),
-                ),
               ),
             ),
-          );
-        },
+          ),
+        ),
       );
+    },
+  );
 }
 
 class _Stage extends StatelessWidget {

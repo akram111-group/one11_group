@@ -21,7 +21,8 @@ class Appointment {
   final AppointmentFormat? format;
   // Only the details response supplies the application database key.
   final int? applicationId;
-  final int? mainId, subId;
+  // Public references may be prefixed codes, unlike the numeric database key.
+  final String? mainId, subId;
   final String status;
   bool get linked => mainId != null || subId != null;
 

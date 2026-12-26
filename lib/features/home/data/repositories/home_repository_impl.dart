@@ -6,6 +6,7 @@ import '../../../../core/domain/entities/failures.dart';
 import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
 import '../../../../core/utils/files/profile_image_url.dart';
 import '../../domain/entities/home_overview.dart';
+import '../../../services/domain/entities/service_slug.dart';
 import '../../domain/repositories/home_repository.dart';
 import '../datasources/home_remote_datasource.dart';
 import '../datasources/local/home_design_content.dart';
@@ -25,9 +26,13 @@ class HomeRepositoryImpl extends BaseRepositoryImpl implements HomeRepository {
   final AuthCubit auth;
   static const pageSize = 10;
 
-  List<HomeService> _services(dynamic raw) {
+  List<HomeService> _services(dynamic raw, {int? limit}) {
     if (raw is! Map || raw['services'] is! List) {
       throw const FormatException('Invalid Home catalogue');
+    }
+    // Check the server page before collapsing any duplicate card.
+    if (limit != null && (raw['services'] as List).length > limit) {
+      throw const FormatException('Invalid search page size');
     }
     final result = <HomeService>[];
     final ids = <int>{};
@@ -39,7 +44,7 @@ class HomeRepositoryImpl extends BaseRepositoryImpl implements HomeRepository {
       if (id is! int ||
           id <= 0 ||
           slug is! String ||
-          !RegExp(r'^[a-z0-9]+(?:-[a-z0-9]+)*$').hasMatch(slug) ||
+          !ServiceSlug.valid(slug) ||
           en is! String ||
           en.trim().isEmpty ||
           (ar != null && ar is! String) ||
@@ -61,7 +66,7 @@ class HomeRepositoryImpl extends BaseRepositoryImpl implements HomeRepository {
         ),
       );
     }
-    return List.unmodifiable(result);
+    return ServiceSlug.distinct(result, (s) => s.slug);
   }
 
   @override
@@ -94,7 +99,7 @@ class HomeRepositoryImpl extends BaseRepositoryImpl implements HomeRepository {
     if (response.response.statusCode != 200) {
       throw const FormatException('Invalid search status');
     }
-    final services = _services(response.data);
+    final services = _services(response.data, limit: pageSize);
     final pagination = (response.data as Map)['pagination'];
     if (pagination is! Map ||
         pagination['page'] != page ||
@@ -102,7 +107,6 @@ class HomeRepositoryImpl extends BaseRepositoryImpl implements HomeRepository {
         pagination['limit'] != pageSize ||
         pagination['total'] is! int ||
         (pagination['total'] as int) < 0 ||
-        services.length > pageSize ||
         (services.isEmpty && pagination['has_more'] == true)) {
       throw const FormatException('Invalid search pagination');
     }

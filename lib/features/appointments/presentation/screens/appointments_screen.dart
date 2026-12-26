@@ -215,6 +215,11 @@ class _AppointmentsViewState extends State<_AppointmentsView>
       }
     },
     builder: (context, state) {
+      final request = widget.listView ? state.list : state.calendar;
+      final failed =
+          !widget.guest &&
+          request.status == RequestStatus.failure &&
+          request.data == null;
       final light = context.theme.brightness == Brightness.light;
       return AnnotatedRegion<SystemUiOverlayStyle>(
         value: (light ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light)
@@ -267,19 +272,32 @@ class _AppointmentsViewState extends State<_AppointmentsView>
                           ),
                         ),
                       ),
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            24.0.wMin,
-                            (widget.listView ? 18.0 : 14.0).hMax,
-                            24.0.wMin,
-                            24.0.hMax + MediaQuery.paddingOf(context).bottom,
+                      if (failed)
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: BaseErrorWidget(
+                            failure: request.failure,
+                            onRetry: widget.listView
+                                ? () => context
+                                      .read<AppointmentsCubit>()
+                                      .loadList()
+                                : context.read<AppointmentsCubit>().refresh,
                           ),
-                          child: widget.listView
-                              ? _list(context, state)
-                              : _calendar(context, state),
+                        )
+                      else
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              24.0.wMin,
+                              (widget.listView ? 18.0 : 14.0).hMax,
+                              24.0.wMin,
+                              24.0.hMax + MediaQuery.paddingOf(context).bottom,
+                            ),
+                            child: widget.listView
+                                ? _list(context, state)
+                                : _calendar(context, state),
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -307,12 +325,7 @@ class _AppointmentsViewState extends State<_AppointmentsView>
         onSelected: _openDetails,
       );
     }
-    if (state.list.status == RequestStatus.failure) {
-      return BaseErrorWidget(
-        failure: state.list.failure,
-        onRetry: () => context.read<AppointmentsCubit>().loadList(),
-      );
-    }
+
     return const ListSkeleton();
   }
 
@@ -327,12 +340,7 @@ class _AppointmentsViewState extends State<_AppointmentsView>
       if (state.calendar.status == RequestStatus.loading &&
           state.calendar.data == null)
         const LinearProgressIndicator(minHeight: 2),
-      if (state.calendar.status == RequestStatus.failure &&
-          state.calendar.data == null)
-        BaseErrorWidget(
-          failure: state.calendar.failure,
-          onRetry: context.read<AppointmentsCubit>().refresh,
-        ),
+
       SizedBox(height: 16.0.hMax),
       Padding(
         padding: EdgeInsets.symmetric(horizontal: 4.0.wMin),

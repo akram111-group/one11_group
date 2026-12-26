@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:one11_group/features/home/presentation/blocs/home_search_cubit.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -75,6 +76,98 @@ void main() {
     fixture.close();
   });
 
+  final estate = {
+    ...HomeFixtureAdapter.service(13, 'real-estate', 'Real Estate', 'العقارات'),
+    'category_id': 9,
+  };
+  final alias = HomeFixtureAdapter.service(
+    98,
+    'real-state-2',
+    'Real Estate',
+    'العقارات',
+  );
+  final unrelated = HomeFixtureAdapter.service(
+    99,
+    'other-company',
+    'Real Estate',
+    'العقارات',
+  );
+
+  for (final reversed in [true, false]) {
+    test(
+      'Real Estate prefers the original across categories and Quick Access, reversed=$reversed',
+      () async {
+        final cards = [
+          if (reversed) alias,
+          estate,
+          if (!reversed) alias,
+          unrelated,
+        ];
+        fixture.adapter.handler = (request) async =>
+            request.path == 'services/category'
+            ? json({'categories': filters})
+            : json({'services': cards});
+        final all = (await repository.getCatalogue()).getOrElse(
+          () => fail('catalogue'),
+        );
+        expect(all.services.map((s) => s.id), ['real-estate', 'other-company']);
+        expect(all.services.first.category.id, '9');
+        final quick = (await fixture.repository.getOverview()).getOrElse(
+          () => fail('home'),
+        );
+        expect(quick.services.map((s) => s.id), [13, 99]);
+      },
+    );
+
+    test(
+      'Real Estate deduplicates pages and preserves pagination, reversed=$reversed',
+      () async {
+        final search = HomeSearchCubit(fixture.repository);
+        addTearDown(search.close);
+        fixture.adapter.handler = (r) async {
+          final page = r.queryParameters['page'];
+          return json({
+            'services': [(page == 1) == reversed ? alias : estate],
+            'pagination': {
+              'total': 2,
+              'has_more': page == 1,
+              'page': page,
+              'limit': 10,
+            },
+          });
+        };
+        search.changeQuery('estate');
+        await search.searchNow();
+        expect(search.state.data!.services.single.key, 'realEstate');
+        await search.loadMore();
+        expect(search.state.data!.services.single.slug, 'real-estate');
+        expect(search.state.data!.hasMore, isFalse);
+      },
+    );
+  }
+
+  testWidgets('an alias-only result still opens the property browser', (
+    tester,
+  ) async {
+    fixture.adapter.handler = (r) async => r.path == 'services/category'
+        ? json({'categories': filters})
+        : json({
+            'services': [alias],
+          });
+    await pumpAuthApp(
+      tester,
+      route: const HomeRoute(children: [ServicesRoute()]),
+      afterInjection: () async {
+        await getIt.unregister<ServicesRepository>();
+        getIt.registerSingleton<ServicesRepository>(repository);
+      },
+    );
+    final card = find.byKey(const ValueKey('catalogue-service-real-state-2'));
+    await tester.ensureVisible(card);
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+    expect(getIt<AppRouter>().current.name, RealEstateRoute.name);
+  });
   test('production wiring selects the remote service repository', () async {
     await configureInjection('dev');
     expect(getIt<ServicesRepository>(), isA<ServicesRepositoryImpl>());

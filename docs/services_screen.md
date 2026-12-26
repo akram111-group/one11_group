@@ -35,8 +35,11 @@ selects larger cards. Each group preserves server order within its two card size
 Images prefer `mobile_image`, then `image`. Missing images use a neutral icon.
 Arabic service and filter names fall back to English when empty.
 
-The All filter is local. The remaining chips follow API order and use the supplied
-IDs. The virtual `information` category covers `country-dictionary` and
+The local All filter appears only alongside available categories. Initial
+failures show a centered message and retry action below search. The empty
+state offers a reset only when a search or category is active.
+Category chips follow API order and use the supplied IDs.
+The virtual `information` category covers `country-dictionary` and
 `visa-information` even with null category IDs. Other unmatched rows appear in
 a localized Other services section without adding a synthetic filter.
 
@@ -48,20 +51,13 @@ filter. Clear filters resets both. Pull to refresh reloads both endpoints and se
 initial failure offers Retry. Loading and artwork use shared shimmer and pulse
 widgets. Changing sessions resets the catalogue and discards late responses.
 
-Citizenship by Investment, Real Estate and Visa Information use existing typed
-routes. Home cards, search results and catalogue entries open the same public
-detail route for Document Attestation and Visa Application. Only those two slugs
-are accepted. The client calls `GET /api/services/{slug}` without credentials,
-renders the introduction, overview and steps as text, and offers retry on failure.
-The current API returns English copy for both language headers. Arabic uses
-localized controls and titles. Body direction follows the returned text.
+Home search, Quick Access and Services share [service navigation](../lib/features/services/presentation/service_navigation.dart). Citizenship by Investment, Real Estate and Visa Information open their dedicated screens. When the backend returns both `real-estate` and `real-state-2`, the original wins across catalogue categories and Home search pages. The second identifier alone still opens the property browser. Names are never used to merge services. The backend records remain unchanged.
 
-Contact an adviser opens an editable Support draft behind the usual sign-in
-and role checks. Visa Application also links to the requirements checker.
-Signed-in Clients can start an [individual application](applications_screens.md)
-from either detail page. Visa loads the destination questionnaire. Attestation
-requires a type, package and files, with a 30 MB combined limit. Unsupported
-destinations retain unavailable feedback. Server route strings are ignored.
+Country Dictionary uses `GET /api/active-country-dictionaries`. Both English and Arabic names are searchable. A country opens its acquisition, loss and reference text, with English fallback where needed. The generic detail URL for this service returned HTTP 500 during development checks.
+
+Other service cards open a shared page using `GET /api/services/{slug}` without credentials. It renders plain text, including the introduction, overview and steps when present. A failed request offers retry. Arabic uses the catalogue title where available and body direction follows the server content. Server route strings are ignored. Contact an adviser opens an editable Support draft subject to sign-in and role checks.
+
+Only Document Attestation and Visa Application start [individual and family applications](applications_screens.md). Visa also opens the requirements checker. Additional service forms remain separate work.
 
 ## Original image mapping
 

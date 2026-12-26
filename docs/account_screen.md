@@ -35,7 +35,7 @@ content at 600 logical units.
 - Biometric enrollment/token binding and notification permission/backend
   registration remain pending with their real contracts. This screen does not
   enable device biometrics or push messaging by flipping a local flag.
-- Personal details and email/mobile open the [Personal details editor](personal_details.md).
+- The profile card and Personal details open the [Personal details editor](personal_details.md), where the user can edit their email and mobile number.
 - Safety Box PIN opens the [PIN editor](safety_box_pin.md).
 - Technical support opens the [Support page](support_screen.md).
 - Join the community opens the [community modal](community_modal.md) after sign-in.

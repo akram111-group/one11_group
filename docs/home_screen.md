@@ -21,14 +21,15 @@ The user's subsequent design notes supersede the original frame for navigation,
 hero spacing, shortcut treatment, surfaces and shadows. This version deliberately
 goes beyond a literal Figma reproduction:
 
-- One integrated bar contains Home, Services, Applications, Appointments and
-  Account. All tabs use 24-unit icons, 11-unit labels and the same icon/label gap.
-  Longer labels receive slightly more width to avoid awkward word breaks; common
-  measured label heights keep the icons aligned at larger text sizes. Selection
-  uses a quiet gold tint and stronger foreground/weight in both themes.
-- The bar uses the same page inset as search/headings/cards, a subtle 5% shadow,
-  and the native bottom inset plus eight units of breathing room. Content padding
-  still follows its actual measured height.
+- The floating bar follows Home `46:10215` and Applications `65:28469`.
+  Services stays in the center with its 44-unit gold circle, 32-unit icon and
+  label. The other four tabs use 24-unit icons and 10-unit labels. A press
+  moves the light gray pill around the icon and label together. Canceling
+  restores the selected tab. The dark theme uses its own surface colors.
+- At 393 × 852 the bar is 68 units high, inset 16 units horizontally and
+  at least 28 units from the bottom, respecting the device safe area.
+  A 1-unit translucent border and soft shadow sit over the scrolling page.
+  Text enlargement can increase the measured height across all tabs together.
 - Header-to-headline spacing drops from 64 to 24 responsive units; the hero
   remains content-driven so larger text can grow naturally.
 - Five shortcuts share one neutral 56-unit tile style, 28-unit monochrome icons
@@ -60,7 +61,7 @@ replaced by native system UI.
   contrast towards the primary actions. Existing palette and responsive tokens remain.
 - Header controls and community dismiss now provide at least 48 logical units of
   tap area, including on narrow devices. Larger minimum touch targets are deliberate.
-- Navigation uses “Applications” with space reserved for the bold selected label.
+- The English tab reads “Application” while the screen title stays “Applications”.
 - Search hint says “Search services” because countries are not searchable yet.
 - Refresh preserves loaded content, query and scroll position through a network
   failure; a recoverable error message appears without replacing the page.
@@ -164,7 +165,7 @@ SVG root dimensions are preserved; `HomeStyles` supplies their intrinsic sizes.
 | community.svg / dismiss.svg | 69:30239 / 69:30251 | 32.14 / 15 |
 | nav_home.svg / nav_applications.svg | 46:10408 / 46:10415 | 24 |
 | nav_appointments.svg / nav_account.svg | 46:10421 / 46:10426 | 24 |
-| nav_services.svg | 46:10431 | 28 |
+| nav_services.svg | 46:10431 | 32 (centered adaptation) |
 
 ## Verification
 

@@ -325,7 +325,7 @@ void main() {
       expect(pill.height, closeTo(pillHeight, .1));
       expect(
         pill.bottom,
-        closeTo(852 - inset - 8, .1),
+        closeTo(852 - (inset < 28 ? 28 : inset), .1),
         reason: 'Consume the system inset exactly once, outside the pill',
       );
     }
@@ -577,9 +577,9 @@ void main() {
     final bar = tester.getRect(
       find.byKey(const ValueKey('home-navigation-bar')),
     );
-    expect(bar.left, closeTo(20, 0.1));
-    expect(bar.right, closeTo(373, 0.1));
-    expect(bar.height, lessThanOrEqualTo(72));
+    expect(bar.left, closeTo(16, 0.1));
+    expect(bar.right, closeTo(377, 0.1));
+    expect(bar.height, closeTo(68, .1));
     double? iconCenter;
     double? labelTop;
     for (final tab in HomeTab.values) {
@@ -605,7 +605,7 @@ void main() {
         );
       }
       final label = find.descendant(of: item, matching: find.byType(Text));
-      expect(tester.widget<Text>(label).style!.fontSize, 11);
+      expect(tester.widget<Text>(label).style!.fontSize, 10);
       final paragraph = tester.renderObject<RenderParagraph>(label);
       expect(
         paragraph.getBoxesForSelection(
@@ -616,10 +616,94 @@ void main() {
         ),
         hasLength(1),
       );
-      labelTop ??= tester.getTopLeft(label).dy;
-      expect(tester.getTopLeft(label).dy, closeTo(labelTop, 0.1));
+      if (tab != HomeTab.services) {
+        labelTop ??= tester.getTopLeft(label).dy;
+        expect(tester.getTopLeft(label).dy, closeTo(labelTop, 0.1));
+        expect(rect.height, closeTo(54, .1));
+        expect(
+          tester.getRect(label).top - tester.getRect(icon).bottom,
+          closeTo(2, .1),
+        );
+      }
     }
   });
+
+  testWidgets(
+    'Floating navigation shows one pill on press, cancel and selection',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(393, 852);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      await open(tester);
+      final bar = find.byKey(const ValueKey('home-navigation-bar'));
+      final bounds = tester.getRect(bar);
+      final decoration =
+          tester.widget<DecoratedBox>(bar).decoration as BoxDecoration;
+      expect(decoration.color, Colors.white);
+      expect(decoration.border, Border.all(color: const Color(0x120E0F12)));
+      expect(decoration.borderRadius, BorderRadius.circular(999));
+      expect(decoration.boxShadow!.single.color, const Color(0x590E0F12));
+      expect(decoration.boxShadow!.single.offset, const Offset(0, 12));
+      final application = find.byKey(const ValueKey('home-nav-applications'));
+      expect(
+        find.descendant(of: application, matching: find.text('Application')),
+        findsOneWidget,
+      );
+      void check(HomeTab selected) {
+        expect(tester.getRect(bar), bounds);
+        for (final tab in HomeTab.values.where(
+          (item) => item != HomeTab.services,
+        )) {
+          final indicator = find.byKey(
+            ValueKey('home-nav-indicator-${tab.name}'),
+          );
+          final fill =
+              tester.widget<Container>(indicator).decoration as ShapeDecoration;
+          expect(fill.shape, isA<StadiumBorder>());
+          expect(
+            fill.color,
+            tab == selected ? const Color(0xFFF3F4F6) : Colors.transparent,
+          );
+          final foreground = tab == selected
+              ? const Color(0xFF0E0F12)
+              : const Color(0xFF868892);
+          final label = find.descendant(
+            of: indicator,
+            matching: find.byType(Text),
+          );
+          final icon = find.descendant(
+            of: indicator,
+            matching: find.byType(BaseSvgIcon),
+          );
+          expect(tester.widget<Text>(label).style!.color, foreground);
+          expect(tester.widget<BaseSvgIcon>(icon).color, foreground);
+          expect(
+            tester.getRect(indicator).contains(tester.getCenter(label)),
+            isTrue,
+          );
+          expect(
+            tester.getRect(indicator).contains(tester.getCenter(icon)),
+            isTrue,
+          );
+        }
+      }
+
+      check(HomeTab.home);
+      final press = await tester.startGesture(tester.getCenter(application));
+      await tester.pump(const Duration(milliseconds: 150));
+      check(HomeTab.applications);
+      await press.cancel();
+      await tester.pumpAndSettle();
+      check(HomeTab.home);
+      await tester.tap(application);
+      await tester.pumpAndSettle();
+      check(HomeTab.applications);
+      await tester.tap(find.byKey(const ValueKey('home-nav-services')));
+      await tester.pumpAndSettle();
+      check(HomeTab.services);
+    },
+  );
 
   testWidgets(
     'Samsung-width navigation keeps whole labels at 110% text without reducing font size',

@@ -60,6 +60,12 @@ uses UTC instants for upcoming/past comparisons. Backend confirmation is pending
 The service name uses Arabic with English fallback. Cards show available status
 and application reference. The API does not specify office or video meeting type.
 
+`appMainId` and `appSubId` are public application references. Postman shows
+numbers, while the dev calendar also returns prefixed codes such as
+`CASE-0042`. Preserve the reference text, including leading zeros, for display,
+detail requests and response matching. The appointment ID and the application
+database key used for booking remain numeric.
+
 Selecting a linked calendar event requests `GET /api/appointment-details` with
 `appointmentId` and exactly one of `appSubId` or `appMainId`. A supplied sub ID
 takes precedence to avoid loading a different family member. Unlinked events show
@@ -76,8 +82,10 @@ AppointmentsCubit maintains month, selection, actual current date/time and
 independent month/day/list request states. It initially selects the next marked
 date in the current month when available. Month changes clamp the selected day
 for shorter months. Request revisions ignore stale month/day responses and
-closed screens. Refresh retains successful content and surfaces errors; initial
-errors support retry. List items are sorted into Upcoming (ascending) and Past
+closed screens. Refresh retains successful content and surfaces errors. If the
+initial load fails, the message and retry action are centered under the view
+tabs. The calendar grid and date heading stay hidden until retry. List items are
+sorted into Upcoming (ascending) and Past
 (descending) against their actual UTC start time. Calendar selection survives
 view changes, and tab changes preserve the active view and scroll.
 

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
@@ -130,33 +131,38 @@ class AccountEditorScaffold extends StatelessWidget {
                                   color: context.colors.secondaryText,
                                 ),
                               ),
-                              SizedBox(height: bodyGap.hMax),
-                              body,
+                              if (body is! BaseErrorWidget) ...[
+                                SizedBox(height: bodyGap.hMax),
+                                body,
+                              ],
                             ],
                           ),
                         ),
                       ],
                     ),
                   ),
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Align(
-                      alignment: Alignment.bottomCenter,
-                      child: Padding(
-                        padding: EdgeInsetsDirectional.fromSTEB(
-                          24.0.wMin,
-                          footerGap.hMax,
-                          24.0.wMin,
-                          math.max(
-                            0,
-                            bottomGap.hMax -
-                                MediaQuery.viewPaddingOf(context).bottom,
+                  if (body is BaseErrorWidget)
+                    SliverFillRemaining(hasScrollBody: false, child: body)
+                  else
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Padding(
+                          padding: EdgeInsetsDirectional.fromSTEB(
+                            24.0.wMin,
+                            footerGap.hMax,
+                            24.0.wMin,
+                            math.max(
+                              0,
+                              bottomGap.hMax -
+                                  MediaQuery.viewPaddingOf(context).bottom,
+                            ),
                           ),
+                          child: footer ?? const SizedBox.shrink(),
                         ),
-                        child: footer ?? const SizedBox.shrink(),
                       ),
                     ),
-                  ),
                 ],
               ),
             ),

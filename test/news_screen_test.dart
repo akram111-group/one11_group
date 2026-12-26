@@ -171,6 +171,15 @@ void main() {
     await filter(tester, 'all');
     expect(article('caribbean-funding'), findsOneWidget);
   });
+  testWidgets('No All chip or reset action without news categories', (
+    tester,
+  ) async {
+    final repo = NewsFixture()
+      ..catalogue = NewsCatalogue(articles: [], categories: []);
+    await open(tester, fixture: repo);
+    expect(find.byType(NewsFilters), findsNothing);
+    expect(find.text('All'), findsNothing);
+  });
   testWidgets('Empty country, retry and failed refresh keep selection', (
     tester,
   ) async {
@@ -178,6 +187,7 @@ void main() {
       ..failure = const ServerFailure(errorCode: ServerErrorCode.timeout);
     await open(tester, fixture: repo);
     expect(find.byType(BaseErrorWidget), findsOneWidget);
+    expect(find.byType(NewsFilters), findsNothing);
     repo.failure = null;
     tester.widget<BaseErrorWidget>(find.byType(BaseErrorWidget)).onRetry!();
     await tester.pumpAndSettle();

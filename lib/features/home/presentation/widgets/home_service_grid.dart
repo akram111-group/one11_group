@@ -9,7 +9,6 @@ import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../domain/entities/home_overview.dart';
-import '../home_destination.dart';
 import 'home_styles.dart';
 
 extension HomeServicePresentation on HomeServiceType {
@@ -35,12 +34,6 @@ extension HomeServicePresentation on HomeServiceType {
     HomeServiceType.attestation => context.l10n.home_start,
     HomeServiceType.realEstate => context.l10n.home_browse,
     HomeServiceType.visa => context.l10n.home_apply,
-  };
-  HomeDestination get destination => switch (this) {
-    HomeServiceType.citizenship => HomeDestination.citizenship,
-    HomeServiceType.attestation => HomeDestination.attestation,
-    HomeServiceType.realEstate => HomeDestination.realEstate,
-    HomeServiceType.visa => HomeDestination.visaApplication,
   };
   // Exact source imagery, including the original card-to-photo assignments.
   AssetGenImage get image => switch (this) {
@@ -73,9 +66,6 @@ extension HomeServiceCardPresentation on HomeService {
       : type?.subtitle(context, overview) ?? '';
   String action(BuildContext context) =>
       type?.action(context) ?? context.l10n.home_explore;
-  HomeDestination get destination => slug == 'visa-information'
-      ? HomeDestination.visa
-      : type?.destination ?? HomeDestination.unavailableService;
   SvgGenImage get arrow => (type ?? HomeServiceType.citizenship).arrow;
 }
 
@@ -149,7 +139,7 @@ class HomeServiceGrid extends StatelessWidget {
   });
   final HomeOverview overview;
   final List<HomeService> services;
-  final ValueChanged<HomeDestination> onNavigate;
+  final ValueChanged<HomeService> onNavigate;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
@@ -218,7 +208,7 @@ class HomeServiceGrid extends StatelessWidget {
               child: _ServiceCard(
                 service: services[index],
                 overview: overview,
-                onTap: () => onNavigate(services[index].destination),
+                onTap: () => onNavigate(services[index]),
               ),
             ),
         ],

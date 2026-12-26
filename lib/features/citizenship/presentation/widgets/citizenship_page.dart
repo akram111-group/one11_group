@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/presentation/widgets/based_custom_network_image_widget.dart';
 import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
 import '../../../../core/theme/typography_tokens.dart';
@@ -101,89 +102,105 @@ class _CitizenshipPageState extends State<CitizenshipPage> {
             constraints: const BoxConstraints(maxWidth: 480),
             child: RefreshIndicator(
               onRefresh: widget.onRefresh,
-              child: SingleChildScrollView(
-                controller: widget.controller,
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.only(bottom: 24.0.hMax),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (widget.image != null)
-                      Stack(
-                        key: _hero,
+              child: widget.body is BaseErrorWidget
+                  ? ErrorScrollView(
+                      controller: widget.controller,
+                      header: _backButton(context),
+                      error: widget.body as BaseErrorWidget,
+                    )
+                  : SingleChildScrollView(
+                      controller: widget.controller,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: EdgeInsets.only(bottom: 24.0.hMax),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          AspectRatio(
-                            aspectRatio:
-                                366.86 / (widget.country ? 275.378 : 229.638),
-                            child: CitizenshipImage(image: widget.image!),
-                          ),
-                          Positioned(
-                            top:
-                                MediaQuery.viewPaddingOf(context).top +
-                                4.0.hMax,
-                            left: 16.0.wMin,
-                            right: 16.0.wMin,
-                            child: Row(
+                          if (widget.image != null)
+                            Stack(
+                              key: _hero,
                               children: [
-                                CitizenshipHeroAction(
-                                  key: const ValueKey('citizenship-back'),
-                                  asset: widget.country
-                                      ? Assets.icons.svg.citizenship.detailBack
-                                      : Assets
-                                            .icons
-                                            .svg
-                                            .citizenship
-                                            .landingBack,
-                                  label: MaterialLocalizations.of(
-                                    context,
-                                  ).backButtonTooltip,
-                                  onPressed: widget.onBack,
-                                  directional: true,
+                                AspectRatio(
+                                  aspectRatio:
+                                      366.86 /
+                                      (widget.country ? 275.378 : 229.638),
+                                  child: CitizenshipImage(image: widget.image!),
                                 ),
-                                const Spacer(),
-                                if (widget.onSupport != null)
-                                  CitizenshipHeroAction(
-                                    key: const ValueKey('citizenship-support'),
-                                    asset: Assets.icons.svg.citizenship.support,
-                                    label: context.l10n.citizenship_adviser,
-                                    onPressed: widget.onSupport!,
-                                    size: 21,
+                                Positioned(
+                                  top:
+                                      MediaQuery.viewPaddingOf(context).top +
+                                      4.0.hMax,
+                                  left: 16.0.wMin,
+                                  right: 16.0.wMin,
+                                  child: Row(
+                                    children: [
+                                      CitizenshipHeroAction(
+                                        key: const ValueKey('citizenship-back'),
+                                        asset: widget.country
+                                            ? Assets
+                                                  .icons
+                                                  .svg
+                                                  .citizenship
+                                                  .detailBack
+                                            : Assets
+                                                  .icons
+                                                  .svg
+                                                  .citizenship
+                                                  .landingBack,
+                                        label: MaterialLocalizations.of(
+                                          context,
+                                        ).backButtonTooltip,
+                                        onPressed: widget.onBack,
+                                        directional: true,
+                                      ),
+                                      const Spacer(),
+                                      if (widget.onSupport != null)
+                                        CitizenshipHeroAction(
+                                          key: const ValueKey(
+                                            'citizenship-support',
+                                          ),
+                                          asset: Assets
+                                              .icons
+                                              .svg
+                                              .citizenship
+                                              .support,
+                                          label:
+                                              context.l10n.citizenship_adviser,
+                                          onPressed: widget.onSupport!,
+                                          size: 21,
+                                        ),
+                                    ],
                                   ),
+                                ),
                               ],
-                            ),
-                          ),
+                            )
+                          else
+                            _backButton(context),
+                          widget.body,
                         ],
-                      )
-                    else
-                      SafeArea(
-                        bottom: false,
-                        child: Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 16.0.wMin,
-                            ),
-                            child: CitizenshipHeroAction(
-                              asset: Assets.icons.svg.citizenship.landingBack,
-                              label: MaterialLocalizations.of(
-                                context,
-                              ).backButtonTooltip,
-                              onPressed: widget.onBack,
-                              directional: true,
-                            ),
-                          ),
-                        ),
                       ),
-                    widget.body,
-                  ],
-                ),
-              ),
+                    ),
             ),
           ),
         ),
       ),
     );
   }
+
+  Widget _backButton(BuildContext context) => SafeArea(
+    bottom: false,
+    child: Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16.0.wMin),
+        child: CitizenshipHeroAction(
+          asset: Assets.icons.svg.citizenship.landingBack,
+          label: MaterialLocalizations.of(context).backButtonTooltip,
+          onPressed: widget.onBack,
+          directional: true,
+        ),
+      ),
+    ),
+  );
 }
 
 class CitizenshipHeroAction extends StatelessWidget {

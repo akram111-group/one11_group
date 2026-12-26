@@ -138,7 +138,7 @@ void main() {
   );
 
   testWidgets(
-    'search failure retries, empty results clear and unknown service has an honest destination',
+    'search failure retries and empty results clear',
     (tester) async {
       await open(tester);
       fixture.adapter.failSearch = true;
@@ -149,12 +149,7 @@ void main() {
       await tester.ensureVisible(retry);
       await tester.tap(retry);
       await tester.pumpAndSettle();
-      final card = find.byKey(const ValueKey('home-service-api-100'));
-      await tester.ensureVisible(card);
-      await tester.tap(card);
-      await tester.pumpAndSettle();
-      expect(getIt<AppRouter>().current.name, HomeRoute.name);
-      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.byKey(const ValueKey('home-service-api-100')), findsOneWidget);
       await query(tester, 'empty');
       expect(find.text('No matching services found.'), findsOneWidget);
       expect(find.byKey(const ValueKey('home-service-api-100')), findsNothing);

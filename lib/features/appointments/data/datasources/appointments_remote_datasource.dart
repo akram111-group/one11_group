@@ -27,8 +27,8 @@ abstract class AppointmentsRemoteDataSource {
   @Extra({AuthInterceptor.requiresAuth: true})
   Future<HttpResponse<dynamic>> details(
     @Query('appointmentId') int appointmentId,
-    @Query('appMainId') int? mainId,
-    @Query('appSubId') int? subId,
+    @Query('appMainId') String? mainId,
+    @Query('appSubId') String? subId,
     @Extras() Map<String, dynamic> session,
   );
 

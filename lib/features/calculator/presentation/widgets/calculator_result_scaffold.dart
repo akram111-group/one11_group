@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
@@ -115,103 +116,112 @@ class CalculatorResultScaffold extends StatelessWidget {
                             ],
                           ),
                         ),
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            24.0.wMin,
-                            24.0.hMax,
-                            24.0.wMin,
-                            0,
+                        if (body is! BaseErrorWidget) ...[
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              24.0.wMin,
+                              24.0.hMax,
+                              24.0.wMin,
+                              0,
+                            ),
+                            child: body,
                           ),
-                          child: body,
-                        ),
+                        ],
                       ],
                     ),
                   ),
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Align(
-                      alignment: Alignment.bottomCenter,
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          24.0.wMin,
-                          28.0.hMax,
-                          24.0.wMin,
-                          math.max(
-                            0,
-                            36.0.hMax -
-                                MediaQuery.viewPaddingOf(context).bottom,
+                  if (body is BaseErrorWidget)
+                    SliverFillRemaining(hasScrollBody: false, child: body)
+                  else
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            24.0.wMin,
+                            28.0.hMax,
+                            24.0.wMin,
+                            math.max(
+                              0,
+                              36.0.hMax -
+                                  MediaQuery.viewPaddingOf(context).bottom,
+                            ),
                           ),
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            BaseElevatedButton.primary(
-                              key: const ValueKey('calculator-consultation'),
-                              label:
-                                  context.l10n.calculator_result_consultation,
-                              onPressed: onConsultation,
-                              iconSpacing: 8,
-                              leading: CalculatorStyles.icon(
-                                context,
-                                Assets.icons.svg.calculator.resultConsultation,
-                                color: context.colors.brown950,
-                              ),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: context.colors.gold500,
-                                foregroundColor: context.colors.brown950,
-                                minimumSize: Size.fromHeight(56.0.hMax),
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 16.0.wMin,
-                                  vertical: 16.0.hMax,
-                                ),
-                                elevation: 0,
-                                shape: const StadiumBorder(),
-                                textStyle: CalculatorStyles.text(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              BaseElevatedButton.primary(
+                                key: const ValueKey('calculator-consultation'),
+                                label:
+                                    context.l10n.calculator_result_consultation,
+                                onPressed: onConsultation,
+                                iconSpacing: 8,
+                                leading: CalculatorStyles.icon(
                                   context,
-                                  AppTypography.button,
+                                  Assets
+                                      .icons
+                                      .svg
+                                      .calculator
+                                      .resultConsultation,
+                                  color: context.colors.brown950,
                                 ),
-                              ),
-                            ),
-                            TextButton(
-                              key: const ValueKey('calculator-restart'),
-                              onPressed: onRestart,
-                              style: TextButton.styleFrom(
-                                foregroundColor: context.colors.secondaryText,
-                                minimumSize: Size.fromHeight(50.0.hMax),
-                                padding: EdgeInsets.symmetric(
-                                  vertical: 12.0.hMax,
-                                  horizontal: 8.0.wMin,
-                                ),
-                                textStyle: CalculatorStyles.text(
-                                  context,
-                                  AppTypography.calculatorResultHeader,
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  CalculatorStyles.icon(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: context.colors.gold500,
+                                  foregroundColor: context.colors.brown950,
+                                  minimumSize: Size.fromHeight(56.0.hMax),
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 16.0.wMin,
+                                    vertical: 16.0.hMax,
+                                  ),
+                                  elevation: 0,
+                                  shape: const StadiumBorder(),
+                                  textStyle: CalculatorStyles.text(
                                     context,
-                                    Assets.icons.svg.calculator.resultRestart,
-                                    size: 15,
-                                    color: context.colors.secondaryText,
+                                    AppTypography.button,
                                   ),
-                                  SizedBox(width: 6.0.wMin),
-                                  Flexible(
-                                    child: Text(
-                                      context.l10n.calculator_result_restart,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                ],
+                                ),
                               ),
-                            ),
-                          ],
+                              TextButton(
+                                key: const ValueKey('calculator-restart'),
+                                onPressed: onRestart,
+                                style: TextButton.styleFrom(
+                                  foregroundColor: context.colors.secondaryText,
+                                  minimumSize: Size.fromHeight(50.0.hMax),
+                                  padding: EdgeInsets.symmetric(
+                                    vertical: 12.0.hMax,
+                                    horizontal: 8.0.wMin,
+                                  ),
+                                  textStyle: CalculatorStyles.text(
+                                    context,
+                                    AppTypography.calculatorResultHeader,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    CalculatorStyles.icon(
+                                      context,
+                                      Assets.icons.svg.calculator.resultRestart,
+                                      size: 15,
+                                      color: context.colors.secondaryText,
+                                    ),
+                                    SizedBox(width: 6.0.wMin),
+                                    Flexible(
+                                      child: Text(
+                                        context.l10n.calculator_result_restart,
+                                        textAlign: TextAlign.center,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
                 ],
               ),
             ),

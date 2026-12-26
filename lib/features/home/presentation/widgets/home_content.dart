@@ -141,11 +141,7 @@ class HomeContent extends StatelessWidget {
           ],
         ),
         SizedBox(height: 4.0.hMax),
-        HomeServiceResults(
-          overview: overview,
-          form: form,
-          onNavigate: onNavigate,
-        ),
+        HomeServiceResults(overview: overview, form: form),
         if (communityVisible) ...[
           SizedBox(height: 24.0.hMax),
           HomeCommunityCard(

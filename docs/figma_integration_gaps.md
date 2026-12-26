@@ -1,5 +1,9 @@
 # Mobile integration gaps by Figma screen
 
+## Service navigation follow-up
+
+The [navigation changes](services_screen.md#interaction-and-data) supersede the card routing gaps recorded below. The development catalogue returned 26 records including a second Real Estate identifier. The app now shows 25 distinct destinations. Nineteen additional services have public information and adviser contact, and Country Dictionary has its own searchable list. The remaining service-specific application forms and actions in this audit still need integration.
+
 ## What was checked
 
 This review compares the [saved Figma screen inventory](app_design_audit.md), [design handoff](designer_missing_designs.md), Flutter routes and repositories, and local Postman examples. The [Figma file](https://www.figma.com/design/6P42Tv6IjXyov7F36NPMnS/111-Group-App-UI-Improvement) was not refreshed online. Later design changes may be missing. Payments are excluded. Home statistics stay hardcoded and the approved five-tab navigation stays in place.

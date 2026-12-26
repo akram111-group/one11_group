@@ -136,6 +136,7 @@ class _VisaRequirementsScreenState extends State<VisaRequirementsScreen> {
         final data = state.data;
         final requirements = data is VisaRequirements ? data : null;
         final busy = state.status == RequestStatus.loading;
+        final failed = data == null && state.status == RequestStatus.failure;
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value:
               (light ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light)
@@ -250,123 +251,133 @@ class _VisaRequirementsScreenState extends State<VisaRequirementsScreen> {
                                 ],
                               ),
                             ),
-                            Padding(
-                              padding: EdgeInsets.fromLTRB(
-                                20.0.wMin,
-                                24.0.hMax,
-                                20.0.wMin,
-                                0,
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  if (requirements != null) ...[
-                                    for (final section
-                                        in requirements.sections) ...[
-                                      if (section !=
-                                          requirements.sections.first)
-                                        SizedBox(height: 12.0.hMax),
-                                      VisaRequirementSectionCard(
-                                        section: section,
-                                        onLink: _openingLink ? null : _open,
+                            if (!failed) ...[
+                              Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  20.0.wMin,
+                                  24.0.hMax,
+                                  20.0.wMin,
+                                  0,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    if (requirements != null) ...[
+                                      for (final section
+                                          in requirements.sections) ...[
+                                        if (section !=
+                                            requirements.sections.first)
+                                          SizedBox(height: 12.0.hMax),
+                                        VisaRequirementSectionCard(
+                                          section: section,
+                                          onLink: _openingLink ? null : _open,
+                                        ),
+                                      ],
+                                      Padding(
+                                        padding: EdgeInsets.fromLTRB(
+                                          4.0.wMin,
+                                          16.0.hMax,
+                                          4.0.wMin,
+                                          0,
+                                        ),
+                                        child: Text(
+                                          requirements.attribution.label(rtl),
+                                          style: VisaStyles.text(
+                                            context,
+                                            AppTypography
+                                                .calculatorResultDisclaimer,
+                                            color: context
+                                                .colors
+                                                .accountSupportingText,
+                                          ),
+                                        ),
                                       ),
-                                    ],
-                                    Padding(
-                                      padding: EdgeInsets.fromLTRB(
-                                        4.0.wMin,
-                                        16.0.hMax,
-                                        4.0.wMin,
-                                        0,
-                                      ),
-                                      child: Text(
-                                        requirements.attribution.label(rtl),
+                                    ] else if (data
+                                        is VisaRequirementsUnavailable)
+                                      Text(
+                                        context.l10n.visa_results_unavailable,
+                                        key: const ValueKey(
+                                          'visa-results-unavailable',
+                                        ),
                                         style: VisaStyles.text(
                                           context,
                                           AppTypography
-                                              .calculatorResultDisclaimer,
-                                          color: context
-                                              .colors
-                                              .accountSupportingText,
+                                              .accountDetailsDescription,
                                         ),
+                                      )
+                                    else
+                                      const Center(
+                                        child:
+                                            CircularProgressIndicator.adaptive(),
                                       ),
-                                    ),
-                                  ] else if (data
-                                      is VisaRequirementsUnavailable)
-                                    Text(
-                                      context.l10n.visa_results_unavailable,
-                                      key: const ValueKey(
-                                        'visa-results-unavailable',
-                                      ),
-                                      style: VisaStyles.text(
-                                        context,
-                                        AppTypography.accountDetailsDescription,
-                                      ),
-                                    )
-                                  else if (state.status ==
-                                      RequestStatus.failure)
-                                    BaseErrorWidget(
-                                      failure: state.failure,
-                                      onRetry: () => context
-                                          .read<VisaRequirementsCubit>()
-                                          .load(widget.request),
-                                    )
-                                  else
-                                    const Center(
-                                      child:
-                                          CircularProgressIndicator.adaptive(),
-                                    ),
-                                ],
-                              ),
-                            ),
-                            Padding(
-                              padding: EdgeInsets.fromLTRB(
-                                20.0.wMin,
-                                24.0.hMax,
-                                20.0.wMin,
-                                math.max(
-                                  0,
-                                  36.0.hMax -
-                                      MediaQuery.viewPaddingOf(context).bottom,
-                                ),
-                              ),
-                              child: ElevatedButton(
-                                key: const ValueKey('visa-help-apply'),
-                                onPressed: busy ? null : _apply,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: context.colors.gold500,
-                                  foregroundColor: context.colors.brown950,
-                                  minimumSize: Size.fromHeight(56.0.hMax),
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 24.0.wMin,
-                                    vertical: 16.0.hMax,
-                                  ),
-                                  elevation: 0,
-                                  shape: const StadiumBorder(),
-                                  textStyle: VisaStyles.text(
-                                    context,
-                                    AppTypography.button,
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(context.l10n.visa_help_apply),
-                                    ),
-                                    SizedBox(width: 8.0.wMin),
-                                    VisaStyles.icon(
-                                      context,
-                                      Assets.icons.svg.visa.applyHelp,
-                                      size: 22,
-                                      color: context.colors.brown950,
-                                      directional: true,
-                                    ),
                                   ],
                                 ),
                               ),
-                            ),
+                              Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  20.0.wMin,
+                                  24.0.hMax,
+                                  20.0.wMin,
+                                  math.max(
+                                    0,
+                                    36.0.hMax -
+                                        MediaQuery.viewPaddingOf(
+                                          context,
+                                        ).bottom,
+                                  ),
+                                ),
+                                child: ElevatedButton(
+                                  key: const ValueKey('visa-help-apply'),
+                                  onPressed: busy ? null : _apply,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: context.colors.gold500,
+                                    foregroundColor: context.colors.brown950,
+                                    minimumSize: Size.fromHeight(56.0.hMax),
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 24.0.wMin,
+                                      vertical: 16.0.hMax,
+                                    ),
+                                    elevation: 0,
+                                    shape: const StadiumBorder(),
+                                    textStyle: VisaStyles.text(
+                                      context,
+                                      AppTypography.button,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          context.l10n.visa_help_apply,
+                                        ),
+                                      ),
+                                      SizedBox(width: 8.0.wMin),
+                                      VisaStyles.icon(
+                                        context,
+                                        Assets.icons.svg.visa.applyHelp,
+                                        size: 22,
+                                        color: context.colors.brown950,
+                                        directional: true,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
+                      if (failed)
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: BaseErrorWidget(
+                            failure: state.failure,
+                            onRetry: () => context
+                                .read<VisaRequirementsCubit>()
+                                .load(widget.request),
+                          ),
+                        ),
                     ],
                   ),
                 ),

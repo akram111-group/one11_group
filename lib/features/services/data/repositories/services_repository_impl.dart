@@ -8,6 +8,7 @@ import '../../../../core/domain/entities/failures.dart';
 import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
 import '../../../../core/utils/files/profile_image_url.dart';
 import '../../domain/entities/service_catalogue.dart';
+import '../../domain/entities/service_slug.dart';
 import '../../domain/repositories/services_repository.dart';
 import '../datasources/services_remote_datasource.dart';
 
@@ -55,7 +56,7 @@ class ServicesRepositoryImpl extends BaseRepositoryImpl
           id <= 0 ||
           !ids.add(id) ||
           slug is! String ||
-          !RegExp(r'^[a-z0-9]+(?:-[a-z0-9]+)*$').hasMatch(slug) ||
+          !ServiceSlug.valid(slug) ||
           !slugs.add(slug) ||
           (rawCategory != null &&
               rawCategory is! int &&
@@ -85,7 +86,10 @@ class ServicesRepositoryImpl extends BaseRepositoryImpl
         ),
       );
     }
-    return ServiceCatalogue(services: items, categories: filters);
+    return ServiceCatalogue(
+      services: ServiceSlug.distinct(items, (s) => s.id),
+      categories: filters,
+    );
   });
 
   Iterable<Map> _rows(HttpResponse<dynamic> response, String key) sync* {

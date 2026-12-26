@@ -173,12 +173,6 @@ class _AccountContentState extends State<AccountContent> {
                         a.personal,
                         arrow: a.personalArrow,
                       ),
-                      row(
-                        AccountDestination.emailMobile,
-                        context.l10n.account_email_mobile,
-                        a.email,
-                        arrow: a.emailArrow,
-                      ),
                     ],
                   ),
                   SizedBox(height: 24.0.hMax),

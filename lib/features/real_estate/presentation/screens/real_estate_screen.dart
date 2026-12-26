@@ -6,7 +6,6 @@ import '../../../../core/presentation/blocs/request/request_cubit.dart';
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/widgets/base_empty_widget.dart';
-import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
@@ -84,6 +83,25 @@ class _CountriesViewState extends State<_CountriesView> {
               final countries = state.data
                   ?.where((c) => c.matches(control.value ?? ''))
                   .toList();
+              final header = PropertyHeader(
+                onBack: () async {
+                  final router = context.router.root;
+                  if (router.canPop()) {
+                    await router.maybePop();
+                  } else {
+                    await router.replace(const HomeRoute());
+                  }
+                },
+              );
+              if (countries == null && state.status == RequestStatus.failure) {
+                return PropertyLoadError(
+                  key: const ValueKey('property-countries-scroll'),
+                  controller: _scroll,
+                  header: header,
+                  error: state.failure,
+                  onRetry: _load,
+                );
+              }
               return RefreshIndicator(
                 onRefresh: _load,
                 child: SingleChildScrollView(
@@ -93,16 +111,7 @@ class _CountriesViewState extends State<_CountriesView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      PropertyHeader(
-                        onBack: () async {
-                          final router = context.router.root;
-                          if (router.canPop()) {
-                            await router.maybePop();
-                          } else {
-                            await router.replace(const HomeRoute());
-                          }
-                        },
-                      ),
+                      header,
                       Padding(
                         padding: EdgeInsets.fromLTRB(
                           24.0.wMin,
@@ -141,15 +150,9 @@ class _CountriesViewState extends State<_CountriesView> {
                             ),
                             SizedBox(height: 12.0.hMax),
                             if (countries == null)
-                              state.status == RequestStatus.failure
-                                  ? BaseErrorWidget(
-                                      failure: state.failure,
-                                      onRetry: _load,
-                                    )
-                                  : const Center(
-                                      child:
-                                          CircularProgressIndicator.adaptive(),
-                                    )
+                              const Center(
+                                child: CircularProgressIndicator.adaptive(),
+                              )
                             else if (countries.isEmpty)
                               BaseEmptyWidget(
                                 message: context.l10n.property_no_countries,

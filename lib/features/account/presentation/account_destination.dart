@@ -1,7 +1,6 @@
 enum AccountDestination {
   notifications,
   personalDetails,
-  emailMobile,
   payments,
   password,
   safetyBoxPin,

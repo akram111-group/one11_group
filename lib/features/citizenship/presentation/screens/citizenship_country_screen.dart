@@ -143,17 +143,14 @@ class _CountryViewState extends State<_CountryView> {
                     ),
                   ),
             body: country == null
-                ? Padding(
-                    padding: EdgeInsets.all(24.0.wMin),
-                    child: state.status == RequestStatus.failure
-                        ? BaseErrorWidget(
-                            failure: state.failure,
-                            onRetry: _load,
-                          )
-                        : const Center(
+                ? state.status == RequestStatus.failure
+                      ? BaseErrorWidget(failure: state.failure, onRetry: _load)
+                      : Padding(
+                          padding: EdgeInsets.all(24.0.wMin),
+                          child: const Center(
                             child: CircularProgressIndicator.adaptive(),
                           ),
-                  )
+                        )
                 : Padding(
                     padding: EdgeInsets.fromLTRB(
                       24.0.wMin,

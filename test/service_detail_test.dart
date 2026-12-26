@@ -142,10 +142,163 @@ void main() {
       ]) {
         fixture.adapter.handler = (_) async => HomeFixtureAdapter.json(data);
         expect(
-          (await repository.getDetail(PublicService.attestation)).isLeft(),
+          (await repository.getDetail(PublicService.attestation.slug)).isLeft(),
           isTrue,
         );
       }
     },
   );
+  for (final entry in ['catalogue', 'quick', 'search']) {
+    testWidgets(
+      'Passport Renewal opens from $entry without an unrelated application form',
+      (tester) async {
+        final arabic = entry == 'catalogue';
+        fixture.adapter.handler = (r) async {
+          if (r.path == 'services/category') {
+            return HomeFixtureAdapter.json({'categories': []});
+          }
+          if (r.path == 'services') {
+            return HomeFixtureAdapter.json({
+              'services': [
+                HomeFixtureAdapter.service(
+                  19,
+                  'passport-renewal',
+                  'Passport Renewal',
+                  'تجديد جواز السفر',
+                ),
+              ],
+              'pagination': {
+                'page': 1,
+                'limit': 10,
+                'total': 1,
+                'has_more': false,
+              },
+            });
+          }
+          expect(r.path, 'services/passport-renewal');
+          return HomeFixtureAdapter.json({
+            'id': 19,
+            'name': 'Passport Renewal',
+            'intro': '<p>Renew your passport</p>',
+            'stepsProcedure': 'Review documents',
+          });
+        };
+        await pumpAuthApp(
+          tester,
+          route: entry == 'catalogue'
+              ? const HomeRoute(children: [ServicesRoute()])
+              : const HomeRoute(),
+          language: arabic ? LanguageEnum.arabic : LanguageEnum.english,
+          afterInjection: install,
+        );
+        if (entry == 'search') {
+          final input = find.descendant(
+            of: find.byKey(const ValueKey('home-search')),
+            matching: find.byType(EditableText),
+          );
+          await tester.ensureVisible(input);
+          await tester.enterText(input, 'passport');
+          await tester.pump(const Duration(milliseconds: 400));
+          await tester.pumpAndSettle();
+          expect(
+            fixture.adapter.requests.last.queryParameters['search'],
+            'passport',
+          );
+        }
+        final target = find.byKey(
+          ValueKey(
+            entry == 'catalogue'
+                ? 'catalogue-service-passport-renewal'
+                : 'home-service-api-19',
+          ),
+        );
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+        expect(fixture.adapter.requests.last.path, 'services/passport-renewal');
+        expect(fixture.adapter.requests.last.headers['Authorization'], isNull);
+        expect(find.text('Renew your passport'), findsOneWidget);
+        expect(
+          find.text(arabic ? 'تجديد جواز السفر' : 'Passport Renewal'),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('service-start-application')),
+          findsNothing,
+        );
+        expect(find.byKey(const ValueKey('service-check-visa')), findsNothing);
+        expect(find.byKey(const ValueKey('service-adviser')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  test('invalid detail paths never reach the API', () async {
+    final repository = ServiceDetailRepositoryImpl(remote);
+    for (final slug in [
+      '',
+      '../profile',
+      'foo?bar',
+      'a/b',
+      '%2e',
+      'category',
+      'https://example.org',
+    ]) {
+      expect((await repository.getDetail(slug)).isLeft(), isTrue);
+    }
+    expect(fixture.adapter.requests, isEmpty);
+  });
+
+  for (final language in LanguageEnum.values) {
+    testWidgets('country dictionary loads, filters and opens in $language', (
+      tester,
+    ) async {
+      final arabic = language == LanguageEnum.arabic;
+      fixture.adapter.handler = (r) async {
+        expect(r.path, 'active-country-dictionaries');
+        return HomeFixtureAdapter.json({
+          'data': [
+            {
+              'id': 1,
+              'en_country_name': 'Angola',
+              'ar_country_name': 'أنغولا',
+              'en_get_nationality':
+                  '<p>English text</p><script>ignored()</script>',
+              'ar_get_nationality': 'النص العربي',
+              'en_lose_nationality': 'Other text',
+              'bibliography': 'References here',
+              'status': 'active',
+            },
+            {'id': 2, 'en_country_name': 'Canada', 'ar_country_name': 'كندا'},
+            {'id': 3, 'en_country_name': 'Hidden', 'status': 'inactive'},
+          ],
+        });
+      };
+      await pumpAuthApp(
+        tester,
+        route: ServiceDetailRoute(slug: 'country-dictionary'),
+        language: language,
+        afterInjection: install,
+      );
+      expect(fixture.adapter.requests.single.headers['Authorization'], isNull);
+      expect(find.byType(ListTile), findsNWidgets(2));
+      final input = find.byKey(const ValueKey('dictionary-search'));
+      await tester.enterText(input, 'zzzzz');
+      await tester.pumpAndSettle();
+      expect(find.byType(ListTile), findsNothing);
+      await tester.enterText(input, arabic ? 'ang' : 'أنغ');
+      await tester.pumpAndSettle();
+      expect(find.byType(ListTile), findsOneWidget);
+      await tester.tap(find.text(arabic ? 'أنغولا' : 'Angola'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(arabic ? 'النص العربي' : 'English text'),
+        findsOneWidget,
+      );
+      expect(find.text('References here'), findsOneWidget);
+      expect(fixture.adapter.requests, hasLength(1));
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

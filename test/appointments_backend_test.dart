@@ -75,13 +75,42 @@ void main() {
         expect(requests.last.method, 'GET');
         expect(requests.last.queryParameters, {
           'appointmentId': 21,
-          if (sub) 'appSubId': 204 else 'appMainId': 10001,
+          if (sub) 'appSubId': '204' else 'appMainId': '10001',
         });
         expect(requests.last.headers['Authorization'], startsWith('Bearer '));
         expect(detail.advisor, 'Fixture Advisor');
         expect(detail.status, 'confirmed');
         expect(detail.label(true), 'خدمة تجريبية');
         expect(detail.format, isNull);
+      },
+    );
+  }
+
+  for (final sub in [null, 'CASE-0042-01']) {
+    test(
+      'calendar and details keep the full reference with sub=$sub',
+      () async {
+        api.events = [
+          AppointmentsBackendFixture.event(start: '2027-03-01 10:00')
+            ..['appMainId'] = 'CASE-0042'
+            ..['appSubId'] = sub,
+        ];
+        api.details = AppointmentsBackendFixture.detail()
+          ..['app_main_id'] = 'CASE-0042'
+          ..['app_sub_id'] = sub;
+        final event = await first();
+        expect(event.mainId, 'CASE-0042');
+        expect(event.subId, sub);
+        final detail = (await repo.getDetails(event)).toOption().toNullable()!;
+        expect(detail.applicationId, 31);
+        expect(requests.last.queryParameters, {
+          'appointmentId': 21,
+          if (sub == null) 'appMainId': 'CASE-0042' else 'appSubId': sub,
+        });
+        api.details = AppointmentsBackendFixture.detail()
+          ..['app_main_id'] = 'OTHER-0042'
+          ..['app_sub_id'] = sub;
+        expect((await repo.getDetails(event)).isLeft(), isTrue);
       },
     );
   }
@@ -96,7 +125,7 @@ void main() {
       expect((await repo.getDetails(original)).isRight(), isTrue);
       final other = Appointment(
         id: '42',
-        mainId: 7,
+        mainId: '7',
         title: '',
         arabicTitle: '',
         startsAtUtc: DateTime.utc(2027),

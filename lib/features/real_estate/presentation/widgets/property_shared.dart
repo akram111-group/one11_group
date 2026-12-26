@@ -1,7 +1,9 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../../core/domain/entities/failures.dart';
 import '../../../../core/presentation/routes/app_router.dart';
+import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/presentation/widgets/based_custom_network_image_widget.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/theme/app_system_ui.dart';
@@ -46,6 +48,32 @@ class PropertyScaffold extends StatelessWidget {
           ),
         ),
       ),
+    ),
+  );
+}
+
+class PropertyLoadError extends StatelessWidget {
+  const PropertyLoadError({
+    required this.controller,
+    required this.error,
+    required this.onRetry,
+    this.header,
+    super.key,
+  });
+  final ScrollController controller;
+  final Failure? error;
+  final Future<void> Function() onRetry;
+  final PropertyHeader? header;
+
+  @override
+  Widget build(BuildContext context) => RefreshIndicator(
+    onRefresh: onRetry,
+    child: ErrorScrollView(
+      controller: controller,
+      header:
+          header ??
+          PropertyHeader(onBack: () => PropertyNavigation.back(context)),
+      error: BaseErrorWidget(failure: error, onRetry: onRetry),
     ),
   );
 }

@@ -174,16 +174,17 @@ class _NewsViewState extends State<_NewsView> {
                           ),
                         ),
                       ),
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: EdgeInsets.only(top: 10.0.hMax),
-                          child: NewsFilters(
-                            selected: selected,
-                            categories: data?.categories ?? const [],
-                            onSelected: _select,
+                      if (data != null && data.categories.isNotEmpty)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.only(top: 10.0.hMax),
+                            child: NewsFilters(
+                              selected: selected,
+                              categories: data.categories,
+                              onSelected: _select,
+                            ),
                           ),
                         ),
-                      ),
                       if (data == null && state.status != RequestStatus.failure)
                         SliverToBoxAdapter(
                           child: Padding(
@@ -231,10 +232,12 @@ class _NewsViewState extends State<_NewsView> {
                           hasScrollBody: false,
                           child: BaseEmptyWidget(
                             message: context.l10n.news_empty,
-                            action: TextButton(
-                              onPressed: () => _select(null),
-                              child: Text(context.l10n.news_all),
-                            ),
+                            action: selected == null
+                                ? null
+                                : TextButton(
+                                    onPressed: () => _select(null),
+                                    child: Text(context.l10n.news_all),
+                                  ),
                           ),
                         )
                       else

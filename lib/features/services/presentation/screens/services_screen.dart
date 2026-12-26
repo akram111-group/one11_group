@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
 import '../../../../core/presentation/blocs/request/request_cubit.dart';
-import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/widgets/base_empty_widget.dart';
 import '../../../../core/presentation/widgets/base_error_widget.dart';
@@ -16,7 +15,7 @@ import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../../../injection.dart';
 import '../../domain/entities/service_catalogue.dart';
-import '../../domain/entities/service_detail.dart';
+import '../service_navigation.dart';
 import '../blocs/services_cubit.dart';
 import '../ui-models/services_search_input.dart';
 import '../widgets/service_catalogue_grid.dart';
@@ -51,7 +50,7 @@ class _ServicesView extends StatefulWidget {
 class _ServicesViewState extends State<_ServicesView> {
   final _scroll = ScrollController();
   late final StreamSubscription<String?> _changes;
-  bool _openingService = false;
+  final _navigation = ServiceNavigation();
   @override
   void initState() {
     super.initState();
@@ -82,30 +81,8 @@ class _ServicesViewState extends State<_ServicesView> {
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
-  Future<void> _open(CatalogueService service) async {
-    FocusManager.instance.primaryFocus?.unfocus();
-    if (_openingService) return;
-    final route = switch (service.id) {
-      'citizenship' || 'citizenship-by-investment' => const CitizenshipRoute(),
-      'real-estate' => const RealEstateRoute(),
-      final slug when PublicService.fromSlug(slug) != null =>
-        ServiceDetailRoute(slug: slug),
-      _ when service.action == ServiceAction.visaInformation => VisaRoute(),
-      _ => null,
-    };
-    if (route == null) {
-      getIt<NavigationService>().showMessage(
-        context.l10n.page_unavailable_message,
-      );
-      return;
-    }
-    _openingService = true;
-    try {
-      await context.router.root.push(route);
-    } finally {
-      _openingService = false;
-    }
-  }
+  Future<void> _open(CatalogueService service) =>
+      _navigation.open(context, service.id, service.arabicName);
 
   @override
   Widget build(
@@ -119,6 +96,8 @@ class _ServicesViewState extends State<_ServicesView> {
     builder: (context, state) {
       final cubit = context.read<ServicesCubit>();
       final data = state.data;
+      final categories = data?.categories ?? cubit.categories;
+      final failed = data == null && state.status == RequestStatus.failure;
       final services = data?.services ?? const <CatalogueService>[];
       final light = context.theme.brightness == Brightness.light;
       return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -176,127 +155,140 @@ class _ServicesViewState extends State<_ServicesView> {
                           ),
                         ),
                       ),
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: EdgeInsets.only(top: 10.0.hMax),
-                          child: ServicesFilters(
-                            selected: cubit.category,
-                            categories: data?.categories ?? cubit.categories,
-                            onSelected: _selectCategory,
+                      if (categories.isNotEmpty)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.only(top: 10.0.hMax),
+                            child: ServicesFilters(
+                              selected: cubit.category,
+                              categories: categories,
+                              onSelected: _selectCategory,
+                            ),
                           ),
                         ),
-                      ),
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            20.0.wMin,
-                            18.0.hMax,
-                            20.0.wMin,
-                            24.0.hMax + MediaQuery.paddingOf(context).bottom,
+                      if (failed)
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: BaseErrorWidget(
+                            failure: state.failure,
+                            onRetry: cubit.load,
                           ),
-                          child: data == null
-                              ? state.status == RequestStatus.failure
-                                    ? BaseErrorWidget(
-                                        failure: state.failure,
-                                        onRetry: context
-                                            .read<ServicesCubit>()
-                                            .load,
-                                      )
-                                    : const ListSkeleton(thumbnail: true)
-                              : services.isEmpty
-                              ? BaseEmptyWidget(
-                                  message: context.l10n.services_no_results,
-                                  action: TextButton(
-                                    onPressed: _reset,
-                                    child: Text(
-                                      context.l10n.services_reset_filters,
-                                    ),
-                                  ),
-                                )
-                              : Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    for (final category
-                                        in [
-                                          ...data.categories,
-                                          ServiceCategory.other,
-                                        ].where(
-                                          (category) => services.any(
-                                            (service) =>
-                                                service.category == category,
+                        )
+                      else
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              20.0.wMin,
+                              18.0.hMax,
+                              20.0.wMin,
+                              24.0.hMax + MediaQuery.paddingOf(context).bottom,
+                            ),
+                            child: data == null
+                                ? const ListSkeleton(thumbnail: true)
+                                : services.isEmpty
+                                ? BaseEmptyWidget(
+                                    message: context.l10n.services_no_results,
+                                    action:
+                                        cubit.category == null &&
+                                            (widget.form.queryControl.value ??
+                                                    '')
+                                                .trim()
+                                                .isEmpty
+                                        ? null
+                                        : TextButton(
+                                            onPressed: _reset,
+                                            child: Text(
+                                              context
+                                                  .l10n
+                                                  .services_reset_filters,
+                                            ),
                                           ),
-                                        ))
-                                      Padding(
-                                        padding: EdgeInsets.only(
-                                          bottom: 28.0.hMax,
-                                        ),
-                                        child: Builder(
-                                          builder: (context) {
-                                            final items = services
-                                                .where(
-                                                  (service) =>
-                                                      service.category ==
-                                                      category,
-                                                )
-                                                .toList(growable: false);
-                                            final featured = items
-                                                .where(
-                                                  (service) => service.featured,
-                                                )
-                                                .toList(growable: false);
-                                            final regular = items
-                                                .where(
-                                                  (service) =>
-                                                      !service.featured,
-                                                )
-                                                .toList(growable: false);
-                                            return Column(
-                                              key: ValueKey(
-                                                'services-section-${category.id}',
-                                              ),
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.stretch,
-                                              children: [
-                                                Semantics(
-                                                  header: true,
-                                                  child: Text(
-                                                    ServicesStyles.section(
-                                                      context,
-                                                      category,
-                                                    ),
-                                                    style: ServicesStyles.text(
-                                                      context,
-                                                      AppTypography
-                                                          .servicesSection,
-                                                    ),
-                                                  ),
+                                  )
+                                : Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      for (final category
+                                          in [
+                                            ...data.categories,
+                                            ServiceCategory.other,
+                                          ].where(
+                                            (category) => services.any(
+                                              (service) =>
+                                                  service.category == category,
+                                            ),
+                                          ))
+                                        Padding(
+                                          padding: EdgeInsets.only(
+                                            bottom: 28.0.hMax,
+                                          ),
+                                          child: Builder(
+                                            builder: (context) {
+                                              final items = services
+                                                  .where(
+                                                    (service) =>
+                                                        service.category ==
+                                                        category,
+                                                  )
+                                                  .toList(growable: false);
+                                              final featured = items
+                                                  .where(
+                                                    (service) =>
+                                                        service.featured,
+                                                  )
+                                                  .toList(growable: false);
+                                              final regular = items
+                                                  .where(
+                                                    (service) =>
+                                                        !service.featured,
+                                                  )
+                                                  .toList(growable: false);
+                                              return Column(
+                                                key: ValueKey(
+                                                  'services-section-${category.id}',
                                                 ),
-                                                SizedBox(height: 12.0.hMax),
-                                                if (featured.isNotEmpty)
-                                                  ServiceCatalogueGrid(
-                                                    services: featured,
-                                                    featured: true,
-                                                    onSelected: _open,
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.stretch,
+                                                children: [
+                                                  Semantics(
+                                                    header: true,
+                                                    child: Text(
+                                                      ServicesStyles.section(
+                                                        context,
+                                                        category,
+                                                      ),
+                                                      style: ServicesStyles.text(
+                                                        context,
+                                                        AppTypography
+                                                            .servicesSection,
+                                                      ),
+                                                    ),
                                                   ),
-                                                if (featured.isNotEmpty &&
-                                                    regular.isNotEmpty)
-                                                  SizedBox(height: 10.0.hMax),
-                                                if (regular.isNotEmpty)
-                                                  ServiceCatalogueGrid(
-                                                    services: regular,
-                                                    featured: false,
-                                                    onSelected: _open,
-                                                  ),
-                                              ],
-                                            );
-                                          },
+                                                  SizedBox(height: 12.0.hMax),
+                                                  if (featured.isNotEmpty)
+                                                    ServiceCatalogueGrid(
+                                                      services: featured,
+                                                      featured: true,
+                                                      onSelected: _open,
+                                                    ),
+                                                  if (featured.isNotEmpty &&
+                                                      regular.isNotEmpty)
+                                                    SizedBox(height: 10.0.hMax),
+                                                  if (regular.isNotEmpty)
+                                                    ServiceCatalogueGrid(
+                                                      services: regular,
+                                                      featured: false,
+                                                      onSelected: _open,
+                                                    ),
+                                                ],
+                                              );
+                                            },
+                                          ),
                                         ),
-                                      ),
-                                  ],
-                                ),
+                                    ],
+                                  ),
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),

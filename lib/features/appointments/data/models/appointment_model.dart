@@ -14,6 +14,26 @@ abstract final class AppointmentModel {
     return id;
   }
 
+  // Preserve the exact application reference (including leading zeros).
+  // Appointment IDs and application database IDs remain positive integers.
+  static final _referencePattern = RegExp(
+    r'^[a-zA-Z0-9]+(?:[-_][a-zA-Z0-9]+)*$',
+  );
+
+  static String _reference(Object? value) {
+    if (value is int) return _id(value).toString();
+    if (value is String) {
+      final code = value.trim();
+      if (code.length <= 128 &&
+          _referencePattern.hasMatch(code) &&
+          code.contains(RegExp('[0-9]')) &&
+          !RegExp(r'^0+$').hasMatch(code)) {
+        return code;
+      }
+    }
+    throw const FormatException('Invalid application reference');
+  }
+
   static String _text(Object? value) {
     if (value == null) return '';
     if (value is! String) {
@@ -68,10 +88,10 @@ abstract final class AppointmentModel {
       if (!ids.add(id)) throw const FormatException('Duplicate appointment');
       final linked = row['hasApplication'] == true;
       final main = linked && row['appMainId'] != null
-          ? _id(row['appMainId'])
+          ? _reference(row['appMainId'])
           : null;
       final sub = linked && row['appSubId'] != null
-          ? _id(row['appSubId'])
+          ? _reference(row['appSubId'])
           : null;
       final (name, ar) = _service(row['service']);
       events.add(
@@ -98,8 +118,9 @@ abstract final class AppointmentModel {
     final appointments = data['appointments'] as List;
     if (appointments.isEmpty) return null;
     final key = event.subId != null ? 'app_sub_id' : 'app_main_id';
-    if (_id(data[key]) != (event.subId ?? event.mainId) ||
-        (event.mainId != null && _id(data['app_main_id']) != event.mainId)) {
+    if (_reference(data[key]) != (event.subId ?? event.mainId) ||
+        (event.mainId != null &&
+            _reference(data['app_main_id']) != event.mainId)) {
       throw const FormatException('Application mismatch');
     }
     final row = appointments.singleOrNull;

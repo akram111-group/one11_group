@@ -12,14 +12,21 @@ import '../../domain/entities/service_detail.dart';
 import '../../../applications/presentation/screens/application_intake_screen.dart';
 import '../blocs/service_detail_cubit.dart';
 import '../widgets/services_styles.dart';
+import 'country_dictionary_screen.dart';
+import '../../domain/entities/service_slug.dart';
 
 @RoutePage()
 class ServiceDetailScreen extends StatelessWidget {
-  const ServiceDetailScreen({@PathParam('slug') required this.slug, super.key});
-  final String slug;
+  const ServiceDetailScreen({
+    @PathParam('slug') required this.slug,
+    this.arabicName = '',
+    super.key,
+  });
+  final String slug, arabicName;
 
   @override
   Widget build(BuildContext context) {
+    if (slug == 'country-dictionary') return const CountryDictionaryScreen();
     final service = PublicService.fromSlug(slug);
     return Scaffold(
       key: const ValueKey('service-detail'),
@@ -32,18 +39,19 @@ class ServiceDetailScreen extends StatelessWidget {
       backgroundColor: context.colors.surface,
       body: SafeArea(
         top: false,
-        child: service == null
+        child: !ServiceSlug.valid(slug)
             ? Center(child: Text(context.l10n.page_unavailable_message))
             : BlocProvider(
-                key: ValueKey(service),
-                create: (_) => getIt<ServiceDetailCubit>()..load(service),
+                key: ValueKey(slug),
+                create: (_) => getIt<ServiceDetailCubit>()..load(slug),
                 child: Builder(
                   builder: (context) {
                     final cubit = context.read<ServiceDetailCubit>();
                     return RequestBuilder<ServiceDetail>(
                       cubit: cubit,
-                      onRetry: () => cubit.load(service),
-                      builder: (_, detail) => _ServiceContent(service, detail!),
+                      onRetry: () => cubit.load(slug),
+                      builder: (_, detail) =>
+                          _ServiceContent(service, detail!, arabicName),
                     );
                   },
                 ),
@@ -54,17 +62,20 @@ class ServiceDetailScreen extends StatelessWidget {
 }
 
 class _ServiceContent extends StatelessWidget {
-  const _ServiceContent(this.service, this.detail);
-  final PublicService service;
+  const _ServiceContent(this.service, this.detail, this.arabicName);
+  final PublicService? service;
+  final String arabicName;
   final ServiceDetail detail;
 
   @override
   Widget build(BuildContext context) {
     final visa = service == PublicService.visaApplication;
     final title = Directionality.of(context) == TextDirection.rtl
-        ? (visa
-              ? context.l10n.home_visa_application
-              : context.l10n.home_attestation)
+        ? switch (service) {
+            PublicService.visaApplication => context.l10n.home_visa_application,
+            PublicService.attestation => context.l10n.home_attestation,
+            null => arabicName.isEmpty ? detail.name : arabicName,
+          }
         : detail.name;
     final heading = ServicesStyles.text(context, AppTypography.servicesSection);
     Widget paragraph(String text) => Text(
@@ -72,10 +83,11 @@ class _ServiceContent extends StatelessWidget {
       textDirection: Bidi.detectRtlDirectionality(text)
           ? TextDirection.rtl
           : TextDirection.ltr,
-      style: ServicesStyles.text(
-        context,
-        AppTypography.bodyLarge,
-      ).copyWith(height: 1.6, fontWeight: FontWeight.w400),
+      style: ServicesStyles.text(context, AppTypography.bodyLarge).copyWith(
+        fontSize: service == null ? 15 : null,
+        height: service == null ? 1.5 : 1.6,
+        fontWeight: FontWeight.w400,
+      ),
     );
 
     return Align(
@@ -91,12 +103,11 @@ class _ServiceContent extends StatelessWidget {
                 radius: 26,
                 backgroundColor: context.colors.primary,
                 foregroundColor: context.colors.onPrimary,
-                child: Icon(
-                  visa
-                      ? Icons.flight_takeoff_rounded
-                      : Icons.fact_check_outlined,
-                  size: 28,
-                ),
+                child: Icon(switch (service) {
+                  PublicService.visaApplication => Icons.flight_takeoff_rounded,
+                  PublicService.attestation => Icons.fact_check_outlined,
+                  null => Icons.description_outlined,
+                }, size: 28),
               ),
             ),
             const SizedBox(height: 14),
@@ -128,12 +139,15 @@ class _ServiceContent extends StatelessWidget {
                   children: [paragraph(section.$2)],
                 ),
             const SizedBox(height: 24),
-            BaseElevatedButton.primary(
-              key: const ValueKey('service-start-application'),
-              label: context.l10n.intake_new,
-              onPressed: () => ApplicationIntakeScreen.open(context, service),
-            ),
-            const SizedBox(height: 12),
+            if (service case final supported?) ...[
+              BaseElevatedButton.primary(
+                key: const ValueKey('service-start-application'),
+                label: context.l10n.intake_new,
+                onPressed: () =>
+                    ApplicationIntakeScreen.open(context, supported),
+              ),
+              const SizedBox(height: 12),
+            ],
             if (visa) ...[
               BaseElevatedButton.outline(
                 key: const ValueKey('service-check-visa'),
@@ -144,7 +158,7 @@ class _ServiceContent extends StatelessWidget {
             ],
             BaseElevatedButton(
               key: const ValueKey('service-adviser'),
-              outlined: visa,
+              outlined: service != null,
               label: context.l10n.citizenship_adviser,
               onPressed: () => context.router.root.push(
                 SupportRoute(

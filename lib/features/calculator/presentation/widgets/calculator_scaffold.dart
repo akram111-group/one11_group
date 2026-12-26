@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/typography_tokens.dart';
@@ -161,66 +162,71 @@ class CalculatorScaffold extends StatelessWidget {
                                   color: context.colors.secondaryText,
                                 ),
                               ),
-                              SizedBox(height: 28.0.hMax),
-                              body,
+                              if (body is! BaseErrorWidget) ...[
+                                SizedBox(height: 28.0.hMax),
+                                body,
+                              ],
                             ],
                           ),
                         ),
                       ],
                     ),
                   ),
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Align(
-                      alignment: Alignment.bottomCenter,
-                      child: Padding(
-                        padding: EdgeInsetsDirectional.fromSTEB(
-                          24.0.wMin,
-                          24.0.hMax,
-                          24.0.wMin,
-                          math.max(
-                            0,
-                            36.0.hMax -
-                                MediaQuery.viewPaddingOf(context).bottom,
-                          ),
-                        ),
-                        child: SizedBox(
-                          width: double.infinity,
-                          child: BaseElevatedButton.primary(
-                            key: const ValueKey('calculator-continue'),
-                            label:
-                                continueLabel ??
-                                context.l10n.calculator_continue,
-                            onPressed: onContinue,
-                            trailing: CalculatorStyles.icon(
-                              context,
-                              continueIcon ??
-                                  Assets.icons.svg.calculator.continueArrow,
-                              size: 16,
-                              color: context.colors.brown950,
-                              directional: true,
+                  if (body is BaseErrorWidget)
+                    SliverFillRemaining(hasScrollBody: false, child: body)
+                  else
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Padding(
+                          padding: EdgeInsetsDirectional.fromSTEB(
+                            24.0.wMin,
+                            24.0.hMax,
+                            24.0.wMin,
+                            math.max(
+                              0,
+                              36.0.hMax -
+                                  MediaQuery.viewPaddingOf(context).bottom,
                             ),
-                            iconSpacing: 8,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: context.colors.gold500,
-                              foregroundColor: context.colors.brown950,
-                              elevation: 0,
-                              minimumSize: Size.fromHeight(56.0.hMax),
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 20.0.wMin,
-                                vertical: 16.0.hMax,
-                              ),
-                              shape: const StadiumBorder(),
-                              textStyle: CalculatorStyles.text(
+                          ),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: BaseElevatedButton.primary(
+                              key: const ValueKey('calculator-continue'),
+                              label:
+                                  continueLabel ??
+                                  context.l10n.calculator_continue,
+                              onPressed: onContinue,
+                              trailing: CalculatorStyles.icon(
                                 context,
-                                AppTypography.button,
+                                continueIcon ??
+                                    Assets.icons.svg.calculator.continueArrow,
+                                size: 16,
+                                color: context.colors.brown950,
+                                directional: true,
+                              ),
+                              iconSpacing: 8,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: context.colors.gold500,
+                                foregroundColor: context.colors.brown950,
+                                elevation: 0,
+                                minimumSize: Size.fromHeight(56.0.hMax),
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 20.0.wMin,
+                                  vertical: 16.0.hMax,
+                                ),
+                                shape: const StadiumBorder(),
+                                textStyle: CalculatorStyles.text(
+                                  context,
+                                  AppTypography.button,
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
                 ],
               ),
             ),

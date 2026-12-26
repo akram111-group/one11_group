@@ -7,6 +7,5 @@ import '../../domain/repositories/service_detail_repository.dart';
 class ServiceDetailCubit extends RequestCubit<ServiceDetail> {
   ServiceDetailCubit(this._repository);
   final ServiceDetailRepository _repository;
-  Future<void> load(PublicService service) =>
-      run(() => _repository.getDetail(service));
+  Future<void> load(String slug) => run(() => _repository.getDetail(slug));
 }

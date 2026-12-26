@@ -48,98 +48,87 @@ class _CommunityBrowserState extends State<_CommunityBrowser> {
   @override
   Widget build(BuildContext context) => BlocBuilder<AuthCubit, AuthStatus>(
     bloc: getIt<AuthCubit>(),
-    builder: (context, auth) => AccountEditorScaffold(
-      title: context.l10n.community_browser_title,
-      description: context.l10n.community_browser_description,
-      backLabel: MaterialLocalizations.of(context).backButtonTooltip,
-      onBack: () => context.router.maybePop(),
-      body: auth != AuthStatus.authenticated
-          ? BaseEmptyWidget(message: context.l10n.sign_in_title)
-          : BlocBuilder<CommunityBrowseCubit, RequestState<CommunityOverview>>(
-              builder: (context, state) {
-                if (state.status == RequestStatus.loading &&
-                    state.data == null) {
-                  return const ListSkeleton();
-                }
-                if (state.status == RequestStatus.failure) {
-                  return BaseErrorWidget(
-                    failure: state.failure,
-                    onRetry: context.read<CommunityBrowseCubit>().load,
-                  );
-                }
-                final overview = state.data;
-                if (overview == null) return const SizedBox.shrink();
-                final rtl = Directionality.of(context) == TextDirection.rtl;
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (overview.communities.isEmpty)
-                      BaseEmptyWidget(
-                        message: context.l10n.community_browser_empty,
+    builder: (context, auth) =>
+        BlocBuilder<CommunityBrowseCubit, RequestState<CommunityOverview>>(
+          builder: (context, state) => AccountEditorScaffold(
+            title: context.l10n.community_browser_title,
+            description: context.l10n.community_browser_description,
+            backLabel: MaterialLocalizations.of(context).backButtonTooltip,
+            onBack: () => context.router.maybePop(),
+            body: auth != AuthStatus.authenticated
+                ? BaseEmptyWidget(message: context.l10n.sign_in_title)
+                : _body(context, state),
+          ),
+        ),
+  );
+  Widget _body(BuildContext context, RequestState<CommunityOverview> state) {
+    if (state.status == RequestStatus.loading && state.data == null) {
+      return const ListSkeleton();
+    }
+    if (state.status == RequestStatus.failure) {
+      return BaseErrorWidget(
+        failure: state.failure,
+        onRetry: context.read<CommunityBrowseCubit>().load,
+      );
+    }
+    final overview = state.data;
+    if (overview == null) return const SizedBox.shrink();
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (overview.communities.isEmpty)
+          BaseEmptyWidget(message: context.l10n.community_browser_empty),
+        for (final community in overview.communities)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Container(
+              key: ValueKey('community-browser-${community.id}'),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: context.colors.accountCardSurface,
+                borderRadius: BorderRadius.circular(AppRadius.card),
+                border: Border.all(color: context.colors.homeOutline),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(community.label(rtl), style: context.titleMedium),
+                  const SizedBox(height: 8),
+                  Text(
+                    context.l10n.community_member_count(community.membersCount),
+                  ),
+                  if (overview.joinedIds.contains(community.id)) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      overview.activeId == community.id
+                          ? context.l10n.community_active
+                          : context.l10n.community_joined,
+                      style: context.bodyMedium?.copyWith(
+                        color: context.colors.homeSelectedForeground,
                       ),
-                    for (final community in overview.communities)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Container(
-                          key: ValueKey('community-browser-${community.id}'),
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: context.colors.accountCardSurface,
-                            borderRadius: BorderRadius.circular(AppRadius.card),
-                            border: Border.all(
-                              color: context.colors.homeOutline,
-                            ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                community.label(rtl),
-                                style: context.titleMedium,
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                context.l10n.community_member_count(
-                                  community.membersCount,
-                                ),
-                              ),
-                              if (overview.joinedIds.contains(
-                                community.id,
-                              )) ...[
-                                const SizedBox(height: 8),
-                                Text(
-                                  overview.activeId == community.id
-                                      ? context.l10n.community_active
-                                      : context.l10n.community_joined,
-                                  style: context.bodyMedium?.copyWith(
-                                    color:
-                                        context.colors.homeSelectedForeground,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ),
-                    const SizedBox(height: 12),
-                    BaseElevatedButton.primary(
-                      key: const ValueKey('community-browser-join'),
-                      label: overview.hasJoined
-                          ? context.l10n.community_join_another
-                          : context.l10n.home_join_community,
-                      loading: _joining,
-                      onPressed: _join,
-                    ),
-                    TextButton(
-                      onPressed: state.status == RequestStatus.loading
-                          ? null
-                          : context.read<CommunityBrowseCubit>().load,
-                      child: Text(context.l10n.community_refresh),
                     ),
                   ],
-                );
-              },
+                ],
+              ),
             ),
-    ),
-  );
+          ),
+        const SizedBox(height: 12),
+        BaseElevatedButton.primary(
+          key: const ValueKey('community-browser-join'),
+          label: overview.hasJoined
+              ? context.l10n.community_join_another
+              : context.l10n.home_join_community,
+          loading: _joining,
+          onPressed: _join,
+        ),
+        TextButton(
+          onPressed: state.status == RequestStatus.loading
+              ? null
+              : context.read<CommunityBrowseCubit>().load,
+          child: Text(context.l10n.community_refresh),
+        ),
+      ],
+    );
+  }
 }

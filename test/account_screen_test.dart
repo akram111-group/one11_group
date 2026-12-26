@@ -138,6 +138,14 @@ void main() {
               );
               expect(tester.takeException(), isNull);
               expect(find.text('Angel Test'), findsOneWidget);
+              expect(
+                find.byKey(const ValueKey('account-row-personalDetails')),
+                findsOneWidget,
+              );
+              expect(
+                find.byKey(const ValueKey('account-row-emailMobile')),
+                findsNothing,
+              );
               final card = tester.getRect(
                 find.byKey(const ValueKey('account-profile-card')),
               );

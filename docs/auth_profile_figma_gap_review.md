@@ -94,8 +94,8 @@ was required for this decision.
 | Account summary metadata | Figma's payment-overdue count, password-changed age and unread-notification indicator are not populated by the current profile mapper. They need appropriate API sources; sample design values must not be invented. |
 
 The Personal Details design contains name, DOB, contact fields and optional photo;
-these are connected. Its Email and mobile Account row opens that same working
-editor. Optional profile nationality/job-title fields and signup photo/nationality
+these are connected. The Account screen now has a single Personal details row
+for editing these fields. Optional profile nationality/job-title fields and signup photo/nationality
 are not exposed as extra controls by those Figma forms; their absence is not a
 missing required control from the inspected design.
 

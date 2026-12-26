@@ -251,8 +251,8 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
                     bloc: _options,
                     builder: (context, state) {
                       if (state.status == RequestStatus.failure) {
-                        return SingleChildScrollView(
-                          child: BaseErrorWidget(
+                        return ErrorScrollView(
+                          error: BaseErrorWidget(
                             failure: state.failure,
                             onRetry: _load,
                           ),

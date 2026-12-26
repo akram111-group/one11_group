@@ -160,6 +160,8 @@ class _ApplicationsOverviewState extends State<_ApplicationsOverview> {
               .where((r) => r.owner.id == _owner)
               .firstOrNull
               ?.owner;
+          final failed =
+              widget.authenticated && state.status == RequestStatus.failure;
           final empty =
               widget.authenticated &&
               state.data != null &&
@@ -178,7 +180,12 @@ class _ApplicationsOverviewState extends State<_ApplicationsOverview> {
                     onRefresh: _refresh,
                     child: _ApplicationsScrollView(
                       controller: _scroll,
-                      emptyState: empty
+                      fillState: failed
+                          ? BaseErrorWidget(
+                              failure: state.failure,
+                              onRetry: _refresh,
+                            )
+                          : empty
                           ? _EmptyApplications(
                               filtered: records.isNotEmpty,
                               onStart: _start,
@@ -229,7 +236,7 @@ class _ApplicationsOverviewState extends State<_ApplicationsOverview> {
                               ],
                             ),
                           ),
-                          if (records.isNotEmpty) ...[
+                          if (!failed && records.isNotEmpty) ...[
                             SizedBox(height: 16.0.hMax),
                             SingleChildScrollView(
                               scrollDirection: Axis.horizontal,
@@ -425,7 +432,7 @@ class _ApplicationsOverviewState extends State<_ApplicationsOverview> {
                               ),
                             ),
                           ],
-                          if (!empty)
+                          if (!empty && !failed)
                             Padding(
                               padding: EdgeInsets.fromLTRB(
                                 24.0.wMin,
@@ -448,12 +455,6 @@ class _ApplicationsOverviewState extends State<_ApplicationsOverview> {
                                               .appointments_sign_in_action,
                                         ),
                                       ),
-                                    )
-                                  else if (state.status ==
-                                      RequestStatus.failure)
-                                    BaseErrorWidget(
-                                      failure: state.failure,
-                                      onRetry: _refresh,
                                     )
                                   else if (state.data == null)
                                     const ListSkeleton()
@@ -487,18 +488,18 @@ class _ApplicationsOverviewState extends State<_ApplicationsOverview> {
       );
 }
 
-/// Center the empty state in the space below the filters. Short screens and
+/// Center the empty or error state below the header and any filters.
 /// large text can still scroll the whole page, including the header.
 class _ApplicationsScrollView extends StatelessWidget {
   const _ApplicationsScrollView({
     required this.controller,
     required this.child,
-    required this.emptyState,
+    required this.fillState,
   });
 
   final ScrollController controller;
   final Widget child;
-  final Widget? emptyState;
+  final Widget? fillState;
 
   @override
   Widget build(BuildContext context) {
@@ -508,12 +509,12 @@ class _ApplicationsScrollView extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         SliverToBoxAdapter(child: child),
-        if (emptyState != null)
+        if (fillState != null)
           SliverFillRemaining(
             hasScrollBody: false,
             child: Padding(
               padding: EdgeInsets.fromLTRB(24, 24, 24, bottom),
-              child: Center(child: emptyState),
+              child: Center(child: fillState),
             ),
           )
         else

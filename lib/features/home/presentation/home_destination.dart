@@ -1,5 +1,4 @@
 enum HomeDestination {
-  unavailableService,
   services,
   signIn,
   safetyBox,
@@ -9,10 +8,6 @@ enum HomeDestination {
   support,
   news,
   suggestion,
-  citizenship,
-  attestation,
-  realEstate,
-  visaApplication,
   community,
   applications,
   appointments,

@@ -5,7 +5,6 @@ import '../../../../core/presentation/blocs/request/request_cubit.dart';
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/widgets/base_empty_widget.dart';
-import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
@@ -110,6 +109,17 @@ class _ListingViewState extends State<_ListingView> {
                 properties = data?.properties
                     .where((p) => p.matches(_filter))
                     .toList();
+            if (data == null && state.status == RequestStatus.failure) {
+              return PropertyScaffold(
+                key: const ValueKey('property-listing-screen'),
+                child: PropertyLoadError(
+                  key: const ValueKey('property-listing-scroll'),
+                  controller: _scroll,
+                  error: state.failure,
+                  onRetry: _load,
+                ),
+              );
+            }
             return PropertyScaffold(
               key: const ValueKey('property-listing-screen'),
               child: RefreshIndicator(
@@ -123,48 +133,46 @@ class _ListingViewState extends State<_ListingView> {
                     children: [
                       PropertyHeader(
                         onBack: () => PropertyNavigation.back(context),
-                        trailing: TextButton(
-                          key: const ValueKey('property-filters-button'),
-                          onPressed: _filters,
-                          style: TextButton.styleFrom(
-                            backgroundColor: context.colors.accountCardSurface,
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 14.0.wMin,
-                              vertical: 8.0.hMax,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              PropertyStyles.icon(
-                                context,
-                                'filters',
-                                size: 15,
-                                color: context.colors.onSurface,
-                              ),
-                              SizedBox(width: 6.0.wMin),
-                              Text(
-                                context.l10n.property_filters,
-                                style: PropertyStyles.text(
-                                  context,
-                                  AppTypography.propertyFilter,
+                        trailing: data == null
+                            ? null
+                            : TextButton(
+                                key: const ValueKey('property-filters-button'),
+                                onPressed: _filters,
+                                style: TextButton.styleFrom(
+                                  backgroundColor:
+                                      context.colors.accountCardSurface,
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 14.0.wMin,
+                                    vertical: 8.0.hMax,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    PropertyStyles.icon(
+                                      context,
+                                      'filters',
+                                      size: 15,
+                                      color: context.colors.onSurface,
+                                    ),
+                                    SizedBox(width: 6.0.wMin),
+                                    Text(
+                                      context.l10n.property_filters,
+                                      style: PropertyStyles.text(
+                                        context,
+                                        AppTypography.propertyFilter,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ],
-                          ),
-                        ),
                       ),
                       if (data == null)
                         Padding(
                           padding: EdgeInsets.all(24.0.wMin),
-                          child: state.status == RequestStatus.failure
-                              ? BaseErrorWidget(
-                                  failure: state.failure,
-                                  onRetry: _load,
-                                )
-                              : const Center(
-                                  child: CircularProgressIndicator.adaptive(),
-                                ),
+                          child: const Center(
+                            child: CircularProgressIndicator.adaptive(),
+                          ),
                         )
                       else ...[
                         Padding(

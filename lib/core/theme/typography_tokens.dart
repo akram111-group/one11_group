@@ -647,9 +647,9 @@ abstract final class AppTypography {
     letterSpacing: -0.08,
   );
   static const homeNavigation = TextStyle(
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: FontWeight.w500,
-    height: 1.2,
+    height: 1,
     letterSpacing: -0.08,
   );
   static const homeKicker = TextStyle(

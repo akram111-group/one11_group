@@ -8,7 +8,7 @@ import '../../../../core/presentation/blocs/request/request_cubit.dart';
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
-import '../../../../core/presentation/widgets/request_builder.dart';
+import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
@@ -140,7 +140,7 @@ class _PersonalDetailsViewState extends State<_PersonalDetailsView> {
     },
     child: BlocConsumer<PersonalDetailsCubit, RequestState<PersonalDetails>>(
       listener: (context, state) {
-        if (state.status == RequestStatus.failure) {
+        if (state.status == RequestStatus.failure && state.data != null) {
           _submitted = false;
           getIt<NavigationService>().showMessage(
             state.failure!.localizedMessage(context),
@@ -155,11 +155,12 @@ class _PersonalDetailsViewState extends State<_PersonalDetailsView> {
         if (data == null) {
           return AccountEditorScaffold(
             onBack: () => context.router.maybePop(),
-            body: RequestBuilder<PersonalDetails>(
-              cubit: context.read<PersonalDetailsCubit>(),
-              onRetry: context.read<PersonalDetailsCubit>().load,
-              builder: (_, _) => const SizedBox.shrink(),
-            ),
+            body: state.status == RequestStatus.failure
+                ? BaseErrorWidget(
+                    failure: state.failure,
+                    onRetry: context.read<PersonalDetailsCubit>().load,
+                  )
+                : const Center(child: CircularProgressIndicator.adaptive()),
           );
         }
         final busy = state.status == RequestStatus.loading;

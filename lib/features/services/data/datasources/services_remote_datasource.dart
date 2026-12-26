@@ -22,6 +22,10 @@ abstract class ServicesRemoteDataSource {
   @Extra({AuthInterceptor.skipAuth: true})
   Future<HttpResponse<dynamic>> detail(@Path('slug') String slug);
 
+  @GET('active-country-dictionaries')
+  @Extra({AuthInterceptor.skipAuth: true})
+  Future<HttpResponse<dynamic>> dictionary();
+
   @GET('services/category')
   Future<HttpResponse<dynamic>> categories();
 

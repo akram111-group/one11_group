@@ -158,8 +158,8 @@ class _NewsArticleViewState extends State<_NewsArticleView> {
                             ),
                             Expanded(
                               child: state.status == RequestStatus.failure
-                                  ? SingleChildScrollView(
-                                      child: BaseErrorWidget(
+                                  ? ErrorScrollView(
+                                      error: BaseErrorWidget(
                                         failure: state.failure,
                                         onRetry: () => context
                                             .read<NewsArticleCubit>()
