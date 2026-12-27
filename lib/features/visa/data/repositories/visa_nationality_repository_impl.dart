@@ -2,7 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:injectable/injectable.dart';
 import '../../../../core/data/repositories/base_repository_impl.dart';
 import '../../../../core/domain/entities/failures.dart';
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../account/data/datasources/profile_remote_datasource.dart';
 import '../../domain/repositories/visa_nationality_repository.dart';
 
@@ -11,7 +11,7 @@ class VisaNationalityRepositoryImpl extends BaseRepositoryImpl
     implements VisaNationalityRepository {
   VisaNationalityRepositoryImpl(this.remote, this.auth);
   final ProfileRemoteDataSource remote;
-  final AuthCubit auth;
+  final AuthBloc auth;
   static String _code(Object? value) {
     if (value is! String || !RegExp(r'^[a-zA-Z]{2}$').hasMatch(value.trim())) {
       throw const FormatException('Two-letter country code required');

@@ -1,37 +1,38 @@
 import 'dart:async';
-import 'package:dartz/dartz.dart' show Unit;
+
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:local_auth/local_auth.dart';
+
 import '../../../../core/data/models/enum/languages_enum.dart';
-import '../../../../core/data/utils/app_settings.dart';
 import '../../../../core/domain/entities/failures.dart';
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
+import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/presentation/widgets/base_sheet/base_sheet.dart';
-import '../../../../core/presentation/widgets/request_builder.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../injection.dart';
+import '../../../auth/data/services/biometric_login_service.dart';
+import '../../../auth/presentation/blocs/biometric_access/biometric_access_bloc.dart';
+import '../../../auth/presentation/blocs/logout/logout_bloc.dart';
+import '../../../auth/presentation/widgets/biometric_login_feedback.dart';
+import '../../../community/presentation/widgets/community_sheet.dart';
+import '../../../notifications/presentation/blocs/push/push_bloc.dart';
+import '../../../notifications/presentation/notification_inbox.dart';
+import '../../../safety_box/domain/entities/safety_box_pin_status.dart';
+import '../../../settings/presentation/blocs/settings/settings_bloc.dart';
+import '../../../suggestion/presentation/widgets/suggestion_sheet.dart';
 import '../../domain/entities/account_overview.dart';
 import '../../domain/entities/personal_details.dart';
-import '../../../auth/presentation/blocs/logout_cubit.dart';
-import '../../../auth/data/services/biometric_login_service.dart';
-import '../../../auth/presentation/widgets/biometric_login_feedback.dart';
-import 'package:local_auth/local_auth.dart';
-import '../../../suggestion/presentation/widgets/suggestion_sheet.dart';
-import '../../../community/presentation/widgets/community_sheet.dart';
-import '../../../notifications/presentation/notification_inbox.dart';
-import '../../../notifications/presentation/push_controller.dart';
 import '../account_destination.dart';
-import '../blocs/account_cubit.dart';
+import '../blocs/account/account_bloc.dart';
 import '../widgets/account_content.dart';
 import '../widgets/delete_account_dialog.dart';
 import 'account_security_screen.dart';
-import '../../../safety_box/domain/entities/safety_box_pin_status.dart';
 
 @RoutePage()
 class AccountOverviewScreen extends StatefulWidget {
@@ -48,7 +49,7 @@ class _AccountOverviewScreenState extends State<AccountOverviewScreen> {
   }
 
   Future<void> _restoreSession() async {
-    final auth = getIt<AuthCubit>();
+    final auth = getIt<AuthBloc>();
     if (auth.state != AuthStatus.unknown) return;
     try {
       await auth.restore();
@@ -62,12 +63,12 @@ class _AccountOverviewScreenState extends State<AccountOverviewScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<AuthCubit, AuthStatus>(
-    bloc: getIt<AuthCubit>(),
+  Widget build(BuildContext context) => BlocBuilder<AuthBloc, AuthStatus>(
+    bloc: getIt<AuthBloc>(),
     builder: (context, status) => status == AuthStatus.authenticated
         ? BlocProvider(
-            key: ValueKey(getIt<AuthCubit>().revision),
-            create: (_) => getIt<AccountCubit>()..load(),
+            key: ValueKey(getIt<AuthBloc>().revision),
+            create: (_) => getIt<AccountBloc>()..add(AccountRequested()),
             child: const _AccountBody(guest: false),
           )
         : const _AccountBody(guest: true),
@@ -82,16 +83,15 @@ class _AccountBody extends StatefulWidget {
 }
 
 class _AccountBodyState extends State<_AccountBody> {
-  final _logout = getIt<LogoutCubit>();
-  final _push = getIt.isRegistered<PushController>()
-      ? getIt<PushController>()
-      : null;
+  final _logout = getIt<LogoutBloc>();
+  final _push = getIt.isRegistered<PushBloc>() ? getIt<PushBloc>() : null;
 
-  void _pushChanged() {
+  StreamSubscription<PushState>? _pushUpdates;
+  void _pushChanged(PushState state) {
     if (mounted) setState(() {});
   }
 
-  final _biometrics = getIt<BiometricLoginService>();
+  final _biometrics = getIt<BiometricAccessBloc>();
   bool _biometricEnabled = false, _biometricBusy = true;
   List<BiometricType> _biometricTypes = [];
   bool _signingOut = false;
@@ -104,26 +104,27 @@ class _AccountBodyState extends State<_AccountBody> {
   @override
   void initState() {
     super.initState();
-    _push?.addListener(_pushChanged);
+    _pushUpdates = _push?.stream.listen(_pushChanged);
     unawaited(_loadBiometrics());
   }
 
   Future<void> _loadBiometrics() async {
-    try {
-      final enabled = await _biometrics.isEnabled();
-      final types = enabled
-          ? await _biometrics.availableBiometrics()
-          : <BiometricType>[];
-      if (mounted) {
-        setState(() {
-          _biometricEnabled = enabled;
-          _biometricTypes = types;
-        });
-      }
-    } on Exception {
-      // Keep off if local settings cannot be read.
-    } finally {
-      if (mounted) setState(() => _biometricBusy = false);
+    final completed = _biometrics.stream
+        .where((state) => state is BiometricAccessReady)
+        .take(1)
+        .drain<void>();
+    _biometrics.add(const BiometricAccessRequested(forSignIn: false));
+    await completed;
+    if (!mounted) return;
+    if (_biometrics.state case BiometricAccessReady(
+      :final enabled,
+      :final types,
+    )) {
+      setState(() {
+        _biometricEnabled = enabled;
+        _biometricTypes = types;
+        _biometricBusy = false;
+      });
     }
   }
 
@@ -132,10 +133,21 @@ class _AccountBodyState extends State<_AccountBody> {
     setState(() => _biometricBusy = true);
     try {
       final enabling = !_biometricEnabled;
-      final result = enabling
-          ? await _biometrics.enable(context.l10n.biometric_enable_reason)
-          : await _biometrics.disable();
+      final completed = _biometrics.stream
+          .where((state) => state is BiometricAccessCompleted)
+          .take(1)
+          .drain<void>();
+      _biometrics.add(
+        BiometricPreferenceRequested(
+          enable: enabling,
+          reason: context.l10n.biometric_enable_reason,
+        ),
+      );
+      await completed;
       if (!mounted) return;
+      final outcome = _biometrics.state;
+      if (outcome is! BiometricAccessCompleted) return;
+      final result = outcome.result;
       final error = biometricLoginError(context, result);
       if (error != null) {
         getIt<NavigationService>().showMessage(
@@ -145,16 +157,7 @@ class _AccountBodyState extends State<_AccountBody> {
         );
       }
       if (result == BiometricLoginResult.success) {
-        final enabled = await _biometrics.isEnabled();
-        final types = enabled
-            ? await _biometrics.availableBiometrics()
-            : <BiometricType>[];
-        if (mounted) {
-          setState(() {
-            _biometricEnabled = enabled;
-            _biometricTypes = types;
-          });
-        }
+        await _loadBiometrics();
       } else if (enabling &&
           result == BiometricLoginResult.invalidSession &&
           mounted) {
@@ -178,7 +181,8 @@ class _AccountBodyState extends State<_AccountBody> {
 
   @override
   void dispose() {
-    _push?.removeListener(_pushChanged);
+    unawaited(_biometrics.close());
+    unawaited(_pushUpdates?.cancel());
     unawaited(_logout.close());
     super.dispose();
   }
@@ -200,7 +204,7 @@ class _AccountBodyState extends State<_AccountBody> {
   }
 
   Future<void> _language() async {
-    final settings = getIt<AppSettings>();
+    final settings = getIt<SettingsBloc>();
     final selected = await BaseSheet.show<LanguageEnum>(
       context,
       useRootNavigator: true,
@@ -225,7 +229,7 @@ class _AccountBodyState extends State<_AccountBody> {
       ),
     );
     if (mounted && selected != null) {
-      await _savePreference(() => settings.setLanguage(selected));
+      settings.add(SettingsLanguageChanged(selected));
     }
   }
 
@@ -253,11 +257,18 @@ class _AccountBodyState extends State<_AccountBody> {
       if (confirmed != true || !mounted) return;
       await _savePreference(() async {
         final router = context.router.root;
-        final auth = getIt<AuthCubit>();
+        final auth = getIt<AuthBloc>();
         final revision = auth.revision;
         await _push?.beforeLogout();
         if (revision != auth.revision || !mounted) return;
-        await _logout.logout();
+        final completed = _logout.stream
+            .where(
+              (state) => state is LogoutSuccessful || state is LogoutFailure,
+            )
+            .take(1)
+            .drain<void>();
+        _logout.add(LogoutRequested());
+        await completed;
         if (!mounted) return;
         final failure = _logout.state.failure;
         if (failure != null) {
@@ -265,7 +276,7 @@ class _AccountBodyState extends State<_AccountBody> {
             failure.localizedMessage(context),
           );
         }
-        if (getIt<AuthCubit>().state == AuthStatus.unauthenticated) {
+        if (getIt<AuthBloc>().state == AuthStatus.unauthenticated) {
           await router.replaceAll([SignInRoute()]);
         }
       });
@@ -286,7 +297,7 @@ class _AccountBodyState extends State<_AccountBody> {
       final mode = context.theme.brightness == Brightness.dark
           ? ThemeMode.light
           : ThemeMode.dark;
-      await _savePreference(() => getIt<AppSettings>().setThemeMode(mode));
+      getIt<SettingsBloc>().add(SettingsThemeChanged(mode));
       return;
     }
     if (destination == AccountDestination.suggestion) {
@@ -305,7 +316,7 @@ class _AccountBodyState extends State<_AccountBody> {
       try {
         final joined = await CommunitySheet.show(context);
         if (mounted && joined && !widget.guest) {
-          await context.read<AccountCubit>().load();
+          context.read<AccountBloc>().add(AccountRequested());
         }
       } finally {
         _communityOpen = false;
@@ -364,7 +375,9 @@ class _AccountBodyState extends State<_AccountBody> {
       final saved = await context.router.root.push<PersonalDetails>(
         const PersonalDetailsRoute(),
       );
-      if (mounted && saved != null) await context.read<AccountCubit>().load();
+      if (mounted && saved != null) {
+        context.read<AccountBloc>().add(AccountRequested());
+      }
       return;
     }
     if (destination == AccountDestination.safetyBoxPin) {
@@ -373,7 +386,9 @@ class _AccountBodyState extends State<_AccountBody> {
             ? AccountSecurityRoute(action: AccountSecurityAction.changePin)
             : const SafetyBoxPinRoute(),
       );
-      if (mounted && saved == true) await context.read<AccountCubit>().load();
+      if (mounted && saved == true) {
+        context.read<AccountBloc>().add(AccountRequested());
+      }
       return;
     }
     if (destination == AccountDestination.password) {
@@ -401,8 +416,8 @@ class _AccountBodyState extends State<_AccountBody> {
       return;
     }
     if (destination == AccountDestination.notificationPreference) {
-      await context.read<AccountCubit>().updatePreferences(
-        notifications: !data.notificationsEnabled,
+      context.read<AccountBloc>().add(
+        AccountPreferencesChanged(notifications: !data.notificationsEnabled),
       );
       return;
     }
@@ -412,7 +427,7 @@ class _AccountBodyState extends State<_AccountBody> {
   }
 
   Widget _content(AccountOverview overview, {bool busy = false}) =>
-      BlocBuilder<LogoutCubit, RequestState<Unit>>(
+      BlocBuilder<LogoutBloc, LogoutState>(
         bloc: _logout,
         builder: (context, state) => AccountContent(
           overview: _push == null
@@ -423,7 +438,7 @@ class _AccountBodyState extends State<_AccountBody> {
           unreadCount: widget.guest ? null : _push?.unreadCount,
           guest: widget.guest,
           busy: busy || (_push?.busy ?? false),
-          signOutBusy: state.status == RequestStatus.loading,
+          signOutBusy: state is LogoutLoading,
           biometricEnabled: _biometricEnabled,
           biometricBusy: _biometricBusy,
           biometricLabel: _biometricTypes.isEmpty
@@ -460,24 +475,38 @@ class _AccountBodyState extends State<_AccountBody> {
               constraints: const BoxConstraints(maxWidth: 600),
               child: widget.guest
                   ? _content(const AccountOverview.guest())
-                  : BlocListener<AccountCubit, RequestState<AccountOverview>>(
+                  : BlocListener<AccountBloc, AccountState>(
                       listenWhen: (_, state) =>
-                          state.status == RequestStatus.failure &&
-                          state.data != null,
+                          state is AccountFailure && state.data != null,
                       listener: (context, state) =>
                           getIt<NavigationService>().showMessage(
                             state.failure!.localizedMessage(context),
                           ),
-                      child: RequestBuilder<AccountOverview>(
-                        retainData: true,
-                        cubit: context.read<AccountCubit>(),
-                        onRetry: context.read<AccountCubit>().load,
-                        builder: (context, overview) => _content(
-                          overview!,
-                          busy:
-                              context.read<AccountCubit>().state.status ==
-                              RequestStatus.loading,
-                        ),
+                      child: BlocBuilder<AccountBloc, AccountState>(
+                        bloc: context.read<AccountBloc>(),
+                        builder: (context, state) {
+                          if (state is AccountInitial) {
+                            return const SizedBox.shrink();
+                          }
+                          if (state is AccountLoading && state.data == null) {
+                            return const Center(
+                              child: CircularProgressIndicator.adaptive(),
+                            );
+                          }
+                          if (state is AccountFailure && state.data == null) {
+                            return BaseErrorWidget(
+                              failure: state.failure,
+                              onRetry: () => context.read<AccountBloc>().add(
+                                AccountRequested(),
+                              ),
+                            );
+                          }
+                          final overview = state.data!;
+                          return _content(
+                            overview,
+                            busy: state is AccountLoading,
+                          );
+                        },
                       ),
                     ),
             ),

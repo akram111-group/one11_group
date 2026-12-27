@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../injection.dart';
 import '../../data/repositories/application_task_answers.dart';
 import '../../domain/entities/application.dart';
+import '../blocs/application_answer/application_answer_bloc.dart';
 import '../widgets/application_components.dart';
 import '../widgets/applications_styles.dart';
 
@@ -29,6 +30,7 @@ class ApplicationAnswerScreen extends StatefulWidget {
 }
 
 class _ApplicationAnswerScreenState extends State<ApplicationAnswerScreen> {
+  late final _answer = getIt<ApplicationAnswerBloc>(param1: widget.answers);
   final _text = TextEditingController();
   final _scroll = ScrollController();
   DateTime? _slot;
@@ -40,6 +42,7 @@ class _ApplicationAnswerScreenState extends State<ApplicationAnswerScreen> {
 
   @override
   void dispose() {
+    _answer.close();
     _text.dispose();
     _scroll.dispose();
     super.dispose();
@@ -54,7 +57,7 @@ class _ApplicationAnswerScreenState extends State<ApplicationAnswerScreen> {
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
-  Future<void> _proceed({required bool send}) async {
+  void _proceed({required bool send}) {
     if (_sending || send != _review || !widget.answers.active) return;
     final l = context.l10n;
     if (_appointment &&
@@ -71,14 +74,20 @@ class _ApplicationAnswerScreenState extends State<ApplicationAnswerScreen> {
       return;
     }
     setState(() => _sending = true);
-    final result = await widget.answers.submit(
-      widget.application.id,
-      widget.task,
-      text: _text.text,
-      slot: _slot,
+    _answer.add(
+      ApplicationAnswerSubmitted(
+        applicationId: widget.application.id,
+        task: widget.task,
+        text: _text.text,
+        slot: _slot,
+      ),
     );
-    if (!mounted || !widget.answers.active) return;
-    if (result == AnswerResult.invalid || result == AnswerResult.unavailable) {
+  }
+
+  void _onResult(BuildContext context, ApplicationAnswerState state) {
+    if (state is ApplicationAnswerLoading || !widget.answers.active) return;
+    final l = context.l10n;
+    if (state case ApplicationAnswerFailure(:final result)) {
       _sending = false;
       _showReview(
         false,
@@ -88,7 +97,9 @@ class _ApplicationAnswerScreenState extends State<ApplicationAnswerScreen> {
       );
       return;
     }
-    Navigator.of(context).pop(result);
+    if (state case ApplicationAnswerCompleted(:final result)) {
+      Navigator.of(context).pop(result);
+    }
   }
 
   String _when(DateTime slot) {
@@ -149,140 +160,145 @@ class _ApplicationAnswerScreenState extends State<ApplicationAnswerScreen> {
     final l = context.l10n;
     final rtl = ApplicationsStyles.rtl(context);
     final app = widget.application;
-    return BlocBuilder<AuthCubit, AuthStatus>(
-      bloc: getIt<AuthCubit>(),
-      builder: (context, _) {
-        final active = widget.answers.active;
-        return PopScope(
-          canPop: !_sending || !active,
-          child: Scaffold(
-            appBar: AppBar(
-              automaticallyImplyLeading: false,
-              leading: _sending && active ? null : const CloseButton(),
-              title: Text(
-                _appointment
-                    ? (_review ? l.booking_review : l.task_choose)
-                    : (_review ? l.task_review : l.task_answer),
-                style: context.titleMedium,
+    return BlocListener<ApplicationAnswerBloc, ApplicationAnswerState>(
+      bloc: _answer,
+      listener: _onResult,
+      child: BlocBuilder<AuthBloc, AuthStatus>(
+        bloc: getIt<AuthBloc>(),
+        builder: (context, _) {
+          final active = widget.answers.active;
+          return PopScope(
+            canPop: !_sending || !active,
+            child: Scaffold(
+              appBar: AppBar(
+                automaticallyImplyLeading: false,
+                leading: _sending && active ? null : const CloseButton(),
+                title: Text(
+                  _appointment
+                      ? (_review ? l.booking_review : l.task_choose)
+                      : (_review ? l.task_review : l.task_answer),
+                  style: context.titleMedium,
+                ),
               ),
-            ),
-            body: SafeArea(
-              child: !active
-                  ? Center(child: Text(l.applications_sign_in))
-                  : Align(
-                      alignment: Alignment.topCenter,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 480),
-                        child: ListView(
-                          controller: _scroll,
-                          padding: const EdgeInsets.fromLTRB(22, 12, 22, 32),
-                          children: [
-                            Text(
-                              '${app.reference ?? app.id} · ${app.label(rtl)}',
-                              style: context.bodySmall?.copyWith(
-                                color: context.colors.accountSupportingText,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              widget.task.label(rtl),
-                              style: context.titleLarge?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-                            if (_appointment || _review)
-                              ApplicationPanel(
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: _appointment
-                                      ? _meetingFields()
-                                      : [
-                                          Text(
-                                            l.intake_answer,
-                                            style: context.bodySmall,
-                                          ),
-                                          const SizedBox(height: 8),
-                                          Text(
-                                            _text.text.trim(),
-                                            style: context.bodyLarge,
-                                          ),
-                                        ],
+              body: SafeArea(
+                child: !active
+                    ? Center(child: Text(l.applications_sign_in))
+                    : Align(
+                        alignment: Alignment.topCenter,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 480),
+                          child: ListView(
+                            controller: _scroll,
+                            padding: const EdgeInsets.fromLTRB(22, 12, 22, 32),
+                            children: [
+                              Text(
+                                '${app.reference ?? app.id} · ${app.label(rtl)}',
+                                style: context.bodySmall?.copyWith(
+                                  color: context.colors.accountSupportingText,
                                 ),
-                              )
-                            else
-                              TextField(
-                                key: const ValueKey('task-text'),
-                                controller: _text,
-                                minLines: 3,
-                                maxLines: 8,
-                                keyboardType: TextInputType.multiline,
-                                decoration: InputDecoration(
-                                  hintText: l.intake_answer,
-                                  filled: true,
-                                  fillColor: context.colors.accountCardSurface,
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(18),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                widget.task.label(rtl),
+                                style: context.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 20),
+                              if (_appointment || _review)
+                                ApplicationPanel(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: _appointment
+                                        ? _meetingFields()
+                                        : [
+                                            Text(
+                                              l.intake_answer,
+                                              style: context.bodySmall,
+                                            ),
+                                            const SizedBox(height: 8),
+                                            Text(
+                                              _text.text.trim(),
+                                              style: context.bodyLarge,
+                                            ),
+                                          ],
+                                  ),
+                                )
+                              else
+                                TextField(
+                                  key: const ValueKey('task-text'),
+                                  controller: _text,
+                                  minLines: 3,
+                                  maxLines: 8,
+                                  keyboardType: TextInputType.multiline,
+                                  decoration: InputDecoration(
+                                    hintText: l.intake_answer,
+                                    filled: true,
+                                    fillColor:
+                                        context.colors.accountCardSurface,
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(18),
+                                    ),
+                                  ),
+                                  onChanged: (_) {
+                                    if (_error != null) {
+                                      setState(() => _error = null);
+                                    }
+                                  },
+                                ),
+                              if (_error != null) ...[
+                                const SizedBox(height: 12),
+                                Semantics(
+                                  liveRegion: true,
+                                  child: Text(
+                                    _error!,
+                                    style: context.bodyMedium?.copyWith(
+                                      color: context.colors.error,
+                                    ),
                                   ),
                                 ),
-                                onChanged: (_) {
-                                  if (_error != null) {
-                                    setState(() => _error = null);
-                                  }
-                                },
-                              ),
-                            if (_error != null) ...[
-                              const SizedBox(height: 12),
-                              Semantics(
-                                liveRegion: true,
-                                child: Text(
-                                  _error!,
-                                  style: context.bodyMedium?.copyWith(
-                                    color: context.colors.error,
-                                  ),
+                              ],
+                              const SizedBox(height: 22),
+                              if (_review) ...[
+                                BaseElevatedButton.primary(
+                                  key: const ValueKey('task-send'),
+                                  label: _appointment
+                                      ? l.booking_send
+                                      : l.task_send,
+                                  loading: _sending,
+                                  onPressed: () => _proceed(send: true),
                                 ),
-                              ),
+                                const SizedBox(height: 12),
+                                BaseElevatedButton.outline(
+                                  key: const ValueKey('task-edit'),
+                                  label: _appointment
+                                      ? l.booking_edit
+                                      : l.task_edit,
+                                  onPressed: _sending
+                                      ? null
+                                      : () => _showReview(false),
+                                ),
+                              ] else if (!_appointment ||
+                                  widget.answers
+                                      .available(widget.task)
+                                      .isNotEmpty)
+                                BaseElevatedButton.primary(
+                                  key: const ValueKey('task-review'),
+                                  label: _appointment
+                                      ? l.booking_review
+                                      : l.task_review,
+                                  onPressed: () => _proceed(send: false),
+                                ),
                             ],
-                            const SizedBox(height: 22),
-                            if (_review) ...[
-                              BaseElevatedButton.primary(
-                                key: const ValueKey('task-send'),
-                                label: _appointment
-                                    ? l.booking_send
-                                    : l.task_send,
-                                loading: _sending,
-                                onPressed: () => _proceed(send: true),
-                              ),
-                              const SizedBox(height: 12),
-                              BaseElevatedButton.outline(
-                                key: const ValueKey('task-edit'),
-                                label: _appointment
-                                    ? l.booking_edit
-                                    : l.task_edit,
-                                onPressed: _sending
-                                    ? null
-                                    : () => _showReview(false),
-                              ),
-                            ] else if (!_appointment ||
-                                widget.answers
-                                    .available(widget.task)
-                                    .isNotEmpty)
-                              BaseElevatedButton.primary(
-                                key: const ValueKey('task-review'),
-                                label: _appointment
-                                    ? l.booking_review
-                                    : l.task_review,
-                                onPressed: () => _proceed(send: false),
-                              ),
-                          ],
+                          ),
                         ),
                       ),
-                    ),
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

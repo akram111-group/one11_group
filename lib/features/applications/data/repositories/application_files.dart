@@ -7,7 +7,7 @@ import '../../../../core/data/repositories/base_repository_impl.dart';
 import '../../../../core/data/utils/api_fields.dart';
 import '../../../../core/data/utils/network/interceptor/auth_interceptor.dart';
 import '../../../../core/domain/entities/failures.dart';
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../../core/utils/files/file_utils.dart';
 import '../../../../core/utils/media_picker_utils.dart';
 import '../../domain/entities/application.dart';
@@ -96,7 +96,7 @@ class ApplicationFiles extends BaseRepositoryImpl {
   ApplicationFiles(this.dio, this.apps, this.auth) : revision = auth.revision;
   final Dio dio;
   final ApplicationsRepository apps;
-  final AuthCubit auth;
+  final AuthBloc auth;
   final int revision;
   bool _busy = false;
   bool get current =>

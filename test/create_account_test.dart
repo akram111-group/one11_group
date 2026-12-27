@@ -12,15 +12,14 @@ import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
-import 'package:one11_group/core/presentation/blocs/request/request_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/features/auth/data/repositories/pending_registration_repository.dart';
 import 'package:one11_group/features/auth/domain/entities/registration_details.dart';
 import 'package:one11_group/features/auth/domain/entities/registration_result.dart';
 import 'package:one11_group/features/auth/domain/repositories/registration_repository.dart';
 import 'package:one11_group/features/auth/presentation/auth_destination.dart';
-import 'package:one11_group/features/auth/presentation/blocs/create_account_cubit.dart';
+import 'package:one11_group/features/auth/presentation/blocs/create_account/create_account_bloc.dart';
 import 'package:one11_group/features/auth/presentation/screens/create_account_screen.dart';
 import 'package:one11_group/features/auth/presentation/widgets/registration_consent.dart';
 import 'package:one11_group/injection.dart';
@@ -289,7 +288,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(destinations, [AuthDestination.signIn]);
       expect(find.textContaining('verification code sent'), findsNothing);
-      expect(getIt<AuthCubit>().state, isNot(AuthStatus.authenticated));
+      expect(getIt<AuthBloc>().state, isNot(AuthStatus.authenticated));
       expect(await getIt<TokenStorage>().read(), isNull);
     },
   );
@@ -436,7 +435,7 @@ void main() {
         findsOneWidget,
       );
       expect(await getIt<TokenStorage>().read(), isNull);
-      expect(getIt<AuthCubit>().state, isNot(AuthStatus.authenticated));
+      expect(getIt<AuthBloc>().state, isNot(AuthStatus.authenticated));
     },
   );
 
@@ -503,12 +502,18 @@ void main() {
 
   test('pending repository never sends a code or creates a session', () async {
     final storage = TokenStorage(const FlutterSecureStorage());
-    final auth = AuthCubit(storage);
-    final cubit = CreateAccountCubit(PendingRegistrationRepository(), auth);
-    addTearDown(cubit.close);
+    final auth = AuthBloc(storage: storage);
+    final bloc = CreateAccountBloc(
+      registrationRepository: PendingRegistrationRepository(),
+      session: auth,
+    );
+    addTearDown(bloc.close);
     addTearDown(auth.close);
-    await cubit.registerWithUaePass(acceptedTerms: true);
-    expect(cubit.state.status, RequestStatus.failure);
+    bloc.add(CreateAccountWithUaePassRequested(acceptedTerms: true));
+    await bloc.stream.firstWhere(
+      (s) => s is CreateAccountSuccessful || s is CreateAccountFailure,
+    );
+    expect(bloc.state, isA<CreateAccountFailure>());
     expect(await storage.read(), isNull);
     expect(auth.state, isNot(AuthStatus.authenticated));
   });
@@ -518,11 +523,14 @@ void main() {
     () async {
       final repository = _RegistrationRepository();
       final storage = TokenStorage(const FlutterSecureStorage());
-      final auth = AuthCubit(storage);
-      final cubit = CreateAccountCubit(repository, auth);
+      final auth = AuthBloc(storage: storage);
+      final bloc = CreateAccountBloc(
+        registrationRepository: repository,
+        session: auth,
+      );
       addTearDown(auth.close);
-      final request = cubit.registerWithUaePass(acceptedTerms: true);
-      await cubit.close();
+      bloc.add(CreateAccountWithUaePassRequested(acceptedTerms: true));
+      await bloc.close();
       repository.response.complete(
         const Right(
           RegistrationAuthenticated(
@@ -530,7 +538,7 @@ void main() {
           ),
         ),
       );
-      await request;
+      await pumpEventQueue();
       expect(await storage.read(), isNull);
       expect(auth.state, isNot(AuthStatus.authenticated));
     },
@@ -539,11 +547,14 @@ void main() {
   test('a real verified outcome uses secure shared authentication', () async {
     final repository = _RegistrationRepository();
     final storage = TokenStorage(const FlutterSecureStorage());
-    final auth = AuthCubit(storage);
-    final cubit = CreateAccountCubit(repository, auth);
-    addTearDown(cubit.close);
+    final auth = AuthBloc(storage: storage);
+    final bloc = CreateAccountBloc(
+      registrationRepository: repository,
+      session: auth,
+    );
+    addTearDown(bloc.close);
     addTearDown(auth.close);
-    final request = cubit.registerWithUaePass(acceptedTerms: true);
+    bloc.add(CreateAccountWithUaePassRequested(acceptedTerms: true));
     repository.response.complete(
       const Right(
         RegistrationAuthenticated(
@@ -551,7 +562,7 @@ void main() {
         ),
       ),
     );
-    await request;
+    await pumpEventQueue();
     expect(auth.state, AuthStatus.authenticated);
     expect((await storage.read())!.accessToken, 'test-only-token');
   });

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../injection.dart';
@@ -141,8 +141,8 @@ class _FamilyMemberState extends State<FamilyMemberScreen> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return BlocBuilder<AuthCubit, AuthStatus>(
-      bloc: getIt<AuthCubit>(),
+    return BlocBuilder<AuthBloc, AuthStatus>(
+      bloc: getIt<AuthBloc>(),
       builder: (_, status) => PopScope(
         canPop: !_busy || !_active,
         child: Scaffold(

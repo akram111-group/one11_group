@@ -29,7 +29,7 @@ endpoint, not passport-file upload, passport-number/date editing or visa rules.
   Visa screen re-fetches the backend default. Same-screen refresh preserves valid
   working selections; there is no global cached authUser/permissions object.
 
-Uses ProfileRemoteDataSource → VisaNationalityRepository → VisaSelectionCubit →
+Uses ProfileRemoteDataSource → VisaNationalityRepository → VisaSelectionBloc →
 existing Visa selectors and English/Arabic feedback. Existing guest design
 defaults remain intact. Visa eligibility/rules and country-catalogue APIs remain
 separate integrations; this endpoint does not make those rules live data.

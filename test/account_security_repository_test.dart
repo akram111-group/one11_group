@@ -9,7 +9,7 @@ import 'package:one11_group/core/data/utils/configuration.dart';
 import 'package:one11_group/core/data/utils/network/interceptor/auth_interceptor.dart';
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/features/account/data/datasources/profile_remote_datasource.dart';
 import 'package:one11_group/features/account/data/repositories/account_security_repository_impl.dart';
 import 'package:one11_group/features/account/domain/entities/password_change.dart';
@@ -63,7 +63,7 @@ class SecurityAdapter implements HttpClientAdapter {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late SecurityAdapter adapter;
-  late AuthCubit auth;
+  late AuthBloc auth;
   late TokenStorage storage;
   late Dio dio;
   late AccountSecurityRepositoryImpl repository;
@@ -76,7 +76,7 @@ void main() {
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
     storage = TokenStorage(const FlutterSecureStorage());
-    auth = AuthCubit(storage);
+    auth = AuthBloc(storage: storage);
     await auth.signIn(
       const SessionTokens(accessToken: 'security-fixture-session'),
     );

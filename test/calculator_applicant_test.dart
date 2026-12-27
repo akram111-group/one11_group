@@ -7,7 +7,7 @@ import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/core/presentation/widgets/buttons/base_elevated_button.dart';
 import 'package:one11_group/features/calculator/domain/entities/calculator_applicant.dart';
 import 'package:one11_group/features/calculator/domain/repositories/calculator_repository.dart';
-import 'package:one11_group/features/calculator/presentation/blocs/calculator_applicant_cubit.dart';
+import 'package:one11_group/features/calculator/presentation/blocs/calculator_applicant/calculator_applicant_bloc.dart';
 import 'package:one11_group/injection.dart';
 import '../integration_test/fixtures/calculator_fixture.dart';
 import 'helpers/auth_harness.dart';
@@ -170,20 +170,27 @@ void main() {
         minimumAge: 20,
         maximumAge: 40,
       );
-      final cubit = CalculatorApplicantCubit(repo);
-      await cubit.load(
-        'st-kitts-nevis',
-        draft: const CalculatorApplicantDraft(nationalityId: 'QA', age: 40),
+      final bloc = CalculatorApplicantBloc(calculatorRepository: repo);
+      bloc.add(
+        CalculatorApplicantRequested(
+          'st-kitts-nevis',
+          draft: const CalculatorApplicantDraft(nationalityId: 'QA', age: 40),
+        ),
       );
-      cubit.changeAge(1);
-      expect(cubit.state.data!.draft.age, 40);
-      cubit.changeAge(-1);
-      expect(cubit.state.data!.draft.age, 39);
-      cubit.selectNationality('invalid');
-      expect(cubit.state.data!.nationality!.id, 'QA');
-      await cubit.load('st-kitts-nevis');
-      expect(cubit.state.data!.draft.age, 39);
-      await cubit.close();
+      await pumpEventQueue();
+      bloc.add(CalculatorApplicantAgeChanged(1));
+      await pumpEventQueue();
+      expect(bloc.state.data!.draft.age, 40);
+      bloc.add(CalculatorApplicantAgeChanged(-1));
+      await pumpEventQueue();
+      expect(bloc.state.data!.draft.age, 39);
+      bloc.add(CalculatorApplicantNationalitySelected('invalid'));
+      await pumpEventQueue();
+      expect(bloc.state.data!.nationality!.id, 'QA');
+      bloc.add(CalculatorApplicantRequested('st-kitts-nevis'));
+      await pumpEventQueue();
+      expect(bloc.state.data!.draft.age, 39);
+      await bloc.close();
     },
   );
 }

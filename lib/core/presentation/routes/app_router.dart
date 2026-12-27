@@ -24,6 +24,7 @@ import '../../../features/visa/presentation/screens/visa_screen.dart';
 import '../../../features/visa/domain/entities/visa_selection.dart';
 import '../../../features/visa/presentation/screens/visa_requirements_screen.dart';
 import '../../../features/news/presentation/screens/news_screen.dart';
+import '../../../features/news/domain/entities/news_catalogue.dart';
 import '../../../features/news/presentation/screens/news_article_screen.dart';
 import '../../../features/applications/presentation/screens/applications_overview_screen.dart';
 import '../../../features/applications/presentation/screens/application_detail_screen.dart';

@@ -7,7 +7,7 @@ import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
-import '../blocs/calculator_applicant_cubit.dart';
+import '../blocs/calculator_applicant/calculator_applicant_bloc.dart';
 import 'calculator_styles.dart';
 
 class CalculatorApplicantFields extends StatelessWidget {

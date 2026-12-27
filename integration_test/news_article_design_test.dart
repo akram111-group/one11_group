@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
-import 'package:one11_group/core/data/utils/app_settings.dart';
+import 'package:one11_group/features/settings/presentation/blocs/settings/settings_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/features/news/domain/repositories/news_bookmarks_repository.dart';
 import 'package:one11_group/features/news/presentation/widgets/news_article_hero.dart';
@@ -20,14 +20,18 @@ void main() {
     await startFixtureApp();
     await getIt.unregister<NewsBookmarksRepository>();
     getIt.registerSingleton<NewsBookmarksRepository>(NewsBookmarksFixture());
-    final settings = getIt<AppSettings>();
+    final settings = getIt<SettingsBloc>();
     final language = settings.language, theme = settings.themeMode;
     addTearDown(() async {
-      await settings.setLanguage(language);
-      await settings.setThemeMode(theme);
+      settings.add(SettingsLanguageChanged(language));
+      await settings.stream.first;
+      settings.add(SettingsThemeChanged(theme));
+      await settings.stream.first;
     });
-    await settings.setLanguage(LanguageEnum.english);
-    await settings.setThemeMode(ThemeMode.light);
+    settings.add(SettingsLanguageChanged(LanguageEnum.english));
+    await settings.stream.first;
+    settings.add(SettingsThemeChanged(ThemeMode.light));
+    await settings.stream.first;
     unawaited(
       getIt<AppRouter>().replaceAll([const HomeRoute(), const NewsRoute()]),
     );
@@ -73,8 +77,10 @@ void main() {
     await tester.pumpAndSettle();
     tester.state<ScrollableState>(scroll).position.jumpTo(0);
     await tester.pumpAndSettle();
-    await settings.setLanguage(LanguageEnum.arabic);
-    await settings.setThemeMode(ThemeMode.dark);
+    settings.add(SettingsLanguageChanged(LanguageEnum.arabic));
+    await settings.stream.first;
+    settings.add(SettingsThemeChanged(ThemeMode.dark));
+    await settings.stream.first;
     await tester.pumpAndSettle();
     await binding.takeScreenshot('news-article-$platform-ar-dark');
     await tester.tap(find.byKey(const ValueKey('news-article-back')));

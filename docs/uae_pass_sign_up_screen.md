@@ -38,15 +38,15 @@ The Figma screen has a legal notice and explicit Register action, without a
 checkbox. Only valid submission sets `acceptedTerms`; entering the page does not
 register or authenticate. Terms/privacy callbacks are available pending content.
 
-`UaePassSignUpCubit` uses the injected `UaePassSignUpRepository`. Domain details
+`UaePassSignUpBloc` uses the injected `UaePassSignUpRepository`. Domain details
 exclude confirmation. Provider initiation, verified identity, transport mapping,
 API endpoints and verification UI remain pending the supplied contracts.
 Self-entered values are not UAE PASS verification. The current pending repository
 returns a localized unavailable result and creates no request, OTP or session.
 
-Shared `RegistrationRequestCubit` prevents duplicates, discards late/stale
-responses, hands verification challenges to a callback, and stores only actual
-authenticated results through `AuthCubit` and secure storage. Inputs/passwords
+`UaePassSignUpBloc` prevents duplicate submissions and discards late responses.
+The screen passes verification challenges to its callback. Only authenticated
+results reach `AuthBloc` and secure storage. Inputs/passwords
 are not persisted or logged; input model stringification is disabled.
 
 ## Validation

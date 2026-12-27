@@ -4,7 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:injectable/injectable.dart';
 import '../../../../core/data/repositories/base_repository_impl.dart';
 import '../../../../core/domain/entities/failures.dart';
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../account/domain/entities/safety_box_pin.dart';
 import '../../domain/entities/save_box_file.dart';
 import '../../domain/repositories/save_box_repository.dart';
@@ -15,7 +15,7 @@ class SaveBoxRepositoryImpl extends BaseRepositoryImpl
     implements SaveBoxRepository {
   SaveBoxRepositoryImpl(this.remote, this.auth);
   final SaveBoxRemoteDataSource remote;
-  final AuthCubit auth;
+  final AuthBloc auth;
   int? _unlockedRevision;
   int _lockVersion = 0;
   Set<int> _ids = {};

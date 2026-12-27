@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/features/visa/presentation/widgets/visa_country_selector.dart';
 import 'visa_nationality_test.dart' show Adapter;
 import 'package:dartz/dartz.dart' hide State;
@@ -16,7 +16,7 @@ import 'package:one11_group/core/presentation/widgets/base_error_widget.dart';
 import 'package:one11_group/core/presentation/widgets/buttons/base_elevated_button.dart';
 import 'package:one11_group/features/visa/domain/entities/visa_selection.dart';
 import 'package:one11_group/features/visa/domain/repositories/visa_repository.dart';
-import 'package:one11_group/features/visa/presentation/blocs/visa_selection_cubit.dart';
+import 'package:one11_group/features/visa/presentation/blocs/visa_selection/visa_selection_bloc.dart';
 import 'package:one11_group/features/visa/presentation/screens/visa_screen.dart';
 import 'package:one11_group/injection.dart';
 import '../integration_test/fixtures/visa_fixture.dart';
@@ -207,19 +207,27 @@ void main() {
     expect(find.text('Angola'), findsOneWidget);
   });
   test('Refresh preserves choices and rejects unknown IDs', () async {
-    final repo = VisaFixture(), cubit = VisaSelectionCubit(VisaFixture());
-    await cubit.load();
-    cubit.select(VisaField.passport, 'IN');
-    cubit.select(VisaField.destination, 'QA');
-    cubit.select(VisaField.residency, 'AE');
-    cubit.select(VisaField.passport, null);
-    cubit.select(VisaField.destination, 'missing');
-    await cubit.load();
-    expect(cubit.state.data!.request!.passport.id, 'IN');
-    expect(cubit.state.data!.request!.destination.id, 'QA');
-    expect(cubit.state.data!.request!.residencyPermit!.id, 'AE');
+    final repo = VisaFixture(),
+        bloc = VisaSelectionBloc(visaRepository: VisaFixture());
+    bloc.add(VisaSelectionRequested());
+    await pumpEventQueue();
+    bloc.add(VisaCountrySelected(VisaField.passport, 'IN'));
+    await pumpEventQueue();
+    bloc.add(VisaCountrySelected(VisaField.destination, 'QA'));
+    await pumpEventQueue();
+    bloc.add(VisaCountrySelected(VisaField.residency, 'AE'));
+    await pumpEventQueue();
+    bloc.add(VisaCountrySelected(VisaField.passport, null));
+    await pumpEventQueue();
+    bloc.add(VisaCountrySelected(VisaField.destination, 'missing'));
+    await pumpEventQueue();
+    bloc.add(VisaSelectionRequested());
+    await pumpEventQueue();
+    expect(bloc.state.data!.request!.passport.id, 'IN');
+    expect(bloc.state.data!.request!.destination.id, 'QA');
+    expect(bloc.state.data!.request!.residencyPermit!.id, 'AE');
     expect(() => repo.options.passports.clear(), throwsUnsupportedError);
-    await cubit.close();
+    await bloc.close();
   });
   testWidgets('Back ignores a late catalogue response', (tester) async {
     final repo = _DelayedVisa();
@@ -255,7 +263,7 @@ void main() {
         tester,
         route: VisaRoute(),
         afterInjection: () async {
-          await getIt<AuthCubit>().signIn(
+          await getIt<AuthBloc>().signIn(
             const SessionTokens(accessToken: 'visa-widget-token'),
           );
           getIt<Dio>().httpClientAdapter = adapter;

@@ -1,13 +1,13 @@
 import 'package:dio/dio.dart';
 
-import '../../../../presentation/blocs/auth/auth_cubit.dart';
+import '../../../../presentation/blocs/auth/auth_bloc.dart';
 import '../../storage/token_storage.dart';
 
 /// Uses only the One11 API origin/path; tokens are never attached to third-party URLs.
 class AuthInterceptor extends Interceptor {
   AuthInterceptor(this._storage, this._auth, this._baseUrl);
   final TokenStorage _storage;
-  final AuthCubit _auth;
+  final AuthBloc _auth;
   final String _baseUrl;
   static const skipAuth = 'one11_skip_auth';
   static const requiresAuth = 'one11_requires_auth';

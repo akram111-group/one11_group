@@ -5,7 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/features/applications/data/models/application_items.dart';
 import 'package:one11_group/features/applications/domain/entities/application.dart';
@@ -271,7 +271,7 @@ void main() {
         theme: ar ? ThemeMode.dark : ThemeMode.light,
         afterInjection: () async {
           getIt<Dio>().httpClientAdapter = adapter;
-          await getIt<AuthCubit>().signIn(
+          await getIt<AuthBloc>().signIn(
             const SessionTokens(accessToken: 'fixture-only'),
           );
         },
@@ -356,7 +356,7 @@ void main() {
       await tap(tester, 'application-fees', settle: false);
       await tester.pump(const Duration(milliseconds: 350));
       expect(adapter.requests.last.path, 'payments');
-      await getIt<AuthCubit>().signOut();
+      await getIt<AuthBloc>().signOut();
       await tester.pump();
       deferred.complete(
         json({

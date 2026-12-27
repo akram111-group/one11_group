@@ -10,11 +10,10 @@ import 'package:one11_group/core/data/utils/configuration.dart';
 import 'package:one11_group/core/data/utils/network/interceptor/auth_interceptor.dart';
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
-import 'package:one11_group/core/presentation/blocs/request/request_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/features/auth/data/datasources/remote/auth_remote_datasource.dart';
 import 'package:one11_group/features/auth/data/repositories/logout_repository_impl.dart';
-import 'package:one11_group/features/auth/presentation/blocs/logout_cubit.dart';
+import 'package:one11_group/features/auth/presentation/blocs/logout/logout_bloc.dart';
 import '../integration_test/fixtures/logout_fixture.dart';
 
 class _Config implements Configuration {
@@ -60,14 +59,14 @@ class _FailingClearStorage extends TokenStorage {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late TokenStorage storage;
-  late AuthCubit auth;
+  late AuthBloc auth;
   late Dio dio;
   late _Adapter adapter;
-  late LogoutCubit cubit;
+  late LogoutBloc bloc;
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
     storage = TokenStorage(const FlutterSecureStorage());
-    auth = AuthCubit(storage);
+    auth = AuthBloc(storage: storage);
     await auth.signIn(const SessionTokens(accessToken: 'logout-test-token'));
     adapter = _Adapter();
     dio = Dio(
@@ -77,13 +76,15 @@ void main() {
       ),
     )..httpClientAdapter = adapter;
     dio.interceptors.add(AuthInterceptor(storage, auth, _Config().baseUrl));
-    cubit = LogoutCubit(
-      LogoutRepositoryImpl(AuthRemoteDataSourceImpl(dio, _Config())),
-      auth,
+    bloc = LogoutBloc(
+      logoutRepository: LogoutRepositoryImpl(
+        AuthRemoteDataSourceImpl(dio, _Config()),
+      ),
+      auth: auth,
     );
   });
   tearDown(() async {
-    await cubit.close();
+    await bloc.close();
     await auth.close();
     dio.close();
   });
@@ -91,7 +92,10 @@ void main() {
   test(
     'GET logout sends Bearer and Accept without body/query, then clears session',
     () async {
-      await cubit.logout();
+      bloc.add(LogoutRequested());
+      await bloc.stream.firstWhere(
+        (s) => s is LogoutSuccessful || s is LogoutFailure,
+      );
       final request = adapter.requests.single;
       expect(request.method, 'GET');
       expect(request.uri.toString(), 'https://app111.mutant.ae/api/logout');
@@ -99,7 +103,7 @@ void main() {
       expect(request.headers['Accept'], 'application/json');
       expect(request.data, isNull);
       expect(request.queryParameters, isEmpty);
-      expect(cubit.state.status, RequestStatus.success);
+      expect(bloc.state, isA<LogoutSuccessful>());
       expect(auth.state, AuthStatus.unauthenticated);
       expect(await storage.read(), isNull);
     },
@@ -108,8 +112,11 @@ void main() {
   test('401 is already signed out and clears the local token', () async {
     adapter.status = 401;
     adapter.body = {'message': 'Unauthenticated.'};
-    await cubit.logout();
-    expect(cubit.state.status, RequestStatus.success);
+    bloc.add(LogoutRequested());
+    await bloc.stream.firstWhere(
+      (s) => s is LogoutSuccessful || s is LogoutFailure,
+    );
+    expect(bloc.state, isA<LogoutSuccessful>());
     expect(auth.state, AuthStatus.unauthenticated);
     expect(await storage.read(), isNull);
   });
@@ -118,9 +125,12 @@ void main() {
     'no token completes locally without sending an unauthenticated request',
     () async {
       await auth.signOut();
-      await cubit.logout();
+      bloc.add(LogoutRequested());
+      await bloc.stream.firstWhere(
+        (s) => s is LogoutSuccessful || s is LogoutFailure,
+      );
       expect(adapter.requests, isEmpty);
-      expect(cubit.state.status, RequestStatus.success);
+      expect(bloc.state, isA<LogoutSuccessful>());
       expect(await storage.read(), isNull);
     },
   );
@@ -131,9 +141,12 @@ void main() {
       () async {
         adapter.status = status;
         adapter.body = {'message': 'Failed'};
-        await cubit.logout();
-        expect(cubit.state.status, RequestStatus.failure);
-        expect(cubit.state.failure, isA<ServerFailure>());
+        bloc.add(LogoutRequested());
+        await bloc.stream.firstWhere(
+          (s) => s is LogoutSuccessful || s is LogoutFailure,
+        );
+        expect(bloc.state, isA<LogoutFailure>());
+        expect(bloc.state.failure, isA<ServerFailure>());
         expect(auth.state, AuthStatus.unauthenticated);
         expect(await storage.read(), isNull);
       },
@@ -146,8 +159,11 @@ void main() {
   ]) {
     test('$error still clears the local session', () async {
       adapter.error = error;
-      await cubit.logout();
-      expect(cubit.state.status, RequestStatus.failure);
+      bloc.add(LogoutRequested());
+      await bloc.stream.firstWhere(
+        (s) => s is LogoutSuccessful || s is LogoutFailure,
+      );
+      expect(bloc.state, isA<LogoutFailure>());
       expect(auth.state, AuthStatus.unauthenticated);
       expect(await storage.read(), isNull);
     });
@@ -165,8 +181,11 @@ void main() {
       'malformed logout response $body is reported after local cleanup',
       () async {
         adapter.body = body;
-        await cubit.logout();
-        expect(cubit.state.status, RequestStatus.failure);
+        bloc.add(LogoutRequested());
+        await bloc.stream.firstWhere(
+          (s) => s is LogoutSuccessful || s is LogoutFailure,
+        );
+        expect(bloc.state, isA<LogoutFailure>());
         expect(await storage.read(), isNull);
       },
     );
@@ -177,15 +196,16 @@ void main() {
     () async {
       final result = Completer<Either<Failure, Unit>>();
       final repository = LogoutFixture()..pending = result.future;
-      final pendingCubit = LogoutCubit(repository, auth);
-      addTearDown(pendingCubit.close);
-      final request = pendingCubit.logout();
-      await pendingCubit.logout();
+      final pendingBloc = LogoutBloc(logoutRepository: repository, auth: auth);
+      addTearDown(pendingBloc.close);
+      pendingBloc.add(LogoutRequested());
+      pendingBloc.add(LogoutRequested());
+      await pumpEventQueue();
       expect(repository.calls, 1);
       await auth.signIn(const SessionTokens(accessToken: 'newer-session'));
       result.complete(const Right(unit));
-      await request;
-      expect(pendingCubit.state.status, RequestStatus.failure);
+      await pumpEventQueue();
+      expect(pendingBloc.state, isA<LogoutFailure>());
       expect(auth.state, AuthStatus.authenticated);
       expect((await storage.read())!.accessToken, 'newer-session');
     },
@@ -195,13 +215,19 @@ void main() {
     'secure-storage deletion failure does not report successful logout',
     () async {
       final failingStorage = _FailingClearStorage();
-      final failingAuth = AuthCubit(failingStorage);
+      final failingAuth = AuthBloc(storage: failingStorage);
       await failingAuth.restore();
-      final failedCubit = LogoutCubit(LogoutFixture(), failingAuth);
+      final failedBloc = LogoutBloc(
+        logoutRepository: LogoutFixture(),
+        auth: failingAuth,
+      );
       addTearDown(failingAuth.close);
-      addTearDown(failedCubit.close);
-      await failedCubit.logout();
-      expect(failedCubit.state.failure, isA<CacheFailure>());
+      addTearDown(failedBloc.close);
+      failedBloc.add(LogoutRequested());
+      await failedBloc.stream.firstWhere(
+        (s) => s is LogoutSuccessful || s is LogoutFailure,
+      );
+      expect(failedBloc.state.failure, isA<CacheFailure>());
       expect(failingAuth.state, AuthStatus.authenticated);
       expect(await failingStorage.read(), isNotNull);
     },

@@ -6,7 +6,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:one11_group/core/data/utils/api_fields.dart';
 import 'package:one11_group/core/data/utils/configuration.dart';
 import 'package:one11_group/core/data/utils/network/interceptor/auth_interceptor.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/features/account/domain/repositories/account_repository.dart';
 import 'package:one11_group/features/applications/domain/repositories/applications_repository.dart';
 import 'package:one11_group/injection.dart';
@@ -24,7 +24,7 @@ void main() {
       addTearDown(resetInjection);
       const base = 'https://app111.mutant.ae/api/';
       expect(getIt<Configuration>().baseUrl, base);
-      final auth = getIt<AuthCubit>();
+      final auth = getIt<AuthBloc>();
       await auth.restore();
       expect(auth.state, AuthStatus.authenticated);
       final revision = auth.revision;

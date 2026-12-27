@@ -1,9 +1,9 @@
 import 'dart:math' as math;
-import 'package:dartz/dartz.dart' show Unit;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
+
 import '../../../../core/domain/entities/failures.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/widgets/base_sheet/base_sheet.dart';
@@ -17,7 +17,7 @@ import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../../../core/utils/forms/formatters/latin_digits_input_formatter.dart';
 import '../../../../injection.dart';
 import '../../domain/entities/suggestion.dart';
-import '../blocs/suggestion_cubit.dart';
+import '../blocs/suggestion/suggestion_bloc.dart';
 import '../ui-models/suggestion_input.dart';
 import '../ui-models/suggestion_mobile_validator.dart';
 import 'suggestion_styles.dart';
@@ -38,16 +38,16 @@ class SuggestionSheet extends StatelessWidget {
         math.max(0, 36.0.hMax - MediaQuery.viewPaddingOf(context).bottom),
       ),
       builder: (_) => BlocProvider(
-        create: (_) => getIt<SuggestionCubit>(),
+        create: (_) => getIt<SuggestionBloc>(),
         child: const SuggestionSheet(),
       ),
     );
     if (sent == true) getIt<NavigationService>().showMessage(success);
   }
 
-  Future<void> _send(BuildContext context, SuggestionInputForm form) async {
-    final cubit = context.read<SuggestionCubit>();
-    if (cubit.state.status == RequestStatus.loading) return;
+  void _send(BuildContext context, SuggestionInputForm form) {
+    final bloc = context.read<SuggestionBloc>();
+    if (bloc.state is SuggestionLoading) return;
     for (final control in [
       form.firstNameControl,
       form.emailControl,
@@ -61,33 +61,36 @@ class SuggestionSheet extends StatelessWidget {
     FocusManager.instance.primaryFocus?.unfocus();
     final value = form.model;
     form.form.markAsDisabled();
-    await cubit.send(
-      Suggestion(
-        firstName: value.firstName,
-        email: value.email,
-        mobile: value.mobile.isEmpty ? null : value.mobile,
-        message: value.message,
+    bloc.add(
+      SuggestionSubmitted(
+        Suggestion(
+          firstName: value.firstName,
+          email: value.email,
+          mobile: value.mobile.isEmpty ? null : value.mobile,
+          message: value.message,
+        ),
       ),
     );
-    if (context.mounted) {
-      form.form.markAsEnabled();
-      final failure = cubit.state.failure;
-      if (failure is ServerFailure) {
-        final controls = {
-          'name': form.firstNameControl,
-          'email': form.emailControl,
-          'mobile': form.mobileControl,
-          'body': form.messageControl,
-        };
-        for (final entry in failure.fieldErrors.entries) {
-          final control = controls[entry.key];
-          if (control != null && entry.value.isNotEmpty) {
-            control.setErrors({
-              ...control.errors,
-              'server': entry.value.first,
-            }, markAsDirty: false);
-            control.markAsTouched();
-          }
+  }
+
+  void _showErrors(SuggestionInputForm form, SuggestionFailure state) {
+    form.form.markAsEnabled();
+    final failure = state.failure;
+    if (failure is ServerFailure) {
+      final controls = {
+        'name': form.firstNameControl,
+        'email': form.emailControl,
+        'mobile': form.mobileControl,
+        'body': form.messageControl,
+      };
+      for (final entry in failure.fieldErrors.entries) {
+        final control = controls[entry.key];
+        if (control != null && entry.value.isNotEmpty) {
+          control.setErrors({
+            ...control.errors,
+            'server': entry.value.first,
+          }, markAsDirty: false);
+          control.markAsTouched();
         }
       }
     }
@@ -97,15 +100,17 @@ class SuggestionSheet extends StatelessWidget {
   Widget build(BuildContext context) => SuggestionInputFormBuilder(
     model: const SuggestionInput(),
     builder: (context, form, _) =>
-        BlocConsumer<SuggestionCubit, RequestState<Unit>>(
+        BlocConsumer<SuggestionBloc, SuggestionState>(
           listener: (context, state) {
-            if (state.status == RequestStatus.success) {
+            if (state is SuggestionFailure) {
+              _showErrors(form, state);
+            } else if (state is SuggestionSuccessful) {
               Navigator.of(context).pop(true);
             }
           },
           builder: (context, state) {
             final a = Assets.icons.svg.suggestion;
-            final busy = state.status == RequestStatus.loading;
+            final busy = state is SuggestionLoading;
             return Stack(
               clipBehavior: Clip.none,
               children: [
@@ -264,13 +269,13 @@ class SuggestionSheet extends StatelessWidget {
                       keyboardType: TextInputType.multiline,
                       textInputAction: TextInputAction.newline,
                     ),
-                    if (state.status == RequestStatus.failure)
+                    if (state is SuggestionFailure)
                       Padding(
                         padding: EdgeInsets.only(top: 12.0.hMax),
                         child: Semantics(
                           liveRegion: true,
                           child: Text(
-                            state.failure!.localizedMessage(context),
+                            state.failure.localizedMessage(context),
                             style: SuggestionStyles.text(
                               context,
                               AppTypography.caption,

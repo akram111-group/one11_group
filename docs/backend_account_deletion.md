@@ -34,8 +34,8 @@ Cancel makes no request. Duplicate taps and dismissal/Back are blocked while the
 operation is in progress. The entire dialog scrolls on small/landscape screens
 and at enlarged text sizes.
 
-`DeleteAccountCubit` binds consent to the session that opened the dialog. After
-remote success it awaits `AuthCubit.signOut()` and secure token deletion, then
+`DeleteAccountBloc` binds consent to the session that opened the dialog. After
+remote success it awaits `AuthBloc.signOut()` and secure token deletion, then
 replaces the navigation stack with Sign in. Existing session listeners discard
 private profile/history/file state. No automatic login, logout request or restore
 call is made after deletion.

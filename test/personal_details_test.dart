@@ -11,7 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/core/presentation/widgets/base_error_widget.dart';
 import 'package:one11_group/core/presentation/widgets/buttons/base_elevated_button.dart';
@@ -76,7 +76,7 @@ void main() {
         await getIt.unregister<AccountRepository>();
         getIt.registerSingleton<AccountRepository>(fixture);
         if (!guest) {
-          await getIt<AuthCubit>().signIn(
+          await getIt<AuthBloc>().signIn(
             const SessionTokens(accessToken: 'details-widget-test'),
           );
         }

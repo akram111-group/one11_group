@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
-import 'package:one11_group/core/data/utils/app_settings.dart';
+import 'package:one11_group/features/settings/presentation/blocs/settings/settings_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/core/presentation/widgets/base_error_widget.dart';
 import 'package:one11_group/injection.dart';
@@ -19,19 +19,25 @@ void main() {
         final fixture = HomeBackendFixture();
         addTearDown(fixture.close);
         await fixture.install();
-        final settings = getIt<AppSettings>();
+        final settings = getIt<SettingsBloc>();
         final originalLanguage = settings.language;
         final originalTheme = settings.themeMode;
         addTearDown(() async {
-          await settings.setLanguage(originalLanguage);
-          await settings.setThemeMode(originalTheme);
+          settings.add(SettingsLanguageChanged(originalLanguage));
+          await settings.stream.first;
+          settings.add(SettingsThemeChanged(originalTheme));
+          await settings.stream.first;
         });
-        await getIt<AppSettings>().setLanguage(
-          arabic ? LanguageEnum.arabic : LanguageEnum.english,
+        getIt<SettingsBloc>().add(
+          SettingsLanguageChanged(
+            arabic ? LanguageEnum.arabic : LanguageEnum.english,
+          ),
         );
-        await getIt<AppSettings>().setThemeMode(
-          arabic ? ThemeMode.dark : ThemeMode.light,
+        await getIt<SettingsBloc>().stream.first;
+        getIt<SettingsBloc>().add(
+          SettingsThemeChanged(arabic ? ThemeMode.dark : ThemeMode.light),
         );
+        await getIt<SettingsBloc>().stream.first;
         runApp(const App());
         await tester.pumpAndSettle();
         await getIt<AppRouter>().replaceAll([const HomeRoute()]);

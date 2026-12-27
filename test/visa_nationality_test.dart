@@ -9,12 +9,11 @@ import 'package:one11_group/core/data/utils/configuration.dart';
 import 'package:one11_group/core/data/utils/network/interceptor/auth_interceptor.dart';
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
-import 'package:one11_group/core/presentation/blocs/request/request_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/features/account/data/datasources/profile_remote_datasource.dart';
 import 'package:one11_group/features/visa/data/repositories/visa_nationality_repository_impl.dart';
 import 'package:one11_group/features/visa/domain/entities/visa_selection.dart';
-import 'package:one11_group/features/visa/presentation/blocs/visa_selection_cubit.dart';
+import 'package:one11_group/features/visa/presentation/blocs/visa_selection/visa_selection_bloc.dart';
 import '../integration_test/fixtures/visa_fixture.dart';
 
 class Config implements Configuration {
@@ -66,15 +65,15 @@ class Adapter implements HttpClientAdapter {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Adapter adapter;
-  late AuthCubit auth;
+  late AuthBloc auth;
   late TokenStorage storage;
   late Dio dio;
   late VisaNationalityRepositoryImpl repository;
-  late VisaSelectionCubit cubit;
+  late VisaSelectionBloc bloc;
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
     storage = TokenStorage(const FlutterSecureStorage());
-    auth = AuthCubit(storage);
+    auth = AuthBloc(storage: storage);
     await auth.signIn(const SessionTokens(accessToken: 'visa-test-token'));
     adapter = Adapter();
     dio = Dio(
@@ -88,22 +87,25 @@ void main() {
       ProfileRemoteDataSource(dio, Config()),
       auth,
     );
-    cubit = VisaSelectionCubit(
-      VisaFixture(),
+    bloc = VisaSelectionBloc(
+      visaRepository: VisaFixture(),
       nationality: repository,
       auth: auth,
     );
   });
   tearDown(() async {
-    await cubit.close();
+    await bloc.close();
     await auth.close();
     dio.close();
   });
   test(
     'loads saved passport from profile and saves lowercase as uppercase JSON only',
     () async {
-      await cubit.load();
-      expect(cubit.state.data!.selection.passportId, 'IN');
+      bloc.add(VisaSelectionRequested());
+      await bloc.stream.firstWhere(
+        (s) => s is VisaSelectionSuccessful || s is VisaSelectionFailure,
+      );
+      expect(bloc.state.data!.selection.passportId, 'IN');
       expect((await repository.save('ae')).getOrElse(() => 'failure'), 'AE');
       final request = adapter.requests.last;
       expect(
@@ -121,23 +123,33 @@ void main() {
     'guest changes remain local and issue no authenticated API calls',
     () async {
       await auth.signOut();
-      await cubit.load();
-      await cubit.select(VisaField.passport, 'IN');
-      expect(cubit.state.data!.selection.passportId, 'IN');
+      bloc.add(VisaSelectionRequested());
+      await bloc.stream.firstWhere(
+        (s) => s is VisaSelectionSuccessful || s is VisaSelectionFailure,
+      );
+      bloc.add(VisaCountrySelected(VisaField.passport, 'IN'));
+      await pumpEventQueue();
+      expect(bloc.state.data!.selection.passportId, 'IN');
       expect(adapter.requests, isEmpty);
-      expect(cubit.savedNationality, isFalse);
+      expect(bloc.savedNationality, isFalse);
     },
   );
   test(
     'authenticated passport selection saves; destination and residency remain local',
     () async {
-      await cubit.load();
+      bloc.add(VisaSelectionRequested());
+      await bloc.stream.firstWhere(
+        (s) => s is VisaSelectionSuccessful || s is VisaSelectionFailure,
+      );
       adapter.requests.clear();
-      await cubit.select(VisaField.passport, 'GB');
-      expect(cubit.state.data!.selection.passportId, 'GB');
-      expect(cubit.savedNationality, isTrue);
-      await cubit.select(VisaField.destination, 'QA');
-      await cubit.select(VisaField.residency, 'AE');
+      bloc.add(VisaCountrySelected(VisaField.passport, 'GB'));
+      await pumpEventQueue();
+      expect(bloc.state.data!.selection.passportId, 'GB');
+      expect(bloc.savedNationality, isTrue);
+      bloc.add(VisaCountrySelected(VisaField.destination, 'QA'));
+      await pumpEventQueue();
+      bloc.add(VisaCountrySelected(VisaField.residency, 'AE'));
+      await pumpEventQueue();
       expect(adapter.requests.length, 1);
     },
   );
@@ -146,8 +158,11 @@ void main() {
       'saved code $value does not silently become UAE for signed-in users',
       () async {
         adapter.saved = value;
-        await cubit.load();
-        expect(cubit.state.data!.selection.passportId, isNull);
+        bloc.add(VisaSelectionRequested());
+        await bloc.stream.firstWhere(
+          (s) => s is VisaSelectionSuccessful || s is VisaSelectionFailure,
+        );
+        expect(bloc.state.data!.selection.passportId, isNull);
       },
     );
   }
@@ -161,7 +176,10 @@ void main() {
     test(
       'failed save $status retains the previous passport and allows retry',
       () async {
-        await cubit.load();
+        bloc.add(VisaSelectionRequested());
+        await bloc.stream.firstWhere(
+          (s) => s is VisaSelectionSuccessful || s is VisaSelectionFailure,
+        );
         adapter.status = status;
         adapter.body = {
           'message': 'Check nationality',
@@ -170,23 +188,29 @@ void main() {
               'nationality': ['Check nationality'],
             },
         };
-        await cubit.select(VisaField.passport, 'GB');
-        expect(cubit.state.status, RequestStatus.failure);
-        expect(cubit.state.data!.selection.passportId, 'IN');
-        expect((cubit.state.failure as ServerFailure).statusCode, status);
+        bloc.add(VisaCountrySelected(VisaField.passport, 'GB'));
+        await pumpEventQueue();
+        expect(bloc.state, isA<VisaSelectionFailure>());
+        expect(bloc.state.data!.selection.passportId, 'IN');
+        expect((bloc.state.failure as ServerFailure).statusCode, status);
         adapter.status = 200;
         adapter.body = null;
-        await cubit.select(VisaField.passport, 'GB');
-        expect(cubit.state.data!.selection.passportId, 'GB');
+        bloc.add(VisaCountrySelected(VisaField.passport, 'GB'));
+        await pumpEventQueue();
+        expect(bloc.state.data!.selection.passportId, 'GB');
       },
     );
   }
   test('malformed success cannot replace passport selection', () async {
-    await cubit.load();
+    bloc.add(VisaSelectionRequested());
+    await bloc.stream.firstWhere(
+      (s) => s is VisaSelectionSuccessful || s is VisaSelectionFailure,
+    );
     adapter.body = {'message': 'Saved', 'data': null};
-    await cubit.select(VisaField.passport, 'GB');
-    expect(cubit.state.status, RequestStatus.failure);
-    expect(cubit.state.data!.selection.passportId, 'IN');
+    bloc.add(VisaCountrySelected(VisaField.passport, 'GB'));
+    await pumpEventQueue();
+    expect(bloc.state, isA<VisaSelectionFailure>());
+    expect(bloc.state.data!.selection.passportId, 'IN');
   });
   test('401 expires the matching session', () async {
     adapter.status = 401;
@@ -197,49 +221,63 @@ void main() {
   test(
     'session change during save cannot update a different account selection',
     () async {
-      await cubit.load();
+      bloc.add(VisaSelectionRequested());
+      await bloc.stream.firstWhere(
+        (s) => s is VisaSelectionSuccessful || s is VisaSelectionFailure,
+      );
       adapter.requests.clear();
       adapter.pending = Completer<void>();
-      final request = cubit.select(VisaField.passport, 'GB');
+      bloc.add(VisaCountrySelected(VisaField.passport, 'GB'));
       while (adapter.requests.isEmpty) {
         await Future<void>.delayed(Duration.zero);
       }
       await auth.signIn(const SessionTokens(accessToken: 'new-account'));
       adapter.pending!.complete();
-      await request;
-      expect(cubit.state.status, RequestStatus.failure);
-      expect(cubit.state.data!.selection.passportId, 'IN');
+      await pumpEventQueue();
+      expect(bloc.state, isA<VisaSelectionFailure>());
+      expect(bloc.state.data!.selection.passportId, 'IN');
     },
   );
   test('recreated selector loads the backend-persisted passport', () async {
-    await cubit.load();
-    await cubit.select(VisaField.passport, 'GB');
-    await cubit.close();
-    cubit = VisaSelectionCubit(
-      VisaFixture(),
+    bloc.add(VisaSelectionRequested());
+    await bloc.stream.firstWhere(
+      (s) => s is VisaSelectionSuccessful || s is VisaSelectionFailure,
+    );
+    bloc.add(VisaCountrySelected(VisaField.passport, 'GB'));
+    await pumpEventQueue();
+    await bloc.close();
+    bloc = VisaSelectionBloc(
+      visaRepository: VisaFixture(),
       nationality: repository,
       auth: auth,
     );
-    await cubit.load();
-    expect(cubit.state.data!.selection.passportId, 'GB');
+    bloc.add(VisaSelectionRequested());
+    await bloc.stream.firstWhere(
+      (s) => s is VisaSelectionSuccessful || s is VisaSelectionFailure,
+    );
+    expect(bloc.state.data!.selection.passportId, 'GB');
     expect(adapter.requests.last.method, 'GET');
   });
   test(
     'pending passport save blocks duplicate changes and keeps previous selection',
     () async {
-      await cubit.load();
+      bloc.add(VisaSelectionRequested());
+      await bloc.stream.firstWhere(
+        (s) => s is VisaSelectionSuccessful || s is VisaSelectionFailure,
+      );
       adapter.requests.clear();
       adapter.pending = Completer<void>();
-      final request = cubit.select(VisaField.passport, 'GB');
-      await cubit.select(VisaField.passport, 'AE');
+      bloc.add(VisaCountrySelected(VisaField.passport, 'GB'));
+      bloc.add(VisaCountrySelected(VisaField.passport, 'AE'));
+      await pumpEventQueue();
       while (adapter.requests.isEmpty) {
         await Future<void>.delayed(Duration.zero);
       }
       expect(adapter.requests.length, 1);
-      expect(cubit.state.data!.selection.passportId, 'IN');
+      expect(bloc.state.data!.selection.passportId, 'IN');
       adapter.pending!.complete();
-      await request;
-      expect(cubit.state.data!.selection.passportId, 'GB');
+      await pumpEventQueue();
+      expect(bloc.state.data!.selection.passportId, 'GB');
     },
   );
 }

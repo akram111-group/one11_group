@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
-import '../../../../core/presentation/widgets/base_sheet/base_sheet.dart';
-import '../../../../core/presentation/widgets/dropdowns/searchable_option_list.dart';
+
 import '../../../../core/presentation/widgets/base_empty_widget.dart';
 import '../../../../core/presentation/widgets/base_error_widget.dart';
+import '../../../../core/presentation/widgets/base_sheet/base_sheet.dart';
+import '../../../../core/presentation/widgets/dropdowns/searchable_option_list.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../../../injection.dart';
 import '../../domain/entities/citizenship_programme.dart';
-import '../../domain/repositories/citizenship_repository.dart';
+import '../blocs/citizenship_countries/citizenship_countries_bloc.dart';
 import 'citizenship_page.dart';
 import 'citizenship_styles.dart';
 
@@ -38,8 +38,8 @@ abstract final class CitizenshipCountryPicker {
         ),
         builder: (_) => BlocProvider(
           create: (_) =>
-              RequestCubit<List<CitizenshipCountry>>()
-                ..run(getIt<CitizenshipRepository>().getCountries),
+              getIt<CitizenshipCountriesBloc>()
+                ..add(const CitizenshipCountriesFetchRequested()),
           child: const _CountryPicker(),
         ),
       );
@@ -113,17 +113,14 @@ class _CountryPickerState extends State<_CountryPicker> {
         onChanged: (_) => setState(() {}),
       ),
       SizedBox(height: 12.0.hMax),
-      BlocBuilder<
-        RequestCubit<List<CitizenshipCountry>>,
-        RequestState<List<CitizenshipCountry>>
-      >(
+      BlocBuilder<CitizenshipCountriesBloc, CitizenshipCountriesState>(
         builder: (context, state) {
-          if (state.status == RequestStatus.failure) {
+          if (state is CitizenshipCountriesFailure && state.data == null) {
             return BaseErrorWidget(
               failure: state.failure,
-              onRetry: () => context
-                  .read<RequestCubit<List<CitizenshipCountry>>>()
-                  .run(getIt<CitizenshipRepository>().getCountries),
+              onRetry: () => context.read<CitizenshipCountriesBloc>().add(
+                const CitizenshipCountriesFetchRequested(),
+              ),
             );
           }
           final countries = state.data;
@@ -245,7 +242,7 @@ class _CountryChoice extends StatelessWidget {
               borderRadius: BorderRadius.circular(12.0.wMin),
               child: SizedBox.square(
                 dimension: 56.0.wMin,
-                child: CitizenshipImage(image: country.image),
+                child: CitizenshipImage(thumbnail: true, image: country.image),
               ),
             ),
             SizedBox(width: 14.0.wMin),

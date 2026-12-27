@@ -1,31 +1,31 @@
 import 'dart:async';
+
 import 'package:auto_route/auto_route.dart';
-import 'package:dartz/dartz.dart' show Unit;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:reactive_forms/reactive_forms.dart';
+
 import '../../../../core/data/utils/configuration.dart';
 import '../../../../core/domain/entities/failures.dart';
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
 import '../../../../core/presentation/widgets/fields/password_field.dart';
+import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
-import '../../../../core/theme/typography_tokens.dart';
 import '../../../../injection.dart';
 import '../../../auth/presentation/ui-models/registration_password_validator.dart';
 import '../../domain/entities/password_change.dart';
 import '../../domain/entities/pin_reset_token.dart';
 import '../../domain/entities/safety_box_pin.dart';
-import '../blocs/account_security_cubit.dart';
+import '../blocs/account_security/account_security_bloc.dart';
 import '../widgets/account_editor_scaffold.dart';
 import '../widgets/account_pin_field.dart';
-import '../widgets/personal_details_styles.dart';
 import '../widgets/account_styles.dart';
+import '../widgets/personal_details_styles.dart';
 
 enum AccountSecurityAction { password, changePin, confirmPinReset }
 
@@ -43,7 +43,7 @@ class AccountSecurityScreen extends StatefulWidget {
 }
 
 class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
-  final _cubit = getIt<AccountSecurityCubit>();
+  final _bloc = getIt<AccountSecurityBloc>();
   final _current = FormControl<String>(
     validators: [
       Validators.required,
@@ -77,7 +77,7 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
   @override
   void initState() {
     super.initState();
-    _lastAuth = getIt<AuthCubit>().state;
+    _lastAuth = getIt<AuthBloc>().state;
     _link.text = widget.initialToken?.value ?? '';
     for (final control in _form.controls.values) {
       _edits.add(
@@ -94,7 +94,7 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
 
   @override
   void dispose() {
-    unawaited(_cubit.close());
+    unawaited(_bloc.close());
     for (final edit in _edits) {
       unawaited(edit.cancel());
     }
@@ -122,28 +122,32 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
     AccountSecurityAction.confirmPinReset => _token != null,
   };
   void _submit() {
-    if (_cubit.state.status == RequestStatus.loading ||
+    if (_bloc.state is AccountSecurityLoading ||
         !_valid ||
-        getIt<AuthCubit>().state != AuthStatus.authenticated) {
+        getIt<AuthBloc>().state != AuthStatus.authenticated) {
       return;
     }
     FocusManager.instance.primaryFocus?.unfocus();
     switch (widget.action) {
       case AccountSecurityAction.password:
-        _cubit.changePassword(
-          PasswordChange(
-            current: _current.value!,
-            password: _password.value!,
-            confirmation: _confirmation.value!,
+        _bloc.add(
+          AccountSecurityPasswordChangeRequested(
+            PasswordChange(
+              current: _current.value!,
+              password: _password.value!,
+              confirmation: _confirmation.value!,
+            ),
           ),
         );
       case AccountSecurityAction.changePin:
-        _cubit.changePin(
-          SafetyBoxPin(_oldPin.text),
-          SafetyBoxPin(_newPin.text),
+        _bloc.add(
+          AccountSecurityPinChangeRequested(
+            SafetyBoxPin(_oldPin.text),
+            SafetyBoxPin(_newPin.text),
+          ),
         );
       case AccountSecurityAction.confirmPinReset:
-        _cubit.confirmReset(_token!);
+        _bloc.add(AccountSecurityResetConfirmed(_token!));
     }
   }
 
@@ -157,9 +161,9 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
     );
   }
 
-  void _result(RequestState<Unit> state) {
-    if (state.status == RequestStatus.failure) {
-      final failure = state.failure!;
+  void _result(AccountSecurityState state) {
+    if (state is AccountSecurityFailure) {
+      final failure = state.failure;
       if (failure is ServerFailure) {
         for (final entry in _form.controls.entries) {
           final message = failure.fieldErrors[entry.key]?.firstOrNull;
@@ -180,7 +184,7 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
         });
       }
       getIt<NavigationService>().showMessage(failure.localizedMessage(context));
-    } else if (state.status == RequestStatus.success) {
+    } else if (state is AccountSecuritySuccessful) {
       if (widget.action == AccountSecurityAction.password) {
         TextInput.finishAutofillContext();
       }
@@ -241,8 +245,8 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
     ),
   );
   @override
-  Widget build(BuildContext context) => BlocListener<AuthCubit, AuthStatus>(
-    bloc: getIt<AuthCubit>(),
+  Widget build(BuildContext context) => BlocListener<AuthBloc, AuthStatus>(
+    bloc: getIt<AuthBloc>(),
     listener: (context, status) {
       if (_lastAuth == AuthStatus.authenticated &&
           status != AuthStatus.authenticated) {
@@ -255,12 +259,12 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
       }
       setState(() => _lastAuth = status);
     },
-    child: BlocConsumer<AccountSecurityCubit, RequestState<Unit>>(
-      bloc: _cubit,
+    child: BlocConsumer<AccountSecurityBloc, AccountSecurityState>(
+      bloc: _bloc,
       listener: (_, state) => _result(state),
       builder: (context, state) {
-        final busy = state.status == RequestStatus.loading;
-        final signedIn = getIt<AuthCubit>().state == AuthStatus.authenticated;
+        final busy = state is AccountSecurityLoading;
+        final signedIn = getIt<AuthBloc>().state == AuthStatus.authenticated;
         final title = switch (widget.action) {
           AccountSecurityAction.password =>
             context.l10n.security_change_password,

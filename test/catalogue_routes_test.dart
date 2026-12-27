@@ -5,7 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/features/calculator/domain/entities/calculator_applicant.dart';
 import 'package:one11_group/features/calculator/domain/entities/calculator_programme.dart';
@@ -44,7 +44,7 @@ void main() {
       afterInjection: () async {
         getIt<Dio>().httpClientAdapter = adapter;
         if (client) {
-          await getIt<AuthCubit>().signIn(
+          await getIt<AuthBloc>().signIn(
             const SessionTokens(accessToken: 'test-only'),
           );
         }
@@ -288,7 +288,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(attempts, 2);
       expect(find.text('لا توجد رسوم مدرجة لهذا الطلب.'), findsOneWidget);
-      await getIt<AuthCubit>().signOut();
+      await getIt<AuthBloc>().signOut();
       await tester.pumpAndSettle();
       expect(find.text('X123'), findsNothing);
     },

@@ -10,12 +10,11 @@ import 'package:one11_group/core/data/utils/configuration.dart';
 import 'package:one11_group/core/data/utils/network/interceptor/auth_interceptor.dart';
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
-import 'package:one11_group/core/presentation/blocs/request/request_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/features/account/data/datasources/profile_remote_datasource.dart';
 import 'package:one11_group/features/account/data/repositories/account_deletion_repository_impl.dart';
 import 'package:one11_group/features/account/domain/repositories/account_deletion_repository.dart';
-import 'package:one11_group/features/account/presentation/blocs/delete_account_cubit.dart';
+import 'package:one11_group/features/account/presentation/blocs/delete_account/delete_account_bloc.dart';
 
 class _Config implements Configuration {
   @override
@@ -100,14 +99,14 @@ class _Deletion implements AccountDeletionRepository {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late _Storage storage;
-  late AuthCubit auth;
+  late AuthBloc auth;
   late Dio dio;
   late _Adapter adapter;
   late AccountDeletionRepositoryImpl repo;
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
     storage = _Storage();
-    auth = AuthCubit(storage);
+    auth = AuthBloc(storage: storage);
     await auth.signIn(
       const SessionTokens(accessToken: 'delete-fixture-session'),
     );
@@ -238,10 +237,13 @@ void main() {
     expect((await storage.read())!.accessToken, 'new-session');
   });
   test('coordinator clears secure storage only after server success', () async {
-    final cubit = DeleteAccountCubit(repo, auth);
-    addTearDown(cubit.close);
-    await cubit.delete();
-    expect(cubit.state.status, RequestStatus.success);
+    final bloc = DeleteAccountBloc(accountDeletionRepository: repo, auth: auth);
+    addTearDown(bloc.close);
+    bloc.add(DeleteAccountRequested());
+    await bloc.stream.firstWhere(
+      (s) => s is DeleteAccountSuccessful || s is DeleteAccountFailure,
+    );
+    expect(bloc.state, isA<DeleteAccountSuccessful>());
     expect(await storage.read(), isNull);
     expect(auth.state, AuthStatus.unauthenticated);
   });
@@ -260,10 +262,13 @@ void main() {
   );
   test('coordinator preserves a session after remote failure', () async {
     adapter.deleteStatus = 403;
-    final cubit = DeleteAccountCubit(repo, auth);
-    addTearDown(cubit.close);
-    await cubit.delete();
-    expect(cubit.state.status, RequestStatus.failure);
+    final bloc = DeleteAccountBloc(accountDeletionRepository: repo, auth: auth);
+    addTearDown(bloc.close);
+    bloc.add(DeleteAccountRequested());
+    await bloc.stream.firstWhere(
+      (s) => s is DeleteAccountSuccessful || s is DeleteAccountFailure,
+    );
+    expect(bloc.state, isA<DeleteAccountFailure>());
     expect(auth.state, AuthStatus.authenticated);
     expect(await storage.read(), isNotNull);
   });
@@ -271,25 +276,40 @@ void main() {
     'storage failure retries local cleanup without deleting again',
     () async {
       final remote = _Deletion();
-      final cubit = DeleteAccountCubit(remote, auth);
-      addTearDown(cubit.close);
+      final bloc = DeleteAccountBloc(
+        accountDeletionRepository: remote,
+        auth: auth,
+      );
+      addTearDown(bloc.close);
       storage.failClear = true;
-      await cubit.delete();
-      expect(cubit.cleanupPending, isTrue);
-      expect(cubit.state.failure, isA<CacheFailure>());
+      bloc.add(DeleteAccountRequested());
+      await bloc.stream.firstWhere(
+        (s) => s is DeleteAccountSuccessful || s is DeleteAccountFailure,
+      );
+      expect(bloc.cleanupPending, isTrue);
+      expect(bloc.state.failure, isA<CacheFailure>());
       storage.failClear = false;
-      await cubit.delete();
+      bloc.add(DeleteAccountRequested());
+      await bloc.stream.firstWhere(
+        (s) => s is DeleteAccountSuccessful || s is DeleteAccountFailure,
+      );
       expect(remote.calls, 1);
-      expect(cubit.state.status, RequestStatus.success);
+      expect(bloc.state, isA<DeleteAccountSuccessful>());
       expect(await storage.read(), isNull);
     },
   );
   test('confirmation and cleanup never target a newer session', () async {
     final remote = _Deletion();
-    final cubit = DeleteAccountCubit(remote, auth);
-    addTearDown(cubit.close);
+    final bloc = DeleteAccountBloc(
+      accountDeletionRepository: remote,
+      auth: auth,
+    );
+    addTearDown(bloc.close);
     await auth.signIn(const SessionTokens(accessToken: 'new-session'));
-    await cubit.delete();
+    bloc.add(DeleteAccountRequested());
+    await bloc.stream.firstWhere(
+      (s) => s is DeleteAccountSuccessful || s is DeleteAccountFailure,
+    );
     expect(remote.calls, 0);
     expect((await storage.read())!.accessToken, 'new-session');
   });
@@ -297,17 +317,21 @@ void main() {
     'new login during DELETE is not cleared and duplicate tap is blocked',
     () async {
       adapter.deletePending = Completer<void>();
-      final cubit = DeleteAccountCubit(repo, auth);
-      addTearDown(cubit.close);
-      final request = cubit.delete();
+      final bloc = DeleteAccountBloc(
+        accountDeletionRepository: repo,
+        auth: auth,
+      );
+      addTearDown(bloc.close);
+      bloc.add(DeleteAccountRequested());
       await adapter.deleteStarted.future;
-      await cubit.delete();
+      bloc.add(DeleteAccountRequested());
+      await pumpEventQueue();
       await auth.signIn(const SessionTokens(accessToken: 'new-session'));
       adapter.deletePending!.complete();
-      await request;
+      await pumpEventQueue();
       expect(adapter.requests.where((r) => r.method == 'DELETE'), hasLength(1));
       expect((await storage.read())!.accessToken, 'new-session');
-      expect(cubit.state.status, RequestStatus.failure);
+      expect(bloc.state, isA<DeleteAccountFailure>());
     },
   );
 }

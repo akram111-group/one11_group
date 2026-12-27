@@ -22,6 +22,7 @@ class AccountProfileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final name = overview.name.trim();
     return Material(
       color: context.colors.accountCardSurface,
       borderRadius: BorderRadius.circular(AppRadius.card.r),
@@ -45,22 +46,25 @@ class AccountProfileCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        guest ? context.l10n.sign_in_title : overview.name,
+                        guest
+                            ? context.l10n.sign_in_title
+                            : name.isEmpty
+                            ? context.l10n.account_personal_details
+                            : name,
                         style: AccountStyles.text(
                           context,
                           AppTypography.accountName,
                         ),
                       ),
-                      Text(
-                        guest
-                            ? context.l10n.account_guest_description
-                            : overview.email,
-                        style: AccountStyles.text(
-                          context,
-                          AppTypography.accountDetail,
-                          color: context.colors.accountSupportingText,
+                      if (guest)
+                        Text(
+                          context.l10n.account_guest_description,
+                          style: AccountStyles.text(
+                            context,
+                            AppTypography.accountDetail,
+                            color: context.colors.accountSupportingText,
+                          ),
                         ),
-                      ),
                       if (!guest && overview.verifiedWithUaePass) ...[
                         SizedBox(height: 4.0.hMax),
                         Row(

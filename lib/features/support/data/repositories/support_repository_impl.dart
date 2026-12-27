@@ -7,7 +7,7 @@ import '../../../../core/domain/entities/failures.dart';
 import '../../../../core/domain/repositories/portal_access_repository.dart';
 import '../../../../core/data/utils/network/interceptor/auth_interceptor.dart';
 import '../../../account/domain/entities/account_overview.dart';
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../account/domain/repositories/account_repository.dart';
 import '../../domain/entities/support_ticket.dart';
 import '../../domain/repositories/support_repository.dart';
@@ -19,7 +19,7 @@ class SupportRepositoryImpl extends BaseRepositoryImpl
     implements SupportRepository {
   SupportRepositoryImpl(this.remote, this.auth, this.account);
   final SupportRemoteDataSource remote;
-  final AuthCubit auth;
+  final AuthBloc auth;
   final AccountRepository account;
   @override
   bool get supportsAttachments => false;

@@ -1,17 +1,18 @@
 import 'dart:async';
 
-import 'package:dio/dio.dart';
+import '../../../core/domain/entities/failures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../core/presentation/blocs/auth/auth_cubit.dart';
+import '../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../core/presentation/widgets/base_empty_widget.dart';
 import '../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../core/utils/ext/build_context_ext.dart';
 import '../../../injection.dart';
-import '../../community/domain/entities/community_overview.dart';
-import '../../community/domain/repositories/community_browse_repository.dart';
 import '../data/notification_api.dart';
-import 'push_controller.dart';
+import 'blocs/notifications_list/notifications_list_bloc.dart';
+import 'blocs/push/push_bloc.dart';
+import 'blocs/unread_count/notification_unread_count_bloc.dart';
 import 'notification_widgets.dart';
 
 class InboxList extends StatefulWidget {
@@ -24,7 +25,7 @@ class InboxList extends StatefulWidget {
     required this.onOpen,
     this.userId,
   });
-  final PushController push;
+  final PushBloc push;
   final int revision;
   final int? userId;
   final InboxFeed feed;
@@ -37,36 +38,28 @@ class InboxList extends StatefulWidget {
 
 class _InboxListState extends State<InboxList> {
   final _scroll = ScrollController();
-  final _items = <InboxItem>[];
-  final _saving = <String>{};
-  List<BrowsableCommunity> _joined = [];
-  int? _community;
+
+  late final NotificationsListBloc _bloc;
   bool? _arabic;
-  int _request = 0, _page = 0;
-  bool _loading = false, _more = false, _deferred = false;
-  Object? _failure;
-  String? _focus;
   bool get _valid =>
       mounted &&
       widget.push.auth.state == AuthStatus.authenticated &&
       widget.push.auth.revision == widget.revision;
-  bool get _communityFeed => widget.feed == InboxFeed.community;
-  bool _unreadOnly = false, _markingAll = false;
-  static const _pageSize = 4;
-  int _visiblePage = 0;
-  int get _offset => _visiblePage * _pageSize;
   bool get _latest => widget.feed == InboxFeed.latest;
-  bool get _busy => _loading || _markingAll || _saving.isNotEmpty;
-  List<InboxItem> get _filtered =>
-      _unreadOnly ? _items.where((i) => i.unread).toList() : _items;
   bool get _chat => widget.feed == InboxFeed.chat;
+  bool get _communityFeed => widget.feed == InboxFeed.community;
 
   @override
   void initState() {
     super.initState();
-    _focus = widget.destination.id;
-    _community = widget.destination.communityId;
-    if (!_chat) widget.push.inboxRefresh.addListener(_refresh);
+    _bloc = getIt<NotificationsListBloc>(
+      param1: NotificationsListScope(
+        push: widget.push,
+        revision: widget.revision,
+        feed: widget.feed,
+        destination: widget.destination,
+      ),
+    );
     if (_latest && widget.push.unreadCount == null) {
       unawaited(widget.push.refreshInbox(reload: false));
     }
@@ -76,250 +69,41 @@ class _InboxListState extends State<InboxList> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
-    if (arabic != _arabic) {
+    if (_arabic != arabic) {
       _arabic = arabic;
-      unawaited(_load());
+      _bloc.add(NotificationsListStarted(arabic));
     }
   }
 
   @override
   void dispose() {
-    if (!_chat) widget.push.inboxRefresh.removeListener(_refresh);
+    unawaited(_bloc.close());
     _scroll.dispose();
     super.dispose();
   }
 
-  void _refresh() {
-    if (_saving.isNotEmpty || _markingAll) {
-      _deferred = true;
-    } else {
-      unawaited(_load());
-    }
-  }
+  @override
+  Widget build(BuildContext context) =>
+      BlocListener<NotificationUnreadCountBloc, NotificationUnreadCountState>(
+        bloc: widget.push.unread,
+        listenWhen: (old, next) =>
+            !_chat &&
+            old.reload != next.reload &&
+            next.revision == widget.revision,
+        listener: (_, _) => _bloc.add(NotificationsRefreshRequested()),
+        child: BlocConsumer<NotificationsListBloc, NotificationsListState>(
+          bloc: _bloc,
+          listener: (context, state) {
+            if (!_valid) return;
+            if (state.scrollToTop && _scroll.hasClients) _scroll.jumpTo(0);
+            if (state.partial) _feedback(context.l10n.notifications_partial);
+            if (state.open case final destination?) widget.onOpen(destination);
+          },
+          builder: _content,
+        ),
+      );
 
-  Future<void> _pull() async {
-    unawaited(widget.push.refreshInbox(reload: false));
-    if (!_busy) await _load();
-  }
-
-  Future<void> _load({bool append = false}) async {
-    if (!_valid || (append && (_loading || !_more))) return;
-    final request = ++_request;
-    bool current() => _valid && _request == request;
-    setState(() {
-      _failure = null;
-      _loading = true;
-    });
-    try {
-      if (_communityFeed && !append) {
-        final membership = await getIt<CommunityBrowseRepository>()
-            .getOverview();
-        if (!current()) return;
-        final overview = membership.fold(
-          (_) => throw const FormatException('Membership unavailable'),
-          (v) => v,
-        );
-        _joined = overview.communities
-            .where((c) => overview.joinedIds.contains(c.id))
-            .toList();
-        if (!_joined.any((c) => c.id == _community)) {
-          _community =
-              _joined.where((c) => c.id == overview.activeId).firstOrNull?.id ??
-              _joined.firstOrNull?.id;
-        }
-        if (_community == null) {
-          _items.clear();
-          _more = false;
-          _page = 0;
-          return;
-        }
-      }
-      final loaded = append ? [..._items] : <InboxItem>[];
-      final ids = loaded.map((e) => e.id).whereType<String>().toSet();
-      var page = append ? _page : 0;
-      var more = false;
-      // A push may reference an older announcement. Bound the automatic
-      // lookup and keep Load more available for the remaining pages.
-      do {
-        final result = await widget.push.api.page(
-          widget.revision,
-          widget.feed,
-          page: ++page,
-          communityId: _community,
-          arabic: _arabic!,
-        );
-        if (!current()) return;
-        final previous = loaded.length;
-        loaded.addAll(
-          result.items.where((item) => item.id == null || ids.add(item.id!)),
-        );
-        more = result.hasMore && loaded.length > previous;
-      } while (more &&
-          ((_focus != null && !ids.contains(_focus) && page < 5) ||
-              (_latest &&
-                  !append &&
-                  (_unreadOnly
-                      ? !loaded.any((item) => item.unread)
-                      : loaded.length < _pageSize))));
-
-      final index = loaded.indexWhere((e) => _focus != null && e.id == _focus);
-      if (index > 0) loaded.insert(0, loaded.removeAt(index));
-      _items
-        ..clear()
-        ..addAll(loaded);
-      if (_latest && !append) {
-        _visiblePage = 0;
-      }
-      _page = page;
-      _more = more;
-      if (_focus != null && _scroll.hasClients) _scroll.jumpTo(0);
-    } on Exception catch (e) {
-      if (!current()) return;
-      _failure = e;
-      if (!append &&
-          (_communityFeed ||
-              e is DioException &&
-                  [401, 403].contains(e.response?.statusCode))) {
-        _items.clear();
-        _page = 0;
-        _more = false;
-      }
-    } finally {
-      if (current()) setState(() => _loading = false);
-    }
-  }
-
-  Future<void> _act(
-    InboxItem item, {
-    bool like = false,
-    bool readOnly = false,
-  }) async {
-    final id = item.id;
-    if (!_valid || _chat || _loading || id == null || !_saving.add(id)) return;
-    setState(() => _failure = null);
-    try {
-      if (like || item.unread) {
-        final api = widget.push.api;
-        final updated = like
-            ? await api.toggleLike(widget.revision, item, arabic: _arabic!)
-            : await api.markRead(
-                widget.revision,
-                widget.feed,
-                item,
-                arabic: _arabic!,
-              );
-        if (!_valid) return;
-        final index = _items.indexOf(item);
-        if (index >= 0) _items[index] = updated;
-        if (!like) unawaited(widget.push.refreshInbox(reload: false));
-        if (_latest && _unreadOnly && _filtered.length <= _offset) {
-          if (_more) await _findPage(_offset);
-          if (!_valid) return;
-          if (_visiblePage > 0 && _filtered.length <= _offset) {
-            _visiblePage--;
-          }
-        }
-      }
-      if (!like &&
-          !readOnly &&
-          _valid &&
-          item.destination != PushDestination.latest &&
-          item.destination != PushDestination.chat) {
-        widget.onOpen(item.destination);
-      }
-    } on Exception {
-      if (_valid) {
-        setState(() => _failure = const FormatException('Update failed'));
-      }
-    } finally {
-      _saving.remove(id);
-      if (_valid) {
-        setState(() {});
-        if (_deferred && _saving.isEmpty) {
-          _deferred = false;
-          _refresh();
-        }
-      }
-    }
-  }
-
-  Future<void> _findPage(int offset) async {
-    while (_valid && _filtered.length <= offset && _more && !_loading) {
-      await _load(append: true);
-      if (_failure != null) break;
-    }
-  }
-
-  void _top() {
-    if (_scroll.hasClients) _scroll.jumpTo(0);
-  }
-
-  Future<void> _next() async {
-    if (_busy) return;
-    final offset = _offset + _pageSize;
-    await _findPage(offset);
-    if (!_valid || _filtered.length <= offset) return;
-    setState(() => _visiblePage++);
-    _top();
-  }
-
-  Future<void> _filter(bool unread) async {
-    if (_busy || _unreadOnly == unread) return;
-    setState(() {
-      _unreadOnly = unread;
-      _visiblePage = 0;
-    });
-    _top();
-    await _findPage(0);
-  }
-
-  Future<void> _markAll() async {
-    if (!_valid || _busy) return;
-    setState(() {
-      _markingAll = true;
-      _failure = null;
-    });
-    try {
-      // The general inbox only has an individual read endpoint. Resolve the
-      // pages first so writes cannot shift the pagination during the scan.
-      while (_valid && _more) {
-        await _load(append: true);
-        if (_failure != null) throw const FormatException('Incomplete inbox');
-      }
-      for (var index = 0; index < _items.length; index++) {
-        if (!_valid) return;
-        final item = _items[index];
-        if (!item.unread) continue;
-        final updated = await widget.push.api.markRead(
-          widget.revision,
-          InboxFeed.latest,
-          item,
-        );
-        if (!_valid) return;
-        setState(() => _items[index] = updated);
-      }
-      if (_valid) {
-        _visiblePage = 0;
-        _top();
-      }
-    } on Exception {
-      if (mounted && _valid) {
-        _visiblePage = 0;
-        _failure = null;
-        _feedback(context.l10n.notifications_partial);
-      }
-    } finally {
-      if (_valid) {
-        setState(() => _markingAll = false);
-        unawaited(widget.push.refreshInbox(reload: false));
-        if (_deferred) {
-          _deferred = false;
-          _refresh();
-        }
-      }
-    }
-  }
-
+  Future<void> _pull() => _bloc.refreshFirstPage();
   void _feedback(String text) => ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(text)));
@@ -342,10 +126,14 @@ class _InboxListState extends State<InboxList> {
     if (message != null) _feedback(message);
   }
 
-  Widget _latestView(BuildContext context) {
-    final rows = _filtered;
-    final current = rows.skip(_offset).take(_pageSize).toList();
-    final canAdvance = _more || rows.length > _offset + current.length;
+  Widget _latestView(BuildContext context, NotificationsListState state) {
+    final rows = state.filtered;
+    final current = rows
+        .skip(state.offset)
+        .take(NotificationsListState.pageSize)
+        .toList();
+    final canAdvance =
+        state.more || rows.length > state.offset + current.length;
     final l = context.l10n;
     return Column(
       children: [
@@ -357,56 +145,69 @@ class _InboxListState extends State<InboxList> {
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 SliverToBoxAdapter(
-                  child: ListenableBuilder(
-                    listenable: widget.push,
-                    builder: (context, _) {
-                      final count = widget.push.unreadCount;
+                  child: BlocBuilder<PushBloc, PushState>(
+                    bloc: widget.push,
+                    builder: (context, registration) {
+                      final count = registration.revision == widget.revision
+                          ? registration.unreadCount
+                          : null;
                       return NotificationHeader(
-                        hasItems: _items.isNotEmpty,
+                        hasItems: state.items.isNotEmpty,
                         count:
                             count ??
-                            (_more || _page == 0
+                            (state.more || state.page == 0
                                 ? null
-                                : _items.where((i) => i.unread).length),
-                        unreadOnly: _unreadOnly,
-                        onFilter: _busy ? null : _filter,
-                        enabled: widget.push.enabledFor(widget.userId),
-                        onToggle: widget.userId == null || widget.push.busy
+                                : state.items.where((i) => i.unread).length),
+                        unreadOnly: state.unreadOnly,
+                        onFilter: state.busy
+                            ? null
+                            : (value) =>
+                                  _bloc.add(NotificationsFilterChanged(value)),
+                        enabled: registration.enabledFor(
+                          widget.userId,
+                          widget.revision,
+                        ),
+                        onToggle: widget.userId == null || registration.busy
                             ? null
                             : _toggle,
-                        toggling: widget.push.busy,
+                        toggling: registration.busy,
                         onMarkAll:
-                            !_busy &&
-                                (_items.any((i) => i.unread) ||
-                                    _more && count != 0)
-                            ? _markAll
+                            !state.busy &&
+                                (state.items.any((i) => i.unread) ||
+                                    state.more && count != 0)
+                            ? () => _bloc.add(NotificationsReadAllRequested())
                             : null,
                       );
                     },
                   ),
                 ),
-                if (_markingAll || _loading && current.isNotEmpty)
+                if (state.isMarkingAllAsRead ||
+                    state.loading && current.isNotEmpty)
                   const SliverToBoxAdapter(child: LinearProgressIndicator()),
                 if (current.isEmpty)
                   SliverFillRemaining(
                     hasScrollBody: false,
                     child:
-                        _unreadOnly &&
-                            _failure == null &&
-                            !_loading &&
-                            !_markingAll
+                        state.unreadOnly &&
+                            state.failure == null &&
+                            !state.loading &&
+                            !state.isMarkingAllAsRead
                         ? BaseEmptyWidget(message: l.notifications_none_unread)
-                        : _empty(context),
+                        : _empty(context, state),
                   )
                 else ...[
-                  if (_failure != null)
+                  if (state.failure != null)
                     SliverToBoxAdapter(
                       child: TextButton(
-                        onPressed: _busy ? null : () => _load(),
+                        onPressed: state.busy
+                            ? null
+                            : () => _bloc.add(NotificationsRefreshRequested()),
                         child: Text(l.something_went_wrong_message),
                       ),
                     ),
-                  if (_focus != null && !_more && _items.first.id != _focus)
+                  if (state.focus != null &&
+                      !state.more &&
+                      state.items.first.id != state.focus)
                     SliverToBoxAdapter(child: Text(l.notifications_missing)),
                   SliverList.builder(
                     itemCount: current.length,
@@ -415,18 +216,20 @@ class _InboxListState extends State<InboxList> {
                       return NotificationRow(
                         item: item,
                         divider: index > 0,
-                        focused: _focus != null && _focus == item.id,
-                        saving: _saving.contains(item.id),
+                        focused: state.focus != null && state.focus == item.id,
+                        saving: state.pendingNotificationIds.contains(item.id),
                         onOpen:
-                            _busy ||
+                            state.busy ||
                                 item.id == null ||
                                 (!item.unread &&
                                     item.destination == PushDestination.latest)
                             ? null
-                            : () => _act(item),
-                        onRead: _busy || item.id == null || !item.unread
+                            : () => _bloc.add(
+                                NotificationReadRequested(item, open: true),
+                              ),
+                        onRead: state.busy || item.id == null || !item.unread
                             ? null
-                            : () => _act(item, readOnly: true),
+                            : () => _bloc.add(NotificationReadRequested(item)),
                       );
                     },
                   ),
@@ -437,35 +240,33 @@ class _InboxListState extends State<InboxList> {
         ),
         if (current.isNotEmpty)
           NotificationPager(
-            page: _visiblePage + 1,
-            previous: _busy || _visiblePage == 0
+            page: state.visiblePage + 1,
+            previous: state.busy || state.visiblePage == 0
                 ? null
-                : () {
-                    setState(() => _visiblePage--);
-                    _top();
-                  },
-            next: _busy || !canAdvance ? null : _next,
+                : () => _bloc.add(NotificationsPageChanged(next: false)),
+            next: state.busy || !canAdvance
+                ? null
+                : () => _bloc.add(NotificationsPageChanged(next: true)),
           ),
       ],
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _content(BuildContext context, NotificationsListState state) {
     if (!_valid) return const SizedBox.shrink();
     final l = context.l10n;
-    if (_latest) return _latestView(context);
+    if (_latest) return _latestView(context, state);
     final content = CustomScrollView(
       controller: _scroll,
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
-        if (_communityFeed && _joined.isNotEmpty)
+        if (_communityFeed && state.joined.isNotEmpty)
           SliverToBoxAdapter(
             child: DropdownButton<int>(
               isExpanded: true,
-              value: _community,
+              value: state.community,
               items: [
-                for (final c in _joined)
+                for (final c in state.joined)
                   DropdownMenuItem(
                     value: c.id,
                     child: Text(
@@ -474,43 +275,46 @@ class _InboxListState extends State<InboxList> {
                     ),
                   ),
               ],
-              onChanged: _loading || _saving.isNotEmpty
+              onChanged:
+                  state.loading || state.pendingNotificationIds.isNotEmpty
                   ? null
                   : (id) {
-                      if (id == null || id == _community) return;
-                      _community = id;
-                      _focus = null;
-                      _items.clear();
-                      _page = 0;
-                      _more = false;
-                      unawaited(_load());
+                      if (id != null) {
+                        _bloc.add(NotificationsCommunitySelected(id));
+                      }
                     },
             ),
           ),
-        if (_items.isEmpty)
-          SliverFillRemaining(hasScrollBody: false, child: _empty(context))
+        if (state.items.isEmpty)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: _empty(context, state),
+          )
         else ...[
-          if (_loading)
+          if (state.loading)
             const SliverToBoxAdapter(child: LinearProgressIndicator()),
-          if (_failure != null)
+          if (state.failure != null)
             SliverToBoxAdapter(
               child: TextButton(
-                onPressed: () => _load(),
+                onPressed: () => _bloc.add(NotificationsRefreshRequested()),
                 child: Text(l.something_went_wrong_message),
               ),
             ),
-          if (_focus != null && !_more && _items.first.id != _focus)
+          if (state.focus != null &&
+              !state.more &&
+              state.items.first.id != state.focus)
             SliverToBoxAdapter(child: Text(l.notifications_missing)),
           SliverList.builder(
-            itemCount: _items.length,
-            itemBuilder: (context, index) => _row(context, index),
+            itemCount: state.items.length,
+            itemBuilder: (context, index) => _row(context, index, state),
           ),
-          if (_more)
+          if (state.more)
             SliverToBoxAdapter(
               child: TextButton(
-                onPressed: _loading || _saving.isNotEmpty
+                onPressed:
+                    state.loading || state.pendingNotificationIds.isNotEmpty
                     ? null
-                    : () => _load(append: true),
+                    : () => _bloc.add(NotificationsMoreRequested()),
                 child: Text(l.home_load_more),
               ),
             ),
@@ -520,34 +324,36 @@ class _InboxListState extends State<InboxList> {
     return _chat ? content : RefreshIndicator(onRefresh: _pull, child: content);
   }
 
-  Widget _empty(BuildContext context) {
+  Widget _empty(BuildContext context, NotificationsListState state) {
     final l = context.l10n;
-    if (_loading) {
+    if (state.loading) {
       return const Center(child: CircularProgressIndicator.adaptive());
     }
-    if (_failure case DioException(
-      response: Response(statusCode: 403),
-    ) when _chat) {
+    if (state.failure case ServerFailure(statusCode: 403) when _chat) {
       return BaseEmptyWidget(message: l.notifications_chat_unavailable);
     }
-    if (_failure != null) return BaseErrorWidget(onRetry: () => _load());
+    if (state.failure != null) {
+      return BaseErrorWidget(
+        onRetry: () => _bloc.add(NotificationsRefreshRequested()),
+      );
+    }
     return BaseEmptyWidget(
-      message: _communityFeed && _joined.isEmpty
+      message: _communityFeed && state.joined.isEmpty
           ? l.notifications_join
-          : _focus != null
+          : state.focus != null
           ? l.notifications_missing
           : l.notifications_empty,
     );
   }
 
-  Widget _row(BuildContext context, int index) {
-    final item = _items[index];
+  Widget _row(BuildContext context, int index, NotificationsListState state) {
+    final item = state.items[index];
     final locale = MaterialLocalizations.of(context);
     final date = item.createdAt;
     final l = context.l10n;
-    final focused = _focus != null && item.id == _focus;
-    final saving = _saving.contains(item.id);
-    final actionable = !_chat && item.id != null && !saving && !_loading;
+    final focused = state.focus != null && item.id == state.focus;
+    final saving = state.pendingNotificationIds.contains(item.id);
+    final actionable = !_chat && item.id != null && !saving && !state.loading;
     final open =
         item.destination != PushDestination.latest &&
         item.destination != PushDestination.chat;
@@ -555,7 +361,7 @@ class _InboxListState extends State<InboxList> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (item.group != null &&
-            (index == 0 || _items[index - 1].group != item.group))
+            (index == 0 || state.items[index - 1].group != item.group))
           Padding(
             padding: const EdgeInsets.only(top: 16, bottom: 4),
             child: Text(item.group!, style: context.titleMedium),
@@ -568,7 +374,7 @@ class _InboxListState extends State<InboxList> {
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: actionable && (item.unread || open)
-                ? () => _act(item)
+                ? () => _bloc.add(NotificationReadRequested(item, open: true))
                 : null,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
@@ -622,7 +428,8 @@ class _InboxListState extends State<InboxList> {
                         if (_communityFeed && item.id != null)
                           TextButton.icon(
                             onPressed: actionable
-                                ? () => _act(item, like: true)
+                                ? () =>
+                                      _bloc.add(NotificationLikeRequested(item))
                                 : null,
                             icon: Icon(
                               item.liked
@@ -647,7 +454,7 @@ class _InboxListState extends State<InboxList> {
                       tooltip: l.notifications_mark_read,
                       icon: const Icon(Icons.done, size: 20),
                       onPressed: actionable
-                          ? () => _act(item, readOnly: true)
+                          ? () => _bloc.add(NotificationReadRequested(item))
                           : null,
                     )
                   else if (open)

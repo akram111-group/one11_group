@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/theme/typography_tokens.dart';
@@ -17,18 +18,29 @@ class NewsFilters extends StatelessWidget {
   final List<NewsCategory> categories;
   final ValueChanged<String?> onSelected;
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    key: const ValueKey('news-filters'),
-    scrollDirection: Axis.horizontal,
-    padding: EdgeInsets.symmetric(horizontal: 20.0.wMin),
-    child: Row(
-      children: [
-        for (final country in <NewsCategory?>[null, ...categories]) ...[
-          if (country != null) SizedBox(width: 8.0.wMin),
-          Semantics(
-            label: country == null
-                ? context.l10n.news_all
-                : NewsStyles.category(context, country),
+  Widget build(BuildContext context) {
+    final style = NewsStyles.text(context, AppTypography.newsFilter);
+    final lineHeight =
+        MediaQuery.textScalerOf(context).scale(style.fontSize!) *
+        (style.height ?? 1.5);
+    return SizedBox(
+      height: math.max(
+        48.0,
+        math.max(36.0.hMax, lineHeight.ceilToDouble() + 16.0.hMax),
+      ),
+      child: ListView.separated(
+        key: const ValueKey('news-filters'),
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.symmetric(horizontal: 20.0.wMin),
+        itemCount: categories.length + 1,
+        separatorBuilder: (_, _) => SizedBox(width: 8.0.wMin),
+        itemBuilder: (context, index) {
+          final country = index == 0 ? null : categories[index - 1];
+          final label = country == null
+              ? context.l10n.news_all
+              : NewsStyles.category(context, country);
+          return Semantics(
+            label: label,
             selected: selected == country?.id,
             button: true,
             excludeSemantics: true,
@@ -53,9 +65,8 @@ class NewsFilters extends StatelessWidget {
                       borderRadius: BorderRadius.circular(999.0.r),
                     ),
                     child: Text(
-                      country == null
-                          ? context.l10n.news_all
-                          : NewsStyles.category(context, country),
+                      label,
+                      maxLines: 1,
                       style: NewsStyles.text(
                         context,
                         AppTypography.newsFilter,
@@ -68,9 +79,9 @@ class NewsFilters extends StatelessWidget {
                 ),
               ),
             ),
-          ),
-        ],
-      ],
-    ),
-  );
+          );
+        },
+      ),
+    );
+  }
 }

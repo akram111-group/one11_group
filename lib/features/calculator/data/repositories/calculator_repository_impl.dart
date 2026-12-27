@@ -6,6 +6,7 @@ import '../../../../core/domain/entities/failures.dart';
 import '../../domain/repositories/calculator_repository.dart';
 import '../datasources/calculator_remote_datasource.dart';
 import '../../../../core/data/utils/configuration.dart';
+import '../../../../core/data/utils/public_catalogue_cache.dart';
 import '../../domain/entities/calculator_programme.dart';
 import '../../domain/entities/calculator_applicant.dart';
 import '../../domain/entities/calculator_estimate.dart';
@@ -13,9 +14,10 @@ import '../../domain/entities/calculator_household.dart';
 
 @LazySingleton(as: CalculatorRepository)
 class CalculatorRepositoryImpl extends BaseRepositoryImpl
-    implements CalculatorRepository {
+    implements CalculatorRepository, PublicCatalogueSource {
   CalculatorRepositoryImpl(this.remote, this.configuration);
   final CalculatorRemoteDataSource remote;
+  @override
   final Configuration configuration;
   @override
   Future<Either<Failure, CalculatorCatalogue>> getCatalogue() =>

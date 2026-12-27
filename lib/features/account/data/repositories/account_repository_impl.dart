@@ -4,7 +4,7 @@ import 'package:injectable/injectable.dart';
 import '../../../../core/data/repositories/base_repository_impl.dart';
 import '../../../../core/data/utils/configuration.dart';
 import '../../../../core/domain/entities/failures.dart';
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../safety_box/domain/entities/safety_box_pin_status.dart';
 import '../../domain/entities/account_overview.dart';
 import '../../domain/entities/personal_details.dart';
@@ -20,7 +20,7 @@ class AccountRepositoryImpl extends BaseRepositoryImpl
   AccountRepositoryImpl(this.remote, this.configuration, this.auth);
   final ProfileRemoteDataSource remote;
   final Configuration configuration;
-  final AuthCubit auth;
+  final AuthBloc auth;
   Future<Either<Failure, T>> _scoped<T>(
     Future<T> Function(int revision) body,
   ) async {
@@ -52,6 +52,25 @@ class AccountRepositoryImpl extends BaseRepositoryImpl
     });
   }
 
+  // The account tab, notification preferences and push restoration may open
+  // together. Share only a read already in progress for this exact session.
+  ({int revision, Future<ProfileModel> response})? _pendingProfile;
+
+  Future<ProfileModel> _readProfile(int revision, {bool fresh = false}) {
+    final pending = _pendingProfile;
+    if (!fresh && pending != null && pending.revision == revision) {
+      return pending.response;
+    }
+    late final Future<ProfileModel> response;
+    response = _fetch().whenComplete(() {
+      if (identical(_pendingProfile?.response, response)) {
+        _pendingProfile = null;
+      }
+    });
+    _pendingProfile = (revision: revision, response: response);
+    return response;
+  }
+
   Future<ProfileModel> _fetch() async {
     try {
       final response = await remote.getProfile();
@@ -73,10 +92,10 @@ class AccountRepositoryImpl extends BaseRepositoryImpl
 
   @override
   Future<Either<Failure, AccountOverview>> getOverview() =>
-      _scoped((_) async => (await _fetch()).overview);
+      _scoped((revision) async => (await _readProfile(revision)).overview);
   @override
   Future<Either<Failure, PersonalDetails>> getPersonalDetails() =>
-      _scoped((_) async => (await _fetch()).details);
+      _scoped((revision) async => (await _readProfile(revision)).details);
   @override
   Future<Either<Failure, PersonalDetails>> savePersonalDetails(
     PersonalDetails details, {
@@ -117,7 +136,7 @@ class AccountRepositoryImpl extends BaseRepositoryImpl
       throw const FormatException('Session changed');
     }
     // Server may retain UAE PASS-linked email or canonicalize the photo URL.
-    return (await _fetch()).details;
+    return (await _readProfile(revision, fresh: true)).details;
   });
   @override
   Future<Either<Failure, AccountOverview>> updatePreferences({
@@ -145,7 +164,7 @@ class AccountRepositoryImpl extends BaseRepositoryImpl
     if (auth.revision != revision) {
       throw const FormatException('Session changed');
     }
-    final status = (await _fetch()).pinStatus;
+    final status = (await _readProfile(revision, fresh: true)).pinStatus;
     if (status != SafetyBoxPinStatus.configured) {
       throw const FormatException('PIN creation not confirmed');
     }

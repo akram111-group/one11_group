@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
-import 'package:one11_group/core/data/utils/app_settings.dart';
+import 'package:one11_group/features/settings/presentation/blocs/settings/settings_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/features/account/domain/entities/pin_reset_token.dart';
 import 'package:one11_group/features/account/presentation/screens/account_security_screen.dart';
@@ -23,17 +23,25 @@ void main() {
         await session.signIn();
         final fixture = await AccountSecurityFixture.install();
         await AccountDesignFixture.install();
-        final settings = getIt<AppSettings>();
+        final settings = getIt<SettingsBloc>();
         final oldLanguage = settings.language;
         final oldTheme = settings.themeMode;
         addTearDown(() async {
-          await settings.setLanguage(oldLanguage);
-          await settings.setThemeMode(oldTheme);
+          settings.add(SettingsLanguageChanged(oldLanguage));
+          await settings.stream.first;
+          settings.add(SettingsThemeChanged(oldTheme));
+          await settings.stream.first;
         });
-        await settings.setLanguage(
-          arabic ? LanguageEnum.arabic : LanguageEnum.english,
+        settings.add(
+          SettingsLanguageChanged(
+            arabic ? LanguageEnum.arabic : LanguageEnum.english,
+          ),
         );
-        await settings.setThemeMode(arabic ? ThemeMode.dark : ThemeMode.light);
+        await settings.stream.first;
+        settings.add(
+          SettingsThemeChanged(arabic ? ThemeMode.dark : ThemeMode.light),
+        );
+        await settings.stream.first;
         final suffix = arabic ? 'ar-dark' : 'en';
         final router = getIt<AppRouter>();
         Future<void> open(

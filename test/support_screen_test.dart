@@ -8,7 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/core/presentation/widgets/buttons/base_elevated_button.dart';
 import 'package:one11_group/core/utils/assets_generated/assets.gen.dart';
@@ -109,7 +109,7 @@ void main() {
           );
         }
         if (!guest) {
-          await getIt<AuthCubit>().signIn(
+          await getIt<AuthBloc>().signIn(
             const SessionTokens(accessToken: 'support-test'),
           );
         }
@@ -415,7 +415,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.byType(EditableText).hitTestable(), findsNothing);
-      await getIt<AuthCubit>().signOut();
+      await getIt<AuthBloc>().signOut();
       await tester.pumpAndSettle();
       expect(find.text('We are checking this.'), findsNothing);
       await tester.tap(find.byKey(const ValueKey('support-close-ticket')));
@@ -496,7 +496,7 @@ void main() {
     await tester.tap(signin);
     await tester.pumpAndSettle();
     expect(find.byType(SignInScreen), findsOneWidget);
-    await getIt<AuthCubit>().signIn(
+    await getIt<AuthBloc>().signIn(
       const SessionTokens(accessToken: 'support-login-test'),
     );
     tester.widget<SignInScreen>(find.byType(SignInScreen)).onAuthenticated!();
@@ -563,7 +563,7 @@ void main() {
   testWidgets('sign-out clears private history and draft', (tester) async {
     final repo = await open(tester);
     await fill(tester);
-    await getIt<AuthCubit>().signOut();
+    await getIt<AuthBloc>().signOut();
     await tester.pumpAndSettle();
     expect(tester.widget<EditableText>(message()).controller.text, '');
     expect(find.text('My tickets (3)'), findsNothing);
@@ -655,7 +655,7 @@ void main() {
       tester.widget<BaseElevatedButton>(button).onPressed!();
       await tester.pump();
       expect(repo.submissions, 1);
-      await getIt<AuthCubit>().signOut();
+      await getIt<AuthBloc>().signOut();
       await tester.pumpAndSettle();
       expect(tester.widget<EditableText>(message()).controller.text, '');
       expect(tester.widget<BaseElevatedButton>(button).loading, isFalse);

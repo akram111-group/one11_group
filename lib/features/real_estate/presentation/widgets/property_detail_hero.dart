@@ -27,8 +27,20 @@ class PropertyDetailHero extends StatefulWidget {
 class _PropertyDetailHeroState extends State<PropertyDetailHero> {
   int _index = 0;
   bool _gallery = false;
+
+  @override
+  void didUpdateWidget(PropertyDetailHero oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_index >= widget.property.images.length) {
+      _index = widget.property.images.isEmpty
+          ? 0
+          : widget.property.images.length - 1;
+    }
+  }
+
   Future<void> _photos() async {
-    if (_gallery) return;
+    final property = widget.property;
+    if (_gallery || property.images.isEmpty) return;
     _gallery = true;
     try {
       await showDialog<void>(
@@ -54,22 +66,12 @@ class _PropertyDetailHeroState extends State<PropertyDetailHero> {
                 ),
                 Expanded(
                   flex: 3,
-                  child: PageView.builder(
-                    itemCount: widget.property.images.length,
-                    itemBuilder: (_, i) => InteractiveViewer(
-                      child: Center(
-                        child: AspectRatio(
-                          aspectRatio: 4 / 3,
-                          child: PropertyImage(
-                            image: widget.property.images[i],
-                          ),
-                        ),
-                      ),
-                    ),
+                  child: _GalleryPages(
+                    images: property.images,
+                    initialIndex: _index,
                   ),
                 ),
-                if (widget.property.images.length <
-                    widget.property.sourcePhotoCount)
+                if (property.images.length < property.sourcePhotoCount)
                   Flexible(
                     flex: 2,
                     child: SingleChildScrollView(
@@ -196,6 +198,42 @@ class _PropertyDetailHeroState extends State<PropertyDetailHero> {
             ),
           ),
       ],
+    ),
+  );
+}
+
+class _GalleryPages extends StatefulWidget {
+  const _GalleryPages({required this.images, required this.initialIndex});
+  final List<Uri> images;
+  final int initialIndex;
+
+  @override
+  State<_GalleryPages> createState() => _GalleryPagesState();
+}
+
+class _GalleryPagesState extends State<_GalleryPages> {
+  late final _controller = PageController(
+    initialPage: widget.initialIndex,
+    keepPage: false,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => PageView.builder(
+    controller: _controller,
+    itemCount: widget.images.length,
+    itemBuilder: (context, index) => InteractiveViewer(
+      child: Center(
+        child: AspectRatio(
+          aspectRatio: 4 / 3,
+          child: PropertyImage(image: widget.images[index]),
+        ),
+      ),
     ),
   );
 }

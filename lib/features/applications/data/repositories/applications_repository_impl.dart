@@ -7,7 +7,7 @@ import '../../domain/repositories/applications_repository.dart';
 import '../datasources/applications_remote_datasource.dart';
 import '../models/application_items.dart';
 import '../models/application_progress.dart';
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../../core/data/utils/network/interceptor/auth_interceptor.dart';
 import '../../../account/domain/repositories/account_repository.dart';
 import '../../domain/entities/application.dart';
@@ -18,7 +18,7 @@ class ApplicationsRepositoryImpl extends BaseRepositoryImpl
   ApplicationsRepositoryImpl(this.remote, this.account, this.auth);
   final ApplicationsRemoteDataSource remote;
   final AccountRepository account;
-  final AuthCubit auth;
+  final AuthBloc auth;
   @override
   Future<Either<Failure, List<ApplicationRecord>>> getApplications() async {
     if (auth.state != AuthStatus.authenticated) {

@@ -10,7 +10,7 @@ Home's header safe icon opens the sheet for a guest. Close, backdrop tap, drag a
 Back dismiss it without replacing Home. Duplicate opening requests are ignored.
 Sign in to open and Create a free account dismiss the sheet and open the existing
 root authentication routes. Returning from authentication does not reopen it.
-For a signed-in session, the sheet loads PIN status through SafetyBoxAccessCubit
+For a signed-in session, the sheet loads PIN status through SafetyBoxAccessBloc
 and the typed SafetyBoxRepository. A confirmed missing PIN shows a Go to account
 prompt and selects the existing Account tab. The Account page now uses its requested Figma design and separate profile data
 boundary; its PIN setup screen remains future work. An unknown/error status is never interpreted as a missing PIN.

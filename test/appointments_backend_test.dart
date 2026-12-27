@@ -5,11 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/features/account/domain/entities/account_overview.dart';
 import 'package:one11_group/features/appointments/domain/entities/appointment.dart';
 import 'package:one11_group/features/appointments/domain/repositories/appointments_repository.dart';
-import 'package:one11_group/features/appointments/presentation/blocs/appointments_cubit.dart';
+import 'package:one11_group/features/appointments/presentation/blocs/appointments/appointments_bloc.dart';
 import 'package:one11_group/injection.dart';
 import '../integration_test/fixtures/appointments_backend_fixture.dart';
 import '../integration_test/fixtures/content_backend_fixture.dart';
@@ -183,29 +183,36 @@ void main() {
   test(
     'both views share refresh results and retain data after a temporary failure',
     () async {
-      final cubit = getIt<AppointmentsCubit>();
-      addTearDown(cubit.close);
-      await cubit.initialize(authenticated: true);
-      await cubit.loadList();
-      expect(cubit.state.today, DateTime.utc(2027, 3, 1));
-      expect(cubit.state.day.data!.single.id, '21');
-      await cubit.moveMonth(1);
-      await cubit.moveMonth(-1);
+      final bloc = getIt<AppointmentsBloc>();
+      addTearDown(bloc.close);
+      bloc.add(AppointmentsStarted(authenticated: true));
+      await pumpEventQueue();
+      bloc.add(AppointmentsListRequested());
+      await pumpEventQueue();
+      expect(bloc.state.today, DateTime.utc(2027, 3, 1));
+      expect(bloc.state.day.data!.single.id, '21');
+      bloc.add(AppointmentsMonthChanged(1));
+      await pumpEventQueue();
+      bloc.add(AppointmentsMonthChanged(-1));
+      await pumpEventQueue();
       expect(requests, hasLength(1));
       api.events = [AppointmentsBackendFixture.event(id: 45)];
-      await cubit.refresh();
-      expect(cubit.state.list.data!.single.id, '45');
-      expect(cubit.state.day.data!.single.id, '45');
+      bloc.add(AppointmentsRefreshRequested());
+      await pumpEventQueue();
+      expect(bloc.state.list.data!.single.id, '45');
+      expect(bloc.state.day.data!.single.id, '45');
       api.calendarStatus = 503;
-      await cubit.loadList(refresh: true);
-      expect(cubit.state.list.failure, isNotNull);
-      expect(cubit.state.list.data!.single.id, '45');
+      bloc.add(AppointmentsListRequested(refresh: true));
+      await pumpEventQueue();
+      expect(bloc.state.list.failure, isNotNull);
+      expect(bloc.state.list.data!.single.id, '45');
       api.calendarStatus = 200;
       api.events = [];
-      await cubit.loadList(refresh: true);
-      expect(cubit.state.calendar.data!.days, isEmpty);
-      expect(cubit.state.day.data, isEmpty);
-      expect(cubit.state.list.data, isEmpty);
+      bloc.add(AppointmentsListRequested(refresh: true));
+      await pumpEventQueue();
+      expect(bloc.state.calendar.data!.days, isEmpty);
+      expect(bloc.state.day.data, isEmpty);
+      expect(bloc.state.list.data, isEmpty);
       expect(requests, hasLength(4));
     },
   );
@@ -213,21 +220,24 @@ void main() {
   test(
     'a role change on refresh clears both views and invalidates previous selections',
     () async {
-      final cubit = getIt<AppointmentsCubit>();
-      addTearDown(cubit.close);
-      await cubit.initialize(authenticated: true);
-      await cubit.loadList();
-      final event = cubit.state.list.data!.single;
+      final bloc = getIt<AppointmentsBloc>();
+      addTearDown(bloc.close);
+      bloc.add(AppointmentsStarted(authenticated: true));
+      await pumpEventQueue();
+      bloc.add(AppointmentsListRequested());
+      await pumpEventQueue();
+      final event = bloc.state.list.data!.single;
       fixture.session.account.overview = const AccountOverview(
         name: 'Fixture',
         email: 'test@example.com',
         roles: {'HR'},
       );
-      await cubit.refresh();
-      expect(cubit.state.list.data, isNull);
-      expect(cubit.state.day.data, isNull);
-      expect(cubit.state.calendar.data, isNull);
-      expect((await cubit.details(event)).isLeft(), isTrue);
+      bloc.add(AppointmentsRefreshRequested());
+      await pumpEventQueue();
+      expect(bloc.state.list.data, isNull);
+      expect(bloc.state.day.data, isNull);
+      expect(bloc.state.calendar.data, isNull);
+      expect((await bloc.details(event)).isLeft(), isTrue);
       expect(requests, hasLength(1));
     },
   );

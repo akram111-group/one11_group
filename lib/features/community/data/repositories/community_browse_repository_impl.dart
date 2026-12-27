@@ -2,7 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:injectable/injectable.dart';
 import '../../../../core/data/repositories/base_repository_impl.dart';
 import '../../../../core/domain/entities/failures.dart';
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../domain/entities/community_overview.dart';
 import '../../domain/repositories/community_browse_repository.dart';
 import '../datasources/community_remote_datasource.dart';
@@ -12,7 +12,7 @@ class CommunityBrowseRepositoryImpl extends BaseRepositoryImpl
     implements CommunityBrowseRepository {
   CommunityBrowseRepositoryImpl(this.remote, this.auth);
   final CommunityRemoteDataSource remote;
-  final AuthCubit auth;
+  final AuthBloc auth;
   static int _id(Object? value) {
     if (value is! int || value <= 0) {
       throw const FormatException('Invalid community ID');

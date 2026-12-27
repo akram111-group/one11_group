@@ -32,8 +32,8 @@ existing color themes are supported.
 
 ## Data and behavior
 
-NewsRepository.getCatalogue is the backend boundary, with NewsCubit using the
-shared request state. The bundled NewsDesignContent contains only the five Figma
+`NewsListBloc` loads the full catalogue through `NewsRepository.getCatalogue`.
+It retains the previous catalogue while refreshing and emits separate empty and failure states. The bundled NewsDesignContent contains only the five Figma
 reference articles; these headlines and October 2026 dates are design content,
 not fetched or verified live news. No endpoints or external article URLs are
 invented. Article IDs, country, publication DateTime, both localized titles,

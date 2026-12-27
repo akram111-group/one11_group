@@ -11,7 +11,7 @@ import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/core/presentation/widgets/buttons/base_elevated_button.dart';
 import 'package:one11_group/features/calculator/domain/entities/calculator_programme.dart';
 import 'package:one11_group/features/calculator/domain/repositories/calculator_repository.dart';
-import 'package:one11_group/features/calculator/presentation/blocs/calculator_selection_cubit.dart';
+import 'package:one11_group/features/calculator/presentation/blocs/calculator_selection/calculator_selection_bloc.dart';
 import 'package:one11_group/features/calculator/presentation/screens/calculator_screen.dart';
 import 'package:one11_group/features/calculator/presentation/widgets/calculator_programme_card.dart';
 import 'package:one11_group/injection.dart';
@@ -224,18 +224,19 @@ void main() {
     await reveal(tester, card('portugal'));
     await tester.tap(card('portugal'));
     await tester.pumpAndSettle();
-    final cubit = tester
+    final bloc = tester
         .element(find.byType(CalculatorProgrammeCard).first)
-        .read<CalculatorSelectionCubit>();
-    cubit.select('not-in-catalogue');
-    expect(cubit.state.data!.selectedId, 'portugal');
-    await cubit.load();
+        .read<CalculatorSelectionBloc>();
+    bloc.add(CalculatorProgrammeSelected('not-in-catalogue'));
+    await tester.pump();
+    expect(bloc.state.data!.selectedId, 'portugal');
+    bloc.add(CalculatorSelectionRequested());
     await tester.pumpAndSettle();
-    expect(cubit.state.data!.selectedId, 'portugal');
+    expect(bloc.state.data!.selectedId, 'portugal');
     repo.failure = const ServerFailure(errorCode: ServerErrorCode.timeout);
-    await cubit.load();
+    bloc.add(CalculatorSelectionRequested());
     await tester.pumpAndSettle();
-    expect(cubit.state.data!.selectedId, 'portugal');
+    expect(bloc.state.data!.selectedId, 'portugal');
     expect(find.byType(SnackBar), findsOneWidget);
   });
   testWidgets('returning Back ignores a late catalogue response', (

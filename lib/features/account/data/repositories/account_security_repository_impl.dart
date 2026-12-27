@@ -4,7 +4,7 @@ import 'package:retrofit/retrofit.dart';
 import '../../../../core/data/models/base_response.dart';
 import '../../../../core/data/repositories/base_repository_impl.dart';
 import '../../../../core/domain/entities/failures.dart';
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../safety_box/domain/entities/safety_box_pin_status.dart';
 import '../../domain/entities/password_change.dart';
 import '../../domain/entities/pin_reset_token.dart';
@@ -17,7 +17,7 @@ class AccountSecurityRepositoryImpl extends BaseRepositoryImpl
     implements AccountSecurityRepository {
   AccountSecurityRepositoryImpl(this.remote, this.auth);
   final ProfileRemoteDataSource remote;
-  final AuthCubit auth;
+  final AuthBloc auth;
 
   Future<Either<Failure, T>> _scoped<T>(
     Future<T> Function(int revision) body,

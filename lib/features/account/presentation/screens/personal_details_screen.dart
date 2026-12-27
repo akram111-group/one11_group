@@ -2,13 +2,13 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:reactive_forms/reactive_forms.dart';
+
 import '../../../../core/domain/entities/failures.dart';
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
-import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
 import '../../../../core/presentation/widgets/base_error_widget.dart';
+import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
@@ -17,7 +17,7 @@ import '../../../../injection.dart';
 import '../../data/services/profile_photo_picker.dart';
 import '../../domain/entities/personal_details.dart';
 import '../../domain/entities/profile_photo_upload.dart';
-import '../blocs/personal_details_cubit.dart';
+import '../blocs/personal_details/personal_details_bloc.dart';
 import '../ui-models/personal_details_input.dart';
 import '../widgets/account_editor_scaffold.dart';
 import '../widgets/account_styles.dart';
@@ -28,7 +28,8 @@ class PersonalDetailsScreen extends StatelessWidget {
   const PersonalDetailsScreen({super.key});
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => getIt<PersonalDetailsCubit>()..load(),
+    create: (_) =>
+        getIt<PersonalDetailsBloc>()..add(PersonalDetailsRequested()),
     child: const _PersonalDetailsView(),
   );
 }
@@ -45,8 +46,7 @@ class _PersonalDetailsViewState extends State<_PersonalDetailsView> {
 
   Future<void> _pickPhoto() async {
     if (_pickingPhoto ||
-        context.read<PersonalDetailsCubit>().state.status ==
-            RequestStatus.loading) {
+        context.read<PersonalDetailsBloc>().state is PersonalDetailsLoading) {
       return;
     }
     setState(() => _pickingPhoto = true);
@@ -76,8 +76,8 @@ class _PersonalDetailsViewState extends State<_PersonalDetailsView> {
     PersonalDetailsInputForm form,
     PersonalDetails original,
   ) async {
-    final cubit = context.read<PersonalDetailsCubit>();
-    if (_pickingPhoto || cubit.state.status == RequestStatus.loading) return;
+    final bloc = context.read<PersonalDetailsBloc>();
+    if (_pickingPhoto || bloc.state is PersonalDetailsLoading) return;
     form.firstNameControl.updateValue(form.firstNameControl.value?.trim());
     form.lastNameControl.updateValue(form.lastNameControl.value?.trim());
     form.emailControl.updateValue(form.emailControl.value?.trim());
@@ -87,21 +87,32 @@ class _PersonalDetailsViewState extends State<_PersonalDetailsView> {
     final value = form.model;
     _submitted = true;
     form.form.markAsDisabled();
-    await cubit.save(
-      PersonalDetails(
-        firstName: value.firstName,
-        lastName: value.lastName,
-        dateOfBirth: value.dateOfBirth,
-        email: value.email,
-        country: value.country,
-        nationalNumber: value.phone.replaceAll(RegExp(r'\s+'), ''),
-        avatar: original.avatar,
+    final completed = bloc.stream
+        .where(
+          (state) =>
+              state is PersonalDetailsSuccessful ||
+              state is PersonalDetailsFailure,
+        )
+        .take(1)
+        .drain<void>();
+    bloc.add(
+      PersonalDetailsSaveRequested(
+        PersonalDetails(
+          firstName: value.firstName,
+          lastName: value.lastName,
+          dateOfBirth: value.dateOfBirth,
+          email: value.email,
+          country: value.country,
+          nationalNumber: value.phone.replaceAll(RegExp(r'\s+'), ''),
+          avatar: original.avatar,
+        ),
+        photo: _photo,
       ),
-      photo: _photo,
     );
+    await completed;
     if (mounted) {
       form.form.markAsEnabled();
-      final failure = cubit.state.failure;
+      final failure = bloc.state.failure;
       if (failure is ServerFailure) {
         final fields = {
           'name': form.firstNameControl,
@@ -131,21 +142,21 @@ class _PersonalDetailsViewState extends State<_PersonalDetailsView> {
   }
 
   @override
-  Widget build(BuildContext context) => BlocListener<AuthCubit, AuthStatus>(
-    bloc: getIt<AuthCubit>(),
+  Widget build(BuildContext context) => BlocListener<AuthBloc, AuthStatus>(
+    bloc: getIt<AuthBloc>(),
     listener: (context, state) {
       if (state != AuthStatus.authenticated) {
         context.router.root.replaceAll([const HomeRoute()]);
       }
     },
-    child: BlocConsumer<PersonalDetailsCubit, RequestState<PersonalDetails>>(
+    child: BlocConsumer<PersonalDetailsBloc, PersonalDetailsState>(
       listener: (context, state) {
-        if (state.status == RequestStatus.failure && state.data != null) {
+        if (state is PersonalDetailsFailure && state.data != null) {
           _submitted = false;
           getIt<NavigationService>().showMessage(
-            state.failure!.localizedMessage(context),
+            state.failure.localizedMessage(context),
           );
-        } else if (state.status == RequestStatus.success && _submitted) {
+        } else if (state is PersonalDetailsSuccessful && _submitted) {
           _submitted = false;
           context.router.maybePop<PersonalDetails>(state.data);
         }
@@ -155,15 +166,17 @@ class _PersonalDetailsViewState extends State<_PersonalDetailsView> {
         if (data == null) {
           return AccountEditorScaffold(
             onBack: () => context.router.maybePop(),
-            body: state.status == RequestStatus.failure
+            body: state is PersonalDetailsFailure
                 ? BaseErrorWidget(
                     failure: state.failure,
-                    onRetry: context.read<PersonalDetailsCubit>().load,
+                    onRetry: () => context.read<PersonalDetailsBloc>().add(
+                      PersonalDetailsRequested(),
+                    ),
                   )
                 : const Center(child: CircularProgressIndicator.adaptive()),
           );
         }
-        final busy = state.status == RequestStatus.loading;
+        final busy = state is PersonalDetailsLoading;
         return PersonalDetailsInputFormBuilder(
           model: PersonalDetailsInput(
             firstName: data.firstName,

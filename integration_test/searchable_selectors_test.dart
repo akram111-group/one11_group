@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
-import 'package:one11_group/core/data/utils/app_settings.dart';
+import 'package:one11_group/features/settings/presentation/blocs/settings/settings_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/core/presentation/widgets/dropdowns/base_reactive_drop_down.dart';
 import 'package:one11_group/features/auth/domain/entities/dialing_country.dart';
@@ -19,14 +19,18 @@ void main() {
     (tester) async {
       await startFixtureApp();
       await tester.pumpAndSettle();
-      final settings = getIt<AppSettings>();
+      final settings = getIt<SettingsBloc>();
       final oldLanguage = settings.language, oldTheme = settings.themeMode;
       addTearDown(() async {
-        await settings.setLanguage(oldLanguage);
-        await settings.setThemeMode(oldTheme);
+        settings.add(SettingsLanguageChanged(oldLanguage));
+        await settings.stream.first;
+        settings.add(SettingsThemeChanged(oldTheme));
+        await settings.stream.first;
       });
-      await settings.setLanguage(LanguageEnum.english);
-      await settings.setThemeMode(ThemeMode.light);
+      settings.add(SettingsLanguageChanged(LanguageEnum.english));
+      await settings.stream.first;
+      settings.add(SettingsThemeChanged(ThemeMode.light));
+      await settings.stream.first;
       final router = getIt<AppRouter>();
       unawaited(router.replaceAll([SignInRoute()]));
       await tester.pumpAndSettle();
@@ -63,8 +67,10 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('visa-choice-GB')));
       await tester.pumpAndSettle();
       expect(find.text('United Kingdom'), findsOneWidget);
-      await settings.setLanguage(LanguageEnum.arabic);
-      await settings.setThemeMode(ThemeMode.dark);
+      settings.add(SettingsLanguageChanged(LanguageEnum.arabic));
+      await settings.stream.first;
+      settings.add(SettingsThemeChanged(ThemeMode.dark));
+      await settings.stream.first;
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('visa-destination')));
       await tester.pumpAndSettle();

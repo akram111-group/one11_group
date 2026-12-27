@@ -44,7 +44,7 @@ and Safety Box designs confirm public browsing with authentication on private
 actions. Do not force Sign in at application launch merely because no token is
 stored.
 
-`App._restoreSession` reads secure storage through `AuthCubit.restore`.
+`App._restoreSession` reads secure storage through `AuthBloc.restore`.
 `WelcomeScreen._start` independently waits three seconds and unconditionally
 replaces Welcome with Home. Therefore **both saved-session and signed-out users
 currently land on Home**. Existing Welcome tests explicitly assert guest Home.

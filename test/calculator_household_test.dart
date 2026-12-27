@@ -7,7 +7,7 @@ import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/features/calculator/domain/entities/calculator_applicant.dart';
 import 'package:one11_group/features/calculator/domain/entities/calculator_household.dart';
 import 'package:one11_group/features/calculator/domain/repositories/calculator_repository.dart';
-import 'package:one11_group/features/calculator/presentation/blocs/calculator_household_cubit.dart';
+import 'package:one11_group/features/calculator/presentation/blocs/calculator_household/calculator_household_bloc.dart';
 import 'package:one11_group/injection.dart';
 import '../integration_test/fixtures/calculator_fixture.dart';
 import 'helpers/auth_harness.dart';
@@ -183,28 +183,38 @@ void main() {
     'Restored drafts respect current programme options and survive refresh',
     () async {
       final repo = CalculatorFixture();
-      final cubit = CalculatorHouseholdCubit(repo);
-      await cubit.load(
-        'st-kitts-nevis',
-        draft: CalculatorHouseholdDraft({
-          CalculatorFamilyMember.spouse: 4,
-          CalculatorFamilyMember.parent: -2,
-        }),
+      final bloc = CalculatorHouseholdBloc(calculatorRepository: repo);
+      bloc.add(
+        CalculatorHouseholdRequested(
+          'st-kitts-nevis',
+          draft: CalculatorHouseholdDraft({
+            CalculatorFamilyMember.spouse: 4,
+            CalculatorFamilyMember.parent: -2,
+          }),
+        ),
       );
-      expect(cubit.state.data!.draft.count(CalculatorFamilyMember.spouse), 1);
-      expect(cubit.state.data!.draft.count(CalculatorFamilyMember.parent), 0);
-      cubit.change(CalculatorFamilyMember.spouse, 1);
-      expect(cubit.state.data!.draft.total, 2);
-      cubit.change(CalculatorFamilyMember.parent, 1);
-      expect(cubit.state.data!.draft.total, 3);
-      await cubit.load('st-kitts-nevis');
-      expect(cubit.state.data!.draft.total, 3);
-      final counts = cubit.state.data!.draft.counts;
+      await pumpEventQueue();
+      expect(bloc.state.data!.draft.count(CalculatorFamilyMember.spouse), 1);
+      expect(bloc.state.data!.draft.count(CalculatorFamilyMember.parent), 0);
+      bloc.add(
+        CalculatorHouseholdCountChanged(CalculatorFamilyMember.spouse, 1),
+      );
+      await pumpEventQueue();
+      expect(bloc.state.data!.draft.total, 2);
+      bloc.add(
+        CalculatorHouseholdCountChanged(CalculatorFamilyMember.parent, 1),
+      );
+      await pumpEventQueue();
+      expect(bloc.state.data!.draft.total, 3);
+      bloc.add(CalculatorHouseholdRequested('st-kitts-nevis'));
+      await pumpEventQueue();
+      expect(bloc.state.data!.draft.total, 3);
+      final counts = bloc.state.data!.draft.counts;
       expect(
         () => counts[CalculatorFamilyMember.parent] = 100,
         throwsUnsupportedError,
       );
-      await cubit.close();
+      await bloc.close();
     },
   );
 }

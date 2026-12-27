@@ -3,7 +3,7 @@ import 'package:injectable/injectable.dart';
 import '../../../../core/data/repositories/base_repository_impl.dart';
 import '../../../../core/data/utils/network/interceptor/auth_interceptor.dart';
 import '../../../../core/domain/entities/failures.dart';
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../domain/repositories/account_deletion_repository.dart';
 import '../datasources/profile_remote_datasource.dart';
 
@@ -12,7 +12,7 @@ class AccountDeletionRepositoryImpl extends BaseRepositoryImpl
     implements AccountDeletionRepository {
   AccountDeletionRepositoryImpl(this.remote, this.auth);
   final ProfileRemoteDataSource remote;
-  final AuthCubit auth;
+  final AuthBloc auth;
 
   @override
   Future<Either<Failure, Unit>> deleteOwnAccount() async {

@@ -1,18 +1,21 @@
+import '../../../../core/data/utils/network/request_cancellation.dart';
 import 'package:dartz/dartz.dart';
 import 'package:injectable/injectable.dart';
 import '../../../../core/data/repositories/base_repository_impl.dart';
 import '../../../../core/data/utils/configuration.dart';
 import '../../../../core/domain/entities/failures.dart';
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../../core/utils/files/profile_image_url.dart';
 import '../../domain/entities/home_overview.dart';
 import '../../../services/domain/entities/service_slug.dart';
+import '../../../services/data/service_list_cache.dart';
 import '../../domain/repositories/home_repository.dart';
 import '../datasources/home_remote_datasource.dart';
 import '../datasources/local/home_design_content.dart';
 
 @LazySingleton(as: HomeRepository)
-class HomeRepositoryImpl extends BaseRepositoryImpl implements HomeRepository {
+class HomeRepositoryImpl extends BaseRepositoryImpl
+    implements HomeRepository, ServiceListCache<HomeOverview> {
   HomeRepositoryImpl(
     this.remote,
     this.configuration,
@@ -23,8 +26,36 @@ class HomeRepositoryImpl extends BaseRepositoryImpl implements HomeRepository {
   final Configuration configuration;
   // Approved static marketing numbers until the backend supplies their source.
   final HomeDesignContent marketing;
-  final AuthCubit auth;
+  final AuthBloc auth;
   static const pageSize = 10;
+
+  @override
+  String get cacheNamespace => configuration.baseUrl;
+  @override
+  bool get guest => auth.state == AuthStatus.unauthenticated;
+  HomeOverview? _lastPublic;
+
+  @override
+  HomeOverview readSnapshot(Map<String, dynamic> json) =>
+      marketing.read().withServices(_services(json, limit: 4));
+
+  @override
+  Map<String, dynamic>? publicSnapshot(HomeOverview data) {
+    if (!guest || !identical(data, _lastPublic)) return null;
+    return {
+      'saved': DateTime.now().millisecondsSinceEpoch,
+      'services': [
+        for (final service in data.services)
+          {
+            'id': service.id,
+            'slug': service.slug,
+            'en_name': service.englishName,
+            'ar_name': service.arabicName,
+            'image': serviceImageReference(service.image, cacheNamespace),
+          },
+      ],
+    };
+  }
 
   List<HomeService> _services(dynamic raw, {int? limit}) {
     if (raw is! Map || raw['services'] is! List) {
@@ -34,6 +65,7 @@ class HomeRepositoryImpl extends BaseRepositoryImpl implements HomeRepository {
     if (limit != null && (raw['services'] as List).length > limit) {
       throw const FormatException('Invalid search page size');
     }
+    final base = Uri.parse(configuration.baseUrl);
     final result = <HomeService>[];
     final ids = <int>{};
     final slugs = <String>{};
@@ -52,10 +84,7 @@ class HomeRepositoryImpl extends BaseRepositoryImpl implements HomeRepository {
           !slugs.add(slug)) {
         throw const FormatException('Invalid Home service fields');
       }
-      final base = Uri.parse(configuration.baseUrl);
-      final image =
-          profileImageUrl(value['mobile_image'], base) ??
-          profileImageUrl(value['image'], base);
+      final image = serviceCardImage(value, base);
       result.add(
         HomeService(
           id: id,
@@ -80,19 +109,30 @@ class HomeRepositoryImpl extends BaseRepositoryImpl implements HomeRepository {
         if (revision != auth.revision) {
           throw const FormatException('Home session changed');
         }
-        return marketing.read().withServices(_services(response.data));
+        final data = marketing.read().withServices(_services(response.data));
+        if (guest &&
+            anonymousRequest(response.response.requestOptions.headers)) {
+          _lastPublic = data;
+        }
+        return data;
       });
 
   @override
   Future<Either<Failure, HomeServicePage>> searchServices(
     String query, {
     int page = 1,
+    Future<void>? cancelled,
   }) => request(() async {
     if (query.trim().isEmpty || page < 1) {
       throw const FormatException('Invalid search');
     }
     final revision = auth.revision;
-    final response = await remote.search(query.trim(), pageSize, page);
+    final response = await remote.search(
+      query.trim(),
+      pageSize,
+      page,
+      cancelWhen(cancelled),
+    );
     if (revision != auth.revision) {
       throw const FormatException('Home search session changed');
     }

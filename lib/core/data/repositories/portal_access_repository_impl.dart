@@ -2,13 +2,13 @@ import 'package:dartz/dartz.dart';
 import 'package:injectable/injectable.dart';
 import '../../domain/entities/failures.dart';
 import '../../domain/repositories/portal_access_repository.dart';
-import '../../presentation/blocs/auth/auth_cubit.dart';
+import '../../presentation/blocs/auth/auth_bloc.dart';
 import '../../../features/account/domain/repositories/account_repository.dart';
 
 @LazySingleton(as: PortalAccessRepository)
 class PortalAccessRepositoryImpl implements PortalAccessRepository {
   PortalAccessRepositoryImpl(this.auth, this.account);
-  final AuthCubit auth;
+  final AuthBloc auth;
   final AccountRepository account;
   int? _calendarGrant;
   @override

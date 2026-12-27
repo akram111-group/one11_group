@@ -35,7 +35,10 @@ class PropertyCard extends StatelessWidget {
                 onTap: onOpen,
                 child: AspectRatio(
                   aspectRatio: 322.053 / 201.633,
-                  child: PropertyImage(image: p.images.firstOrNull ?? Uri()),
+                  child: PropertyImage(
+                    thumbnail: true,
+                    image: p.images.firstOrNull ?? Uri(),
+                  ),
                 ),
               ),
               if (p.residencyEligible)

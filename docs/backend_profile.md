@@ -3,7 +3,7 @@
 Sources: supplied `02 - USER PROFILE / 02.01 - Profile [Client Portal]` Get My
 Profile and Update My Profile requests. Implements the existing Account and
 Personal Details screens through Retrofit datasource → selected profile model →
-AccountRepository → Cubits, following the existing authentication structure.
+AccountRepository → Blocs, following the existing authentication structure.
 
 ## Requests and UI
 

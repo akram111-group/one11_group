@@ -8,7 +8,7 @@ import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/data/utils/configuration.dart';
 import 'package:one11_group/core/data/utils/network/interceptor/auth_interceptor.dart';
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
 import 'package:one11_group/features/account/data/datasources/profile_remote_datasource.dart';
 import 'package:one11_group/features/account/data/repositories/account_repository_impl.dart';
@@ -71,14 +71,14 @@ class Adapter implements HttpClientAdapter {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Adapter adapter;
-  late AuthCubit auth;
+  late AuthBloc auth;
   late TokenStorage storage;
   late Dio dio;
   late AccountRepositoryImpl repository;
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
     storage = TokenStorage(const FlutterSecureStorage());
-    auth = AuthCubit(storage);
+    auth = AuthBloc(storage: storage);
     await auth.signIn(const SessionTokens(accessToken: 'profile-test-token'));
     adapter = Adapter();
     dio = Dio(
@@ -106,6 +106,46 @@ void main() {
     country: DialingCountry.uae,
     nationalNumber: '0501234567',
   );
+  test(
+    'simultaneous profile reads share one GET without caching the response',
+    () async {
+      adapter.wait = Completer<void>();
+      final first = repository.getOverview();
+      final second = repository.getPersonalDetails();
+      final third = repository.getOverview();
+      await pumpEventQueue();
+      adapter.wait!.complete();
+      expect((await first).isRight(), isTrue);
+      expect((await second).isRight(), isTrue);
+      expect((await third).isRight(), isTrue);
+      expect(adapter.requests, hasLength(1));
+      adapter.profile['name'] = 'Updated';
+      expect(
+        (await repository.getPersonalDetails())
+            .toOption()
+            .toNullable()!
+            .firstName,
+        'Updated',
+      );
+      expect(adapter.requests, hasLength(2));
+    },
+  );
+
+  test('a new session never joins a pending profile request', () async {
+    adapter.wait = Completer<void>();
+    final first = repository.getOverview();
+    while (adapter.requests.isEmpty) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    await auth.signIn(const SessionTokens(accessToken: 'other-session'));
+    final next = repository.getOverview();
+    await pumpEventQueue();
+    adapter.wait!.complete();
+    expect((await first).isLeft(), isTrue);
+    expect((await next).isRight(), isTrue);
+    expect(adapter.requests, hasLength(2));
+  });
+
   test(
     'authenticated GET accepts empty message and maps supplied fields without invented statistics',
     () async {

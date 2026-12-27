@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
-import 'package:one11_group/core/data/utils/app_settings.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/features/settings/presentation/blocs/settings/settings_bloc.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/injection.dart';
 import 'fixtures/fixture_app.dart';
@@ -21,11 +21,17 @@ void main() {
         await session.signIn();
         await AccountDesignFixture.install();
         final fixture = await AccountDeletionFixture.install();
-        final settings = getIt<AppSettings>();
-        await settings.setLanguage(
-          arabic ? LanguageEnum.arabic : LanguageEnum.english,
+        final settings = getIt<SettingsBloc>();
+        settings.add(
+          SettingsLanguageChanged(
+            arabic ? LanguageEnum.arabic : LanguageEnum.english,
+          ),
         );
-        await settings.setThemeMode(arabic ? ThemeMode.dark : ThemeMode.light);
+        await settings.stream.first;
+        settings.add(
+          SettingsThemeChanged(arabic ? ThemeMode.dark : ThemeMode.light),
+        );
+        await settings.stream.first;
         await tester.pumpAndSettle();
         unawaited(
           getIt<AppRouter>().replaceAll([
@@ -59,7 +65,7 @@ void main() {
         );
         await tap('account-confirm-delete');
         expect(fixture.calls, 1);
-        expect(getIt<AuthCubit>().state, AuthStatus.unauthenticated);
+        expect(getIt<AuthBloc>().state, AuthStatus.unauthenticated);
         expect(getIt<AppRouter>().stack.map((r) => r.name), [SignInRoute.name]);
         expect(tester.takeException(), isNull);
       },

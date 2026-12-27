@@ -8,12 +8,11 @@ import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
-import 'package:one11_group/core/presentation/blocs/request/request_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/features/auth/domain/entities/sign_in_result.dart';
 import 'package:one11_group/features/auth/domain/repositories/verification_repository.dart';
-import 'package:one11_group/features/auth/presentation/blocs/verification_cubit.dart';
+import 'package:one11_group/features/auth/presentation/blocs/verification/verification_bloc.dart';
 import 'package:one11_group/injection.dart';
 import '../integration_test/fixtures/sign_in_fixture.dart';
 import '../integration_test/fixtures/verification_fixture.dart';
@@ -123,7 +122,7 @@ void main() {
       await tester.enterText(editable('otp-code'), '٠١٢٣٤٥');
       await tap(tester, 'otp-verify');
       expect(verification.lastCode, '012345');
-      expect(getIt<AuthCubit>().state, AuthStatus.authenticated);
+      expect(getIt<AuthBloc>().state, AuthStatus.authenticated);
       expect(
         (await getIt<TokenStorage>().read())!.accessToken,
         'verified-test-only',
@@ -285,88 +284,110 @@ void main() {
 
   test('late verification cannot authenticate a disposed screen', () async {
     final storage = TokenStorage(const FlutterSecureStorage());
-    final auth = AuthCubit(storage);
+    final auth = AuthBloc(storage: storage);
     final repository = _PendingVerification();
-    final cubit = VerificationCubit(repository, auth, emailChallenge);
+    final bloc = VerificationBloc(
+      verificationRepository: repository,
+      session: auth,
+      challenge: emailChallenge,
+    );
     addTearDown(auth.close);
-    final request = cubit.verify('012345');
-    await cubit.close();
+    bloc.add(VerificationSubmitted('012345'));
+    await bloc.close();
     repository.response.complete(
       const Right(SessionTokens(accessToken: 'stale-test-token')),
     );
-    await request;
+    await pumpEventQueue();
     expect(await storage.read(), isNull);
   });
 
   test(
     'verification and resend cannot overlap; retry works after failure',
     () async {
-      final auth = AuthCubit(TokenStorage(const FlutterSecureStorage()));
+      final auth = AuthBloc(
+        storage: TokenStorage(const FlutterSecureStorage()),
+      );
       final repository = _PendingVerification();
-      final cubit = VerificationCubit(repository, auth, emailChallenge);
+      final bloc = VerificationBloc(
+        verificationRepository: repository,
+        session: auth,
+        challenge: emailChallenge,
+      );
       addTearDown(auth.close);
-      addTearDown(cubit.close);
-      final request = cubit.verify('012345');
-      await cubit.verify('012345');
-      await cubit.resend();
+      addTearDown(bloc.close);
+      bloc.add(VerificationSubmitted('012345'));
+      bloc.add(VerificationSubmitted('012345'));
+      await pumpEventQueue();
+      bloc.add(VerificationResendRequested());
+      await pumpEventQueue();
       expect(repository.verifies, 1);
       expect(repository.resends, 0);
       repository.response.complete(
         const Left(ServerFailure(errorCode: ServerErrorCode.invalidData)),
       );
-      await request;
+      await pumpEventQueue();
       final resendResponse = Completer<Either<Failure, Unit>>();
       repository.pendingResend = resendResponse.future;
-      final resend = cubit.resend();
-      await cubit.verify('012345');
-      await cubit.resend();
+      bloc.add(VerificationResendRequested());
+      bloc.add(VerificationSubmitted('012345'));
+      await pumpEventQueue();
+      bloc.add(VerificationResendRequested());
+      await pumpEventQueue();
       expect(repository.verifies, 1);
       expect(repository.resends, 1);
       resendResponse.complete(const Right(unit));
-      await resend;
-      expect(cubit.state.status, RequestStatus.success);
-      expect(cubit.state.data, same(emailChallenge));
+      await pumpEventQueue();
+      expect(bloc.state, isA<VerificationSuccessful>());
+      expect(bloc.state.data, same(emailChallenge));
       expect(auth.state, isNot(AuthStatus.authenticated));
     },
   );
 
   test('older verification cannot replace a newer session', () async {
     final storage = TokenStorage(const FlutterSecureStorage());
-    final auth = AuthCubit(storage);
+    final auth = AuthBloc(storage: storage);
     final repository = _PendingVerification();
-    final cubit = VerificationCubit(repository, auth, emailChallenge);
+    final bloc = VerificationBloc(
+      verificationRepository: repository,
+      session: auth,
+      challenge: emailChallenge,
+    );
     addTearDown(auth.close);
-    addTearDown(cubit.close);
-    final request = cubit.verify('012345');
+    addTearDown(bloc.close);
+    bloc.add(VerificationSubmitted('012345'));
     await auth.signIn(const SessionTokens(accessToken: 'new-test-session'));
     repository.response.complete(
       const Right(SessionTokens(accessToken: 'old-test-session')),
     );
-    await request;
+    await pumpEventQueue();
     expect((await storage.read())!.accessToken, 'new-test-session');
-    expect(cubit.state.status, RequestStatus.failure);
+    expect(bloc.state, isA<VerificationFailure>());
   });
 
   test(
     'sign-out during token persistence cancels verification success',
     () async {
       final storage = _DelayedSaveStorage();
-      final auth = AuthCubit(storage);
+      final auth = AuthBloc(storage: storage);
       final repository = _PendingVerification();
-      final cubit = VerificationCubit(repository, auth, emailChallenge);
+      final bloc = VerificationBloc(
+        verificationRepository: repository,
+        session: auth,
+        challenge: emailChallenge,
+      );
       addTearDown(auth.close);
-      addTearDown(cubit.close);
-      final request = cubit.verify('012345');
+      addTearDown(bloc.close);
+      bloc.add(VerificationSubmitted('012345'));
       repository.response.complete(
         const Right(SessionTokens(accessToken: 'cancelled-test-session')),
       );
       await storage.saved.future;
       await auth.signOut();
       storage.release.complete();
-      await request;
+      await pumpEventQueue();
       expect(await storage.read(), isNull);
       expect(auth.state, AuthStatus.unauthenticated);
-      expect(cubit.state.status, RequestStatus.failure);
+      expect(bloc.state, isA<VerificationFailure>());
     },
   );
 }

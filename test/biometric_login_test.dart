@@ -8,7 +8,7 @@ import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
 import 'package:one11_group/core/data/utils/network/interceptor/auth_interceptor.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/features/auth/data/services/biometric_login_service.dart';
 import 'package:one11_group/features/account/domain/entities/account_overview.dart';
 import '../integration_test/fixtures/biometric_fixture.dart';
@@ -40,7 +40,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late BiometricFixtureSecureStorage secured;
   late TokenStorage storage;
-  late AuthCubit auth;
+  late AuthBloc auth;
   late AccountDesignFixture account;
   late BiometricFixtureAuthenticator device;
   late BiometricLoginService service;
@@ -48,7 +48,7 @@ void main() {
   setUp(() async {
     secured = BiometricFixtureSecureStorage();
     storage = TokenStorage(secured);
-    auth = AuthCubit(storage);
+    auth = AuthBloc(storage: storage);
     await auth.signIn(tokens);
     account = AccountDesignFixture();
     device = BiometricFixtureAuthenticator();
@@ -61,7 +61,7 @@ void main() {
     expect(await service.enable('Enable'), BiometricLoginResult.success);
     await auth.close();
     storage = TokenStorage(secured);
-    auth = AuthCubit(storage);
+    auth = AuthBloc(storage: storage);
     service = BiometricLoginService(storage, device, auth, account);
     await auth.restore();
   }
@@ -137,7 +137,7 @@ void main() {
     () async {
       await auth.close();
       storage = TokenStorage(secured);
-      auth = AuthCubit(storage);
+      auth = AuthBloc(storage: storage);
       await auth.restore();
       service = BiometricLoginService(storage, device, auth, account);
       expect(auth.state, AuthStatus.authenticated);
@@ -260,7 +260,7 @@ void main() {
       expect(await service.disable(), BiometricLoginResult.success);
       await auth.close();
       storage = TokenStorage(secured);
-      auth = AuthCubit(storage);
+      auth = AuthBloc(storage: storage);
       await auth.restore();
       expect(auth.state, AuthStatus.authenticated);
       expect((await storage.read())!.accessToken, tokens.accessToken);

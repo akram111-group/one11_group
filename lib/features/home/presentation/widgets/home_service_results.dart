@@ -1,15 +1,16 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
+
 import '../../../../core/presentation/widgets/base_empty_widget.dart';
 import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../injection.dart';
-import '../../domain/entities/home_overview.dart';
-import '../blocs/home_cubit.dart';
-import '../blocs/home_search_cubit.dart';
 import '../../../services/presentation/service_navigation.dart';
+import '../../domain/entities/home_overview.dart';
+import '../blocs/home/home_bloc.dart';
+import '../blocs/home_search/home_search_bloc.dart';
 import '../ui-models/home_search_input.dart';
 import 'home_service_grid.dart';
 
@@ -27,14 +28,14 @@ class HomeServiceResults extends StatefulWidget {
 
 class _HomeServiceResultsState extends State<HomeServiceResults> {
   final _navigation = ServiceNavigation();
-  final _search = getIt<HomeSearchCubit>();
+  final _search = getIt<HomeSearchBloc>();
   StreamSubscription<String?>? _subscription;
   @override
   void initState() {
     super.initState();
-    _search.changeQuery(widget.form.queryControl.value ?? '');
+    _search.add(HomeSearchQueryChanged(widget.form.queryControl.value ?? ''));
     _subscription = widget.form.queryControl.valueChanges.listen(
-      (value) => _search.changeQuery(value ?? ''),
+      (value) => _search.add(HomeSearchQueryChanged(value ?? '')),
     );
   }
 
@@ -47,16 +48,16 @@ class _HomeServiceResultsState extends State<HomeServiceResults> {
 
   @override
   Widget build(BuildContext context) {
-    final home = context.watch<HomeCubit>().state;
-    return BlocBuilder<HomeSearchCubit, RequestState<HomeServicePage>>(
+    final home = context.watch<HomeBloc>().state;
+    return BlocBuilder<HomeSearchBloc, HomeSearchState>(
       bloc: _search,
       builder: (context, state) {
         final searching = _search.query.isNotEmpty;
         if (!searching && home.data == null) {
-          if (home.status == RequestStatus.failure) {
+          if (home is HomeFailure) {
             return BaseErrorWidget(
               failure: home.failure,
-              onRetry: context.read<HomeCubit>().load,
+              onRetry: () => context.read<HomeBloc>().add(HomeRequested()),
             );
           }
           return const HomeServiceSkeleton(key: ValueKey('home-quick-loading'));
@@ -64,8 +65,8 @@ class _HomeServiceResultsState extends State<HomeServiceResults> {
         final services = searching
             ? state.data?.services ?? <HomeService>[]
             : widget.overview.services;
-        final loading = searching && state.status == RequestStatus.loading;
-        final failed = searching && state.status == RequestStatus.failure;
+        final loading = searching && state is HomeSearchLoading;
+        final failed = searching && state is HomeSearchFailure;
         if (loading && services.isEmpty) {
           return const HomeServiceSkeleton(
             key: ValueKey('home-search-loading'),
@@ -91,7 +92,10 @@ class _HomeServiceResultsState extends State<HomeServiceResults> {
                 ),
               )
             else if (failed)
-              BaseErrorWidget(failure: state.failure, onRetry: _search.retry)
+              BaseErrorWidget(
+                failure: state.failure,
+                onRetry: () => _search.add(HomeSearchRetryRequested()),
+              )
             else if (services.isEmpty)
               BaseEmptyWidget(
                 message: context.l10n.home_no_results,
@@ -106,7 +110,7 @@ class _HomeServiceResultsState extends State<HomeServiceResults> {
             else if (searching && state.data?.hasMore == true)
               TextButton(
                 key: const ValueKey('home-search-more'),
-                onPressed: _search.loadMore,
+                onPressed: () => _search.add(HomeSearchNextPageRequested()),
                 child: Text(context.l10n.home_load_more),
               ),
           ],

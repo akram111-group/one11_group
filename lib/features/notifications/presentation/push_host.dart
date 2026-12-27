@@ -6,17 +6,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../core/presentation/blocs/auth/auth_cubit.dart';
+import '../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../core/presentation/routes/app_router.dart';
 import '../../../core/presentation/routes/navigation_service.dart';
 import '../../../core/utils/ext/build_context_ext.dart';
 import '../../../core/utils/notifications/firebase_messaging_service.dart';
 import '../../../injection.dart';
-import '../../account/domain/repositories/account_repository.dart';
+import '../../account/presentation/blocs/account/account_bloc.dart';
 import '../data/notification_api.dart';
+import 'blocs/push/push_bloc.dart';
 import 'notification_inbox.dart';
 import 'push_alerts.dart';
-import 'push_controller.dart';
 
 class PushHost extends StatefulWidget {
   const PushHost({
@@ -34,7 +34,7 @@ class PushHost extends StatefulWidget {
 }
 
 class _PushHostState extends State<PushHost> with WidgetsBindingObserver {
-  late final PushController _push;
+  late final PushBloc _push;
   late final PushAlerts _alerts = widget.alerts ?? PushAlerts();
   late final Future<bool> _alertsReady;
   final _subscriptions = <StreamSubscription<dynamic>>[];
@@ -58,19 +58,32 @@ class _PushHostState extends State<PushHost> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    _push = PushController(
-      getIt<AuthCubit>(),
-      NotificationApi(getIt<Dio>(), widget.platform),
-      getIt<FirebaseMessagingService>(),
-      getIt<SharedPreferences>(),
-      () async => (await getIt<AccountRepository>().getOverview()).fold(
-        (_) => null,
-        (data) => data.userId,
-      ),
+    _push = PushBloc(
+      auth: getIt<AuthBloc>(),
+      api: NotificationApi(getIt<Dio>(), widget.platform),
+      messaging: getIt<FirebaseMessagingService>(),
+      prefs: getIt<SharedPreferences>(),
+      currentUser: () async {
+        final account = getIt<AccountBloc>();
+        try {
+          final completed = account.stream
+              .where(
+                (state) =>
+                    state is AccountSuccessful || state is AccountFailure,
+              )
+              .take(1)
+              .drain<void>();
+          account.add(AccountRequested());
+          await completed;
+          return account.state.data?.userId;
+        } finally {
+          await account.close();
+        }
+      },
     );
-    getIt.registerSingleton<PushController>(_push);
+    getIt.registerSingleton<PushBloc>(_push);
     WidgetsBinding.instance.addObserver(this);
-    _push.addListener(_deliverPending);
+    _subscriptions.add(_push.stream.listen((_) => _deliverPending()));
     _alertsReady = _initializeAlerts();
     _push.start();
     if (_push.auth.state == AuthStatus.authenticated) {
@@ -233,10 +246,10 @@ class _PushHostState extends State<PushHost> with WidgetsBindingObserver {
     for (final stream in _subscriptions) {
       unawaited(stream.cancel());
     }
-    if (getIt.isRegistered<PushController>(instance: _push)) {
-      getIt.unregister<PushController>(instance: _push);
+    if (getIt.isRegistered<PushBloc>(instance: _push)) {
+      getIt.unregister<PushBloc>(instance: _push);
     }
-    _push.dispose();
+    unawaited(_push.close());
     super.dispose();
   }
 

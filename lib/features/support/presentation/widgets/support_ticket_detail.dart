@@ -1,15 +1,17 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
-import '../../../../core/presentation/widgets/request_builder.dart';
-import '../../../../core/theme/typography_tokens.dart';
+
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
+import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../injection.dart';
 import '../../domain/entities/support_ticket.dart';
-import '../blocs/support_cubits.dart';
+import '../blocs/support_ticket_details/support_ticket_details_bloc.dart';
 import 'support_styles.dart';
 
 /// Read-only client detail: no staff management controls or reply form.
@@ -21,27 +23,29 @@ class SupportTicketDetail extends StatefulWidget {
 }
 
 class _SupportTicketDetailState extends State<SupportTicketDetail> {
-  final cubit = getIt<SupportTicketDetailsCubit>();
+  final bloc = getIt<SupportTicketDetailsBloc>();
   @override
   void initState() {
     super.initState();
-    unawaited(cubit.load(widget.reference));
+    bloc.add(SupportTicketDetailsRequested(widget.reference));
   }
 
   @override
   void dispose() {
-    unawaited(cubit.close());
+    unawaited(bloc.close());
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => BlocListener<AuthCubit, AuthStatus>(
-    bloc: getIt<AuthCubit>(),
+  Widget build(BuildContext context) => BlocListener<AuthBloc, AuthStatus>(
+    bloc: getIt<AuthBloc>(),
     listener: (_, status) {
-      if (status != AuthStatus.authenticated) cubit.reset();
+      if (status != AuthStatus.authenticated) {
+        bloc.add(SupportTicketDetailsReset());
+      }
     },
-    child: BlocBuilder<AuthCubit, AuthStatus>(
-      bloc: getIt<AuthCubit>(),
+    child: BlocBuilder<AuthBloc, AuthStatus>(
+      bloc: getIt<AuthBloc>(),
       builder: (context, auth) => Align(
         alignment: Alignment.bottomCenter,
         widthFactor: 1,
@@ -71,7 +75,9 @@ class _SupportTicketDetailState extends State<SupportTicketDetail> {
                         IconButton(
                           key: const ValueKey('support-refresh-ticket'),
                           tooltip: context.l10n.support_refresh_tickets,
-                          onPressed: () => cubit.load(widget.reference),
+                          onPressed: () => bloc.add(
+                            SupportTicketDetailsRequested(widget.reference),
+                          ),
                           icon: const Icon(Icons.refresh_rounded),
                         ),
                       IconButton(
@@ -99,11 +105,35 @@ class _SupportTicketDetailState extends State<SupportTicketDetail> {
                     ),
                     child: auth != AuthStatus.authenticated
                         ? Text(context.l10n.support_sign_in)
-                        : RequestBuilder<SupportTicket>(
-                            cubit: cubit,
-                            onRetry: () => cubit.load(widget.reference),
-                            builder: (context, ticket) =>
-                                SupportTicketDetailsContent(ticket: ticket!),
+                        : BlocBuilder<
+                            SupportTicketDetailsBloc,
+                            SupportTicketDetailsState
+                          >(
+                            bloc: bloc,
+                            builder: (context, state) {
+                              if (state is SupportTicketDetailsInitial) {
+                                return const SizedBox.shrink();
+                              }
+                              if (state is SupportTicketDetailsLoading) {
+                                return const Center(
+                                  child: CircularProgressIndicator.adaptive(),
+                                );
+                              }
+                              if (state is SupportTicketDetailsFailure) {
+                                return BaseErrorWidget(
+                                  failure: state.failure,
+                                  onRetry: () => bloc.add(
+                                    SupportTicketDetailsRequested(
+                                      widget.reference,
+                                    ),
+                                  ),
+                                );
+                              }
+                              final ticket = state.data!;
+                              return SupportTicketDetailsContent(
+                                ticket: ticket,
+                              );
+                            },
                           ),
                   ),
                 ),

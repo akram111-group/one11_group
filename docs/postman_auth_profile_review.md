@@ -14,7 +14,7 @@ authentication. All requests accept JSON. It does not use browser-session auth.
 
 **Login - Save auth_token** is `POST /api/login`, not a second save endpoint.
 Its Postman test script copies `data.token` into the environment. The app's
-equivalent is `SignInCubit` → `AuthenticationRequestCubit` → `AuthCubit.signIn`
+equivalent is `SignInBloc` → `AuthBloc.saveSession` → `AuthBloc.signIn`
 → `TokenStorage`, which awaits `FlutterSecureStorage` before returning success.
 The role-specific “Login as … - Save …_token” helpers also use the same login
 endpoint; they only select different test credentials and environment keys.
@@ -96,7 +96,7 @@ maintainer. No undocumented automatic login or registration OTP call was added.
 ## Verification and remaining acceptance
 
 New `test/auth_postman_transport_test.dart` exercises the production Dio factory,
-generated Retrofit clients, real loopback HTTP, repositories, auth cubits and
+generated Retrofit clients, real loopback HTTP, repositories, auth blocs and
 secure-storage mock together. Five tests cover both signup/login identifiers,
 wrong-code retry/resend, verified token persistence/restoration, profile read and
 same-value save/re-fetch, logout, current-session 401, and email/mobile recovery.

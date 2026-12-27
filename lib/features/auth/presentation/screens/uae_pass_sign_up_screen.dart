@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/theme/typography_tokens.dart';
@@ -15,7 +14,7 @@ import '../../../../injection.dart';
 import '../../domain/entities/registration_result.dart';
 import '../../domain/entities/uae_pass_sign_up_details.dart';
 import '../auth_destination.dart';
-import '../blocs/uae_pass_sign_up_cubit.dart';
+import '../blocs/uae_pass_sign_up/uae_pass_sign_up_bloc.dart';
 import '../ui-models/uae_pass_sign_up_input.dart';
 import '../widgets/auth_legal_text.dart';
 import '../widgets/auth_scaffold.dart';
@@ -55,8 +54,7 @@ class UaePassSignUpScreen extends StatelessWidget {
   }
 
   void _submit(BuildContext context, UaePassSignUpInputForm form) {
-    if (context.read<UaePassSignUpCubit>().state.status ==
-        RequestStatus.loading) {
+    if (context.read<UaePassSignUpBloc>().state is UaePassSignUpLoading) {
       return;
     }
     for (final control in [
@@ -71,36 +69,38 @@ class UaePassSignUpScreen extends StatelessWidget {
     if (!form.form.valid) return;
     FocusManager.instance.primaryFocus?.unfocus();
     final id = form.emiratesIdControl.value!;
-    context.read<UaePassSignUpCubit>().register(
-      UaePassSignUpDetails(
-        emiratesId: id.isEmpty ? null : id,
-        firstName: form.firstNameControl.value!,
-        lastName: form.lastNameControl.value!,
-        dateOfBirth: form.dateOfBirthControl.value!,
-        email: form.emailControl.value!,
-        callingCode: form.countryControl.value!.callingCode,
-        nationalNumber: form.phoneControl.value!,
-        password: form.passwordControl.value!,
-        // The reference uses an explicit Register action with its legal notice,
-        // rather than the checkbox on the separate regular-registration page.
-        acceptedTerms: true,
+    context.read<UaePassSignUpBloc>().add(
+      UaePassSignUpRequested(
+        UaePassSignUpDetails(
+          emiratesId: id.isEmpty ? null : id,
+          firstName: form.firstNameControl.value!,
+          lastName: form.lastNameControl.value!,
+          dateOfBirth: form.dateOfBirthControl.value!,
+          email: form.emailControl.value!,
+          callingCode: form.countryControl.value!.callingCode,
+          nationalNumber: form.phoneControl.value!,
+          password: form.passwordControl.value!,
+          // The reference uses an explicit Register action with its legal notice,
+          // rather than the checkbox on the separate regular-registration page.
+          acceptedTerms: true,
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => getIt<UaePassSignUpCubit>(),
+    create: (_) => getIt<UaePassSignUpBloc>(),
     child: UaePassSignUpInputFormBuilder(
       model: const UaePassSignUpInput(),
       builder: (context, form, child) =>
-          BlocConsumer<UaePassSignUpCubit, RequestState<RegistrationResult>>(
+          BlocConsumer<UaePassSignUpBloc, UaePassSignUpState>(
             listener: (context, state) {
-              if (state.status == RequestStatus.failure) {
+              if (state is UaePassSignUpFailure) {
                 getIt<NavigationService>().showMessage(
-                  state.failure!.localizedMessage(context),
+                  state.failure.localizedMessage(context),
                 );
-              } else if (state.status == RequestStatus.success) {
+              } else if (state is UaePassSignUpSuccessful) {
                 switch (state.data!) {
                   case RegistrationCreated():
                     TextInput.finishAutofillContext();
@@ -137,7 +137,7 @@ class UaePassSignUpScreen extends StatelessWidget {
               pinFooterToBottom: false,
               body: UaePassSignUpForm(
                 form: form,
-                loading: state.status == RequestStatus.loading,
+                loading: state is UaePassSignUpLoading,
                 onSubmit: () => _submit(context, form),
                 onSignIn: () => _navigate(context, AuthDestination.signIn),
                 onMobileSignIn: () =>

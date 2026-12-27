@@ -12,8 +12,7 @@ import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/data/utils/app_settings.dart';
 import 'package:one11_group/core/data/utils/configuration.dart';
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
-import 'package:one11_group/core/presentation/blocs/request/request_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/features/account/data/datasources/profile_remote_datasource.dart';
 import 'package:one11_group/features/account/data/repositories/account_repository_impl.dart';
 import 'package:one11_group/features/account/data/repositories/account_security_repository_impl.dart';
@@ -35,9 +34,9 @@ import 'package:one11_group/features/auth/domain/entities/registration_details.d
 import 'package:one11_group/features/auth/domain/entities/registration_result.dart';
 import 'package:one11_group/features/auth/domain/entities/sign_in_credentials.dart';
 import 'package:one11_group/features/auth/domain/entities/sign_in_result.dart';
-import 'package:one11_group/features/auth/presentation/blocs/logout_cubit.dart';
-import 'package:one11_group/features/auth/presentation/blocs/sign_in_cubit.dart';
-import 'package:one11_group/features/auth/presentation/blocs/verification_cubit.dart';
+import 'package:one11_group/features/auth/presentation/blocs/logout/logout_bloc.dart';
+import 'package:one11_group/features/auth/presentation/blocs/sign_in/sign_in_bloc.dart';
+import 'package:one11_group/features/auth/presentation/blocs/verification/verification_bloc.dart';
 import 'package:one11_group/injectable_module.dart';
 
 class _Config implements Configuration {
@@ -78,7 +77,7 @@ void main() {
   late _Config config;
   late AppSettings settings;
   late TokenStorage storage;
-  late AuthCubit auth;
+  late AuthBloc auth;
   late AuthRemoteDataSource remote;
   final requests =
       <
@@ -125,7 +124,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     settings = AppSettings(await SharedPreferences.getInstance());
     storage = TokenStorage(const FlutterSecureStorage());
-    auth = AuthCubit(storage);
+    auth = AuthBloc(storage: storage);
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     config = _Config('http://127.0.0.1:${server.port}/api/');
     dio = localTransport(_Module().dio(config, settings, storage, auth));
@@ -274,7 +273,6 @@ void main() {
     dio.close(force: true);
     await server.close(force: true);
     await auth.close();
-    settings.close();
   });
 
   void checkNativeHeaders() {
@@ -328,23 +326,37 @@ void main() {
       );
       expect(registration.isRight(), isTrue);
       expect(await storage.read(), isNull);
-      final login = SignInCubit(SignInRepositoryImpl(remote), auth);
+      final login = SignInBloc(
+        signInRepository: SignInRepositoryImpl(remote),
+        session: auth,
+      );
       addTearDown(login.close);
-      await login.signIn(
-        const EmailSignInCredentials(
-          email: 'client@example.com',
-          password: 'Password123',
+      login.add(
+        SignInRequested(
+          const EmailSignInCredentials(
+            email: 'client@example.com',
+            password: 'Password123',
+          ),
         ),
       );
+      await login.stream.firstWhere(
+        (s) => s is SignInSuccessful || s is SignInFailure,
+      );
       final challenge = login.state.data! as SignInVerificationRequired;
-      final verification = VerificationCubit(
-        VerificationRepositoryImpl(remote),
-        auth,
-        challenge,
+      final verification = VerificationBloc(
+        verificationRepository: VerificationRepositoryImpl(remote),
+        session: auth,
+        challenge: challenge,
       );
       addTearDown(verification.close);
-      await verification.resend();
-      await verification.verify('012345');
+      verification.add(VerificationResendRequested());
+      await verification.stream.firstWhere(
+        (s) => s is VerificationSuccessful || s is VerificationFailure,
+      );
+      verification.add(VerificationSubmitted('012345'));
+      await verification.stream.firstWhere(
+        (s) => s is VerificationSuccessful || s is VerificationFailure,
+      );
       expect((await storage.read())!.accessToken, fixtureToken);
 
       final profileRemote = ProfileRemoteDataSource(dio, config);
@@ -491,10 +503,16 @@ void main() {
         isTrue,
       );
 
-      final logout = LogoutCubit(LogoutRepositoryImpl(remote), auth);
+      final logout = LogoutBloc(
+        logoutRepository: LogoutRepositoryImpl(remote),
+        auth: auth,
+      );
       addTearDown(logout.close);
-      await logout.logout();
-      expect(logout.state.status, RequestStatus.success);
+      logout.add(LogoutRequested());
+      await logout.stream.firstWhere(
+        (s) => s is LogoutSuccessful || s is LogoutFailure,
+      );
+      expect(logout.state, isA<LogoutSuccessful>());
       expect(await storage.read(), isNull);
       final snapshot =
           jsonDecode(
@@ -554,21 +572,29 @@ void main() {
           startsWith('multipart/form-data;'),
         );
 
-        final signIn = SignInCubit(SignInRepositoryImpl(remote), auth);
-        addTearDown(signIn.close);
-        await signIn.signIn(
-          mobile
-              ? const PhoneSignInCredentials(
-                  callingCode: '+971',
-                  nationalNumber: '0501234567',
-                  password: 'Password123',
-                )
-              : const EmailSignInCredentials(
-                  email: 'client@example.com',
-                  password: 'Password123',
-                ),
+        final signIn = SignInBloc(
+          signInRepository: SignInRepositoryImpl(remote),
+          session: auth,
         );
-        expect(signIn.state.status, RequestStatus.success);
+        addTearDown(signIn.close);
+        signIn.add(
+          SignInRequested(
+            mobile
+                ? const PhoneSignInCredentials(
+                    callingCode: '+971',
+                    nationalNumber: '0501234567',
+                    password: 'Password123',
+                  )
+                : const EmailSignInCredentials(
+                    email: 'client@example.com',
+                    password: 'Password123',
+                  ),
+          ),
+        );
+        await signIn.stream.firstWhere(
+          (s) => s is SignInSuccessful || s is SignInFailure,
+        );
+        expect(signIn.state, isA<SignInSuccessful>());
         final challenge = signIn.state.data! as SignInVerificationRequired;
         final identifier = {
           'username': mobile ? '0501234567' : 'client@example.com',
@@ -579,27 +605,36 @@ void main() {
           'password': 'Password123',
         });
         expect(await storage.read(), isNull);
-        final verification = VerificationCubit(
-          VerificationRepositoryImpl(remote),
-          auth,
-          challenge,
+        final verification = VerificationBloc(
+          verificationRepository: VerificationRepositoryImpl(remote),
+          session: auth,
+          challenge: challenge,
         );
         addTearDown(verification.close);
-        await verification.verify('654321');
-        expect(verification.state.status, RequestStatus.failure);
+        verification.add(VerificationSubmitted('654321'));
+        await verification.stream.firstWhere(
+          (s) => s is VerificationSuccessful || s is VerificationFailure,
+        );
+        expect(verification.state, isA<VerificationFailure>());
         expect(await storage.read(), isNull);
-        await verification.resend();
+        verification.add(VerificationResendRequested());
+        await verification.stream.firstWhere(
+          (s) => s is VerificationSuccessful || s is VerificationFailure,
+        );
         expect(jsonDecode(requests.last.body), identifier);
-        await verification.verify('012345');
+        verification.add(VerificationSubmitted('012345'));
+        await verification.stream.firstWhere(
+          (s) => s is VerificationSuccessful || s is VerificationFailure,
+        );
         expect(jsonDecode(requests.last.body), {
           ...identifier,
           'otp': '012345',
         });
-        expect(verification.state.status, RequestStatus.success);
+        expect(verification.state, isA<VerificationSuccessful>());
         expect((await storage.read())!.accessToken, fixtureToken);
         expect((await storage.read())!.refreshToken, isNull);
         expect((await storage.read())!.accessExpiresAt, isNull);
-        final restored = AuthCubit(storage);
+        final restored = AuthBloc(storage: storage);
         addTearDown(restored.close);
         await restored.restore();
         expect(restored.state, AuthStatus.authenticated);
@@ -614,10 +649,16 @@ void main() {
         );
         expect(details.email, 'client@example.com');
         expect((await account.savePersonalDetails(details)).isRight(), isTrue);
-        final logout = LogoutCubit(LogoutRepositoryImpl(remote), auth);
+        final logout = LogoutBloc(
+          logoutRepository: LogoutRepositoryImpl(remote),
+          auth: auth,
+        );
         addTearDown(logout.close);
-        await logout.logout();
-        expect(logout.state.status, RequestStatus.success);
+        logout.add(LogoutRequested());
+        await logout.stream.firstWhere(
+          (s) => s is LogoutSuccessful || s is LogoutFailure,
+        );
+        expect(logout.state, isA<LogoutSuccessful>());
         expect(await storage.read(), isNull);
         expect(auth.state, AuthStatus.unauthenticated);
         expect(requests.map((r) => '${r.method} ${r.path}'), [
@@ -648,15 +689,23 @@ void main() {
     'First Login saves data.token; profile 401 clears the matching saved token',
     () async {
       verifiedLogin = true;
-      final signIn = SignInCubit(SignInRepositoryImpl(remote), auth);
+      final signIn = SignInBloc(
+        signInRepository: SignInRepositoryImpl(remote),
+        session: auth,
+      );
       addTearDown(signIn.close);
-      await signIn.signIn(
-        const EmailSignInCredentials(
-          email: 'client@example.com',
-          password: 'Password123',
+      signIn.add(
+        SignInRequested(
+          const EmailSignInCredentials(
+            email: 'client@example.com',
+            password: 'Password123',
+          ),
         ),
       );
-      expect(signIn.state.status, RequestStatus.success);
+      await signIn.stream.firstWhere(
+        (s) => s is SignInSuccessful || s is SignInFailure,
+      );
+      expect(signIn.state, isA<SignInSuccessful>());
       expect((await storage.read())!.accessToken, fixtureToken);
       rejectProfile = true;
       final result = await AccountRepositoryImpl(

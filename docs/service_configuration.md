@@ -6,9 +6,9 @@ backend requests. Firebase remains opt-in through `FIREBASE_ENABLED=true`.
 
 | Service | Prepared behavior | Feature/deployment configuration |
 | --- | --- | --- |
-| AppSettings | Saved language and light/dark/system selection, visible Settings screen | Add future user preferences here |
+| SettingsBloc and AppSettings | Saved language and light/dark/system selection, visible Settings screen | Add future user preferences here |
 | AppInfo | Lazy package version/build information | Supplied by release build metadata |
-| TokenStorage / AuthCubit | Secure tokens, restore/sign-in/sign-out, ordered writes | Real auth payload mapping, login/refresh/revocation endpoints |
+| TokenStorage / AuthBloc | Secure tokens, restore/sign-in/sign-out, ordered writes | Real auth payload mapping, login/refresh/revocation endpoints |
 | AuthInterceptor / AuthGuard | Scoped credentials, typed unauthorized handling, route access checks | Attach guards and implement login redirects when routes exist |
 | MediaPickerUtils | Image camera/gallery selection, single/multiple files, Android lost-image recovery | Feature allowed extensions, upload endpoints and per-feature limits |
 | FileUtils | Stream multipart uploads, enforce a 10 MB shared limit | Adjust limit to actual API rules; validate on server |

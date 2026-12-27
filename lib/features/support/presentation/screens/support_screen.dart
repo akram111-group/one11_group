@@ -1,14 +1,14 @@
 import 'dart:async';
+
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../../../core/domain/entities/failures.dart';
-import '../../../../core/domain/repositories/portal_access_repository.dart';
-import '../../../../core/presentation/widgets/base_error_widget.dart';
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
+import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
@@ -18,8 +18,9 @@ import '../../../account/presentation/widgets/account_editor_scaffold.dart';
 import '../../data/services/support_contact_actions.dart';
 import '../../data/services/support_screenshot_picker.dart';
 import '../../domain/entities/support_ticket.dart';
-import '../../domain/repositories/support_repository.dart';
-import '../blocs/support_cubits.dart';
+import '../blocs/create_support_ticket/create_support_ticket_bloc.dart';
+import '../blocs/support_access/support_access_bloc.dart';
+import '../blocs/support_tickets/support_tickets_bloc.dart';
 import '../ui-models/support_ticket_input.dart';
 import '../widgets/support_contacts.dart';
 import '../widgets/support_styles.dart';
@@ -35,8 +36,9 @@ class SupportScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MultiBlocProvider(
     providers: [
-      BlocProvider(create: (_) => getIt<SupportTicketsCubit>()),
-      BlocProvider(create: (_) => getIt<CreateSupportTicketCubit>()),
+      BlocProvider(create: (_) => getIt<SupportAccessBloc>()),
+      BlocProvider(create: (_) => getIt<SupportTicketsBloc>()),
+      BlocProvider(create: (_) => getIt<CreateSupportTicketBloc>()),
     ],
     child: _SupportView(initialMessage: initialMessage),
   );
@@ -66,10 +68,10 @@ class _SupportViewState extends State<_SupportView> {
 
   Future<void> _restore() async {
     try {
-      final auth = getIt<AuthCubit>();
+      final auth = getIt<AuthBloc>();
       if (auth.state == AuthStatus.unknown) await auth.restore();
       if (mounted && auth.state == AuthStatus.authenticated) {
-        await context.read<SupportTicketsCubit>().load();
+        context.read<SupportTicketsBloc>().add(SupportTicketsRequested());
       }
     } on Exception {
       if (mounted) {
@@ -83,41 +85,31 @@ class _SupportViewState extends State<_SupportView> {
   // Route guards do not run again when an expired session is renewed in place.
   Future<bool>? _accessCheck;
   int? _checkedRevision;
-  Failure? _accessFailure;
-  bool _checkingAccess = false;
-
   Future<bool> _recheckAccess() {
-    final auth = getIt<AuthCubit>();
-    final revision = auth.revision;
+    final access = context.read<SupportAccessBloc>();
+    final revision = access.auth.revision;
     if (_checkedRevision == revision && _accessCheck != null) {
       return _accessCheck!;
     }
     _checkedRevision = revision;
-    setState(() {
-      _checkingAccess = true;
-      _accessFailure = null;
+    final checked = access.stream
+        .where((state) => state is! SupportAccessLoading)
+        .take(1)
+        .drain<void>();
+    access.add(SupportAccessRequested(revision: revision));
+    return _accessCheck = checked.then((_) {
+      if (!mounted ||
+          !access.current(revision) ||
+          access.state is! SupportAccessSuccessful) {
+        return false;
+      }
+      context.read<SupportTicketsBloc>().add(SupportTicketsRequested());
+      return true;
     });
-    return _accessCheck = getIt<PortalAccessRepository>()
-        .check(PortalFeature.support)
-        .then((result) {
-          if (!mounted ||
-              auth.revision != revision ||
-              auth.state != AuthStatus.authenticated) {
-            return false;
-          }
-          setState(() {
-            _checkingAccess = false;
-            _accessFailure = result.fold((failure) => failure, (_) => null);
-          });
-          if (result.isRight()) {
-            unawaited(context.read<SupportTicketsCubit>().load());
-          }
-          return result.isRight();
-        });
   }
 
   Future<bool> _signIn() async {
-    if (getIt<AuthCubit>().state == AuthStatus.authenticated) {
+    if (getIt<AuthBloc>().state == AuthStatus.authenticated) {
       return _accessCheck ?? Future.value(true);
     }
     final router = context.router.root;
@@ -128,7 +120,7 @@ class _SupportViewState extends State<_SupportView> {
         },
       ),
     );
-    if (!mounted || getIt<AuthCubit>().state != AuthStatus.authenticated) {
+    if (!mounted || getIt<AuthBloc>().state != AuthStatus.authenticated) {
       return false;
     }
     return _recheckAccess();
@@ -153,22 +145,22 @@ class _SupportViewState extends State<_SupportView> {
 
   Future<void> _pickScreenshot() async {
     if (_picking ||
-        context.read<CreateSupportTicketCubit>().state.status ==
-            RequestStatus.loading) {
+        context.read<CreateSupportTicketBloc>().state
+            is CreateSupportTicketLoading) {
       return;
     }
-    final revision = getIt<AuthCubit>().revision;
+    final revision = getIt<AuthBloc>().revision;
     setState(() {
       _picking = true;
       _attachmentError = null;
     });
     try {
       final image = await getIt<SupportScreenshotPicker>().pick();
-      if (mounted && getIt<AuthCubit>().revision == revision && image != null) {
+      if (mounted && getIt<AuthBloc>().revision == revision && image != null) {
         setState(() => _screenshot = image);
       }
     } on ProfilePhotoException catch (error) {
-      if (mounted && getIt<AuthCubit>().revision == revision) {
+      if (mounted && getIt<AuthBloc>().revision == revision) {
         setState(
           () => _attachmentError = error.reason == ProfilePhotoError.tooLarge
               ? context.l10n.details_photo_size
@@ -176,7 +168,7 @@ class _SupportViewState extends State<_SupportView> {
         );
       }
     } on Exception {
-      if (mounted && getIt<AuthCubit>().revision == revision) {
+      if (mounted && getIt<AuthBloc>().revision == revision) {
         setState(() => _attachmentError = context.l10n.details_photo_error);
       }
     } finally {
@@ -185,10 +177,8 @@ class _SupportViewState extends State<_SupportView> {
   }
 
   Future<void> _submit(SupportTicketFormInputForm form) async {
-    final cubit = context.read<CreateSupportTicketCubit>();
-    if (_submitting ||
-        _picking ||
-        cubit.state.status == RequestStatus.loading) {
+    final bloc = context.read<CreateSupportTicketBloc>();
+    if (_submitting || _picking || bloc.state is CreateSupportTicketLoading) {
       return;
     }
     setState(() => _attempted = true);
@@ -204,10 +194,17 @@ class _SupportViewState extends State<_SupportView> {
       final input = form.model;
       FocusManager.instance.primaryFocus?.unfocus();
       form.form.markAsDisabled();
-      await cubit.submit(
-        SupportTicketInput(topic: input.topic!, message: input.message),
-        screenshot: _screenshot,
+      final completed = bloc.stream
+          .where((state) => state is! CreateSupportTicketLoading)
+          .take(1)
+          .drain<void>();
+      bloc.add(
+        CreateSupportTicketRequested(
+          SupportTicketInput(topic: input.topic!, message: input.message),
+          screenshot: _screenshot,
+        ),
       );
+      await completed;
     } finally {
       if (mounted && revision == _submissionRevision) {
         form.form.markAsEnabled();
@@ -217,164 +214,166 @@ class _SupportViewState extends State<_SupportView> {
   }
 
   @override
-  Widget build(BuildContext context) => SupportTicketFormInputFormBuilder(
-    model: SupportTicketFormInput(
-      message: widget.initialMessage,
-      topic: widget.initialMessage.isEmpty ? null : SupportTopic.other,
-    ),
-    builder: (context, form, _) => MultiBlocListener(
-      listeners: [
-        BlocListener<AuthCubit, AuthStatus>(
-          bloc: getIt<AuthCubit>(),
-          listenWhen: (previous, current) =>
-              previous == AuthStatus.authenticated ||
-              current == AuthStatus.authenticated,
-          listener: (context, status) {
-            if (status == AuthStatus.authenticated) {
-              unawaited(_recheckAccess());
-            } else {
-              _checkedRevision = null;
-              _accessCheck = null;
-              _checkingAccess = false;
-              _accessFailure = null;
-              context.read<SupportTicketsCubit>().reset();
-              context.read<CreateSupportTicketCubit>().reset();
-              form.form.reset(value: {'topic': null, 'message': ''});
-              form.form.markAsEnabled();
-              setState(() {
-                _submissionRevision++;
-                _submitting = false;
-                _screenshot = null;
-                _attachmentError = null;
-                _attempted = false;
-              });
-            }
-          },
-        ),
-        BlocListener<CreateSupportTicketCubit, RequestState<SupportTicket>>(
-          listener: (context, state) {
-            if (state.status == RequestStatus.success) {
-              form.form.reset(value: {'topic': null, 'message': ''});
-              form.form.markAsEnabled();
-              setState(() {
-                _screenshot = null;
-                _attachmentError = null;
-                _attempted = false;
-                _history = true;
-              });
-              context.read<SupportTicketsCubit>().load(refresh: true);
-              getIt<NavigationService>().showMessage(
-                context.l10n.support_ticket_opened,
-              );
-            }
-          },
-        ),
-      ],
-      child:
-          BlocBuilder<SupportTicketsCubit, RequestState<List<SupportTicket>>>(
-            builder: (context, tickets) =>
-                BlocBuilder<
-                  CreateSupportTicketCubit,
-                  RequestState<SupportTicket>
-                >(
-                  builder: (context, submission) => AccountEditorScaffold(
-                    title: context.l10n.support_title,
-                    description: context.l10n.support_description,
-                    headerGap: 16,
-                    descriptionGap: 4,
-                    bodyGap: 24,
-                    footerGap: 0,
-                    bottomGap: 40,
-                    backLabel: context.l10n.support_back,
-                    backButtonKey: const ValueKey('support-back'),
-                    onBack: () => context.router.maybePop(),
-                    body: _checkingAccess
-                        ? const Center(
-                            child: CircularProgressIndicator.adaptive(),
-                          )
-                        : _accessFailure != null
-                        ? BaseErrorWidget(
-                            key: const ValueKey('support-access-error'),
-                            failure: _accessFailure,
-                            onRetry: () {
-                              _accessCheck = null;
-                              unawaited(_recheckAccess());
-                            },
-                          )
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              SupportContacts(onOpen: _openContact),
-                              SizedBox(height: 28.0.hMax),
-                              SupportStyles.heading(
-                                context,
-                                context.l10n.support_tickets,
-                              ),
-                              SizedBox(height: 12.0.hMax),
-                              SupportTicketTabs(
-                                history: _history,
-                                count: tickets.data?.length,
-                                onSelected: (value) {
-                                  setState(() => _history = value);
-                                  if (value &&
-                                      getIt<AuthCubit>().state ==
-                                          AuthStatus.authenticated) {
-                                    context.read<SupportTicketsCubit>().load(
-                                      refresh: true,
-                                    );
-                                  }
-                                },
-                              ),
-                              SizedBox(height: 16.0.hMax),
-                              if (_history)
-                                SupportTicketHistory(
-                                  authenticated:
-                                      getIt<AuthCubit>().state ==
-                                      AuthStatus.authenticated,
-                                  cubit: context.read<SupportTicketsCubit>(),
-                                  onSignIn: () {
-                                    _signIn();
-                                  },
-                                )
-                              else
-                                SupportTicketForm(
-                                  form: form,
-                                  attachmentsSupported:
-                                      getIt<SupportRepository>()
-                                          .supportsAttachments,
-                                  busy:
-                                      _submitting ||
-                                      submission.status ==
-                                          RequestStatus.loading,
-                                  picking: _picking,
-                                  screenshot: _screenshot,
-                                  onPick: _pickScreenshot,
-                                  onRemove: () =>
-                                      setState(() => _screenshot = null),
-                                  onSubmit: () => _submit(form),
-                                  onTopicChanged: () => setState(() {}),
-                                  error:
-                                      _attachmentError ??
-                                      (submission.status ==
-                                              RequestStatus.failure
-                                          ? _submissionError(
-                                              context,
-                                              submission.failure!,
-                                            )
-                                          : _attempted &&
-                                                form.topicControl.value == null
-                                          ? context.l10n.support_required
-                                          : null),
-                                ),
-                              SizedBox(height: 28.0.hMax),
-                              SupportVisit(onOpen: _openContact),
-                            ],
-                          ),
-                  ),
-                ),
+  Widget build(BuildContext context) {
+    final access = context.watch<SupportAccessBloc>().state;
+    return SupportTicketFormInputFormBuilder(
+      model: SupportTicketFormInput(
+        message: widget.initialMessage,
+        topic: widget.initialMessage.isEmpty ? null : SupportTopic.other,
+      ),
+      builder: (context, form, _) => MultiBlocListener(
+        listeners: [
+          BlocListener<AuthBloc, AuthStatus>(
+            bloc: getIt<AuthBloc>(),
+            listenWhen: (previous, current) =>
+                previous == AuthStatus.authenticated ||
+                current == AuthStatus.authenticated,
+            listener: (context, status) {
+              if (status == AuthStatus.authenticated) {
+                unawaited(_recheckAccess());
+              } else {
+                _checkedRevision = null;
+                _accessCheck = null;
+                context.read<SupportAccessBloc>().add(
+                  const SupportAccessCleared(),
+                );
+                context.read<SupportTicketsBloc>().add(SupportTicketsReset());
+                context.read<CreateSupportTicketBloc>().add(
+                  CreateSupportTicketReset(),
+                );
+                form.form.reset(value: {'topic': null, 'message': ''});
+                form.form.markAsEnabled();
+                setState(() {
+                  _submissionRevision++;
+                  _submitting = false;
+                  _screenshot = null;
+                  _attachmentError = null;
+                  _attempted = false;
+                });
+              }
+            },
           ),
-    ),
-  );
+          BlocListener<CreateSupportTicketBloc, CreateSupportTicketState>(
+            listener: (context, state) {
+              if (state is CreateSupportTicketSuccessful) {
+                form.form.reset(value: {'topic': null, 'message': ''});
+                form.form.markAsEnabled();
+                setState(() {
+                  _screenshot = null;
+                  _attachmentError = null;
+                  _attempted = false;
+                  _history = true;
+                });
+                context.read<SupportTicketsBloc>().add(
+                  SupportTicketsRequested(refresh: true),
+                );
+                getIt<NavigationService>().showMessage(
+                  context.l10n.support_ticket_opened,
+                );
+              }
+            },
+          ),
+        ],
+        child: BlocBuilder<SupportTicketsBloc, SupportTicketsState>(
+          builder: (context, tickets) =>
+              BlocBuilder<CreateSupportTicketBloc, CreateSupportTicketState>(
+                builder: (context, submission) => AccountEditorScaffold(
+                  title: context.l10n.support_title,
+                  description: context.l10n.support_description,
+                  headerGap: 16,
+                  descriptionGap: 4,
+                  bodyGap: 24,
+                  footerGap: 0,
+                  bottomGap: 40,
+                  backLabel: context.l10n.support_back,
+                  backButtonKey: const ValueKey('support-back'),
+                  onBack: () => context.router.maybePop(),
+                  body: access is SupportAccessLoading
+                      ? const Center(
+                          child: CircularProgressIndicator.adaptive(),
+                        )
+                      : access is SupportAccessFailure
+                      ? BaseErrorWidget(
+                          key: const ValueKey('support-access-error'),
+                          failure: access.failure,
+                          onRetry: () {
+                            _accessCheck = null;
+                            unawaited(_recheckAccess());
+                          },
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SupportContacts(onOpen: _openContact),
+                            SizedBox(height: 28.0.hMax),
+                            SupportStyles.heading(
+                              context,
+                              context.l10n.support_tickets,
+                            ),
+                            SizedBox(height: 12.0.hMax),
+                            SupportTicketTabs(
+                              history: _history,
+                              count: tickets.data?.length,
+                              onSelected: (value) {
+                                setState(() => _history = value);
+                                if (value &&
+                                    getIt<AuthBloc>().state ==
+                                        AuthStatus.authenticated) {
+                                  context.read<SupportTicketsBloc>().add(
+                                    SupportTicketsRequested(refresh: true),
+                                  );
+                                }
+                              },
+                            ),
+                            SizedBox(height: 16.0.hMax),
+                            if (_history)
+                              SupportTicketHistory(
+                                authenticated:
+                                    getIt<AuthBloc>().state ==
+                                    AuthStatus.authenticated,
+                                bloc: context.read<SupportTicketsBloc>(),
+                                onSignIn: () {
+                                  _signIn();
+                                },
+                              )
+                            else
+                              SupportTicketForm(
+                                form: form,
+                                attachmentsSupported: context
+                                    .read<CreateSupportTicketBloc>()
+                                    .supportsAttachments,
+                                busy:
+                                    _submitting ||
+                                    submission is CreateSupportTicketLoading,
+                                picking: _picking,
+                                screenshot: _screenshot,
+                                onPick: _pickScreenshot,
+                                onRemove: () =>
+                                    setState(() => _screenshot = null),
+                                onSubmit: () => _submit(form),
+                                onTopicChanged: () => setState(() {}),
+                                error:
+                                    _attachmentError ??
+                                    (submission is CreateSupportTicketFailure
+                                        ? _submissionError(
+                                            context,
+                                            submission.failure,
+                                          )
+                                        : _attempted &&
+                                              form.topicControl.value == null
+                                        ? context.l10n.support_required
+                                        : null),
+                              ),
+                            SizedBox(height: 28.0.hMax),
+                            SupportVisit(onOpen: _openContact),
+                          ],
+                        ),
+                ),
+              ),
+        ),
+      ),
+    );
+  }
 
   String _submissionError(BuildContext context, Failure failure) {
     if (failure is ServerFailure &&

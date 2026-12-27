@@ -3,14 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart' show Bidi;
 
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
 import '../../../../core/presentation/widgets/base_empty_widget.dart';
+import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/presentation/widgets/base_sheet/base_sheet.dart';
-import '../../../../core/presentation/widgets/request_builder.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../injection.dart';
 import '../../domain/entities/service_detail.dart';
-import '../../domain/repositories/service_detail_repository.dart';
+import '../blocs/country_dictionary/country_dictionary_bloc.dart';
 
 typedef _Countries = List<DictionaryCountry>;
 
@@ -19,7 +18,6 @@ class CountryDictionaryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final repository = getIt<ServiceDetailRepository>();
     return Scaffold(
       backgroundColor: context.colors.surface,
       appBar: AppBar(
@@ -32,14 +30,32 @@ class CountryDictionaryScreen extends StatelessWidget {
         top: false,
         child: BlocProvider(
           create: (_) =>
-              RequestCubit<_Countries>()..run(repository.getDictionary),
+              getIt<CountryDictionaryBloc>()
+                ..add(const CountryDictionaryRequested()),
           child: Builder(
             builder: (context) {
-              final cubit = context.read<RequestCubit<_Countries>>();
-              return RequestBuilder<_Countries>(
-                cubit: cubit,
-                onRetry: () => cubit.run(repository.getDictionary),
-                builder: (_, countries) => _CountryList(countries!),
+              final bloc = context.read<CountryDictionaryBloc>();
+              return BlocBuilder<CountryDictionaryBloc, CountryDictionaryState>(
+                bloc: bloc,
+                builder: (context, state) {
+                  if (state is CountryDictionaryInitial) {
+                    return const SizedBox.shrink();
+                  }
+                  if (state is CountryDictionaryLoading) {
+                    return const Center(
+                      child: CircularProgressIndicator.adaptive(),
+                    );
+                  }
+                  if (state is CountryDictionaryFailure) {
+                    return BaseErrorWidget(
+                      failure: state.failure,
+                      onRetry: () =>
+                          bloc.add(const CountryDictionaryRequested()),
+                    );
+                  }
+                  final countries = state.data!;
+                  return _CountryList(countries);
+                },
               );
             },
           ),

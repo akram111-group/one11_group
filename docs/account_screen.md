@@ -8,7 +8,7 @@ chrome. The previously approved shared five-tab bar remains in use.
 
 ## Structure
 
-AccountScreen observes AuthCubit and creates a disposable AccountCubit per session
+AccountScreen observes AuthBloc and creates a disposable AccountBloc per session
 revision. The overview and preference commands sit behind AccountRepository;
 PendingAccountRepository returns an unavailable failure until the API is supplied.
 Guest mode has no example identity, verification badge, overdue count or PIN claim.
@@ -25,7 +25,7 @@ content at 600 logical units.
 ## Behavior and pending features
 
 - The Account tab and Safety Box's Go to account action open this screen.
-- Language selection and appearance use persisted AppSettings.
+- Language selection and appearance use the shared `SettingsBloc` and persisted preferences.
 - Sign out requires confirmation, clears the app session and resets to Home,
   disposing private account state.
 - Profile badges, payment counts, password age, PIN status and preference values
@@ -121,4 +121,3 @@ visual check is not claimed.
 
 Native captures: `output/screenshots/account-ios-{en,security,bottom,ar-dark,ar-dark-bottom}.png`.
 Host previews: `tmp/account-review/`.
-

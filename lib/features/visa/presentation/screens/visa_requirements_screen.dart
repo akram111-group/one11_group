@@ -1,24 +1,25 @@
 import 'dart:math' as math;
+
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
+
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/app_share_utils.dart';
-import '../../../../core/utils/launcher_utils.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
+import '../../../../core/utils/launcher_utils.dart';
 import '../../../../injection.dart';
 import '../../../services/domain/entities/service_detail.dart';
 import '../../domain/entities/visa_requirements.dart';
 import '../../domain/entities/visa_selection.dart';
-import '../blocs/visa_requirements_cubit.dart';
+import '../blocs/visa_requirements/visa_requirements_bloc.dart';
 import '../widgets/visa_requirement_section.dart';
 import '../widgets/visa_result_header.dart';
 import '../widgets/visa_styles.dart';
@@ -120,10 +121,12 @@ class _VisaRequirementsScreenState extends State<VisaRequirementsScreen> {
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => getIt<VisaRequirementsCubit>()..load(widget.request),
-    child: BlocConsumer<VisaRequirementsCubit, RequestState<VisaRequirementsOutcome>>(
+    create: (_) =>
+        getIt<VisaRequirementsBloc>()
+          ..add(VisaRequirementsRequested(widget.request)),
+    child: BlocConsumer<VisaRequirementsBloc, VisaRequirementsState>(
       listenWhen: (_, state) =>
-          state.status == RequestStatus.failure && state.data != null,
+          state is VisaRequirementsFailure && state.data != null,
       listener: (context, state) => getIt<NavigationService>().showMessage(
         state.failure!.localizedMessage(context),
       ),
@@ -135,8 +138,8 @@ class _VisaRequirementsScreenState extends State<VisaRequirementsScreen> {
             : context.colors.surface;
         final data = state.data;
         final requirements = data is VisaRequirements ? data : null;
-        final busy = state.status == RequestStatus.loading;
-        final failed = data == null && state.status == RequestStatus.failure;
+        final busy = state is VisaRequirementsLoading;
+        final failed = data == null && state is VisaRequirementsFailure;
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value:
               (light ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light)
@@ -374,8 +377,8 @@ class _VisaRequirementsScreenState extends State<VisaRequirementsScreen> {
                           child: BaseErrorWidget(
                             failure: state.failure,
                             onRetry: () => context
-                                .read<VisaRequirementsCubit>()
-                                .load(widget.request),
+                                .read<VisaRequirementsBloc>()
+                                .add(VisaRequirementsRequested(widget.request)),
                           ),
                         ),
                     ],

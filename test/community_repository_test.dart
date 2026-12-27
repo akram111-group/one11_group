@@ -8,14 +8,13 @@ import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/data/utils/configuration.dart';
 import 'package:one11_group/core/data/utils/network/interceptor/auth_interceptor.dart';
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
-import 'package:one11_group/core/presentation/blocs/request/request_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/features/account/data/datasources/profile_remote_datasource.dart';
 import 'package:one11_group/features/account/domain/entities/profile_photo_upload.dart';
 import 'package:one11_group/features/community/data/datasources/community_remote_datasource.dart';
 import 'package:one11_group/features/community/data/repositories/community_repository_impl.dart';
 import 'package:one11_group/features/community/domain/entities/community_setup.dart';
-import 'package:one11_group/features/community/presentation/blocs/community_cubit.dart';
+import 'package:one11_group/features/community/presentation/blocs/community/community_bloc.dart';
 
 class Config implements Configuration {
   @override
@@ -107,15 +106,15 @@ class Adapter implements HttpClientAdapter {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Adapter adapter;
-  late AuthCubit auth;
+  late AuthBloc auth;
   late TokenStorage storage;
   late Dio dio;
   late CommunityRepositoryImpl repository;
-  late CommunityCubit cubit;
+  late CommunityBloc bloc;
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
     storage = TokenStorage(const FlutterSecureStorage());
-    auth = AuthCubit(storage);
+    auth = AuthBloc(storage: storage);
     await auth.signIn(const SessionTokens(accessToken: 'community-test-token'));
     adapter = Adapter();
     dio = Dio(
@@ -131,10 +130,10 @@ void main() {
       Config(),
       auth,
     );
-    cubit = CommunityCubit(repository);
+    bloc = CommunityBloc(communityRepository: repository);
   });
   tearDown(() async {
-    await cubit.close();
+    await bloc.close();
     await auth.close();
     dio.close();
   });
@@ -165,9 +164,15 @@ void main() {
   test(
     'changing nationality clears old community and preserves edited occupation',
     () async {
-      await cubit.load();
-      await cubit.selectNationality('Canada', occupation: 'Designer');
-      final setup = cubit.state.data!.setup;
+      bloc.add(CommunityRequested());
+      await bloc.stream.firstWhere(
+        (s) => s is CommunitySuccessful || s is CommunityFailure,
+      );
+      bloc.add(CommunityNationalitySelected('Canada', occupation: 'Designer'));
+      await bloc.stream.firstWhere(
+        (s) => s is CommunitySuccessful || s is CommunityFailure,
+      );
+      final setup = bloc.state.data!.setup;
       expect(setup.nationalityId, 'Canada');
       expect(setup.communityId, '__default__');
       expect(setup.communities.single.name, 'Canada');
@@ -270,7 +275,10 @@ void main() {
   );
   for (final status in [401, 422, 500]) {
     test('join $status is not reported as membership success', () async {
-      await cubit.load();
+      bloc.add(CommunityRequested());
+      await bloc.stream.firstWhere(
+        (s) => s is CommunitySuccessful || s is CommunityFailure,
+      );
       adapter.failingPath = 'user-community/join';
       adapter.status = status;
       adapter.failureBody = {
@@ -280,32 +288,46 @@ void main() {
             'social_community_id': ['Invalid community'],
           },
       };
-      await cubit.join(
-        const CommunityMembershipInput(
-          nationalityId: 'United Arab Emirates',
-          communityId: '3',
+      bloc.add(
+        CommunityJoinRequested(
+          const CommunityMembershipInput(
+            nationalityId: 'United Arab Emirates',
+            communityId: '3',
+          ),
         ),
       );
-      expect(cubit.state.status, RequestStatus.failure);
-      expect(cubit.state.data?.joined, isNot(true));
+      await bloc.stream.firstWhere(
+        (s) => s is CommunitySuccessful || s is CommunityFailure,
+      );
+      expect(bloc.state, isA<CommunityFailure>());
+      expect(bloc.state.data?.joined, isNot(true));
       if (status == 401) expect(await storage.read(), isNull);
     });
   }
   test(
     'nationality lookup failure removes stale community choice but retains occupation',
     () async {
-      await cubit.load();
+      bloc.add(CommunityRequested());
+      await bloc.stream.firstWhere(
+        (s) => s is CommunitySuccessful || s is CommunityFailure,
+      );
       adapter.failingPath = 'user-community/communities';
       adapter.status = 422;
       adapter.failureBody = {'message': 'Invalid nationality'};
-      await cubit.selectNationality('Canada', occupation: 'Designer');
-      expect(cubit.state.status, RequestStatus.failure);
-      expect(cubit.state.data!.setup.communityId, isNull);
-      expect(cubit.state.data!.setup.communities, isEmpty);
-      expect(cubit.state.data!.setup.occupation, 'Designer');
+      bloc.add(CommunityNationalitySelected('Canada', occupation: 'Designer'));
+      await bloc.stream.firstWhere(
+        (s) => s is CommunitySuccessful || s is CommunityFailure,
+      );
+      expect(bloc.state, isA<CommunityFailure>());
+      expect(bloc.state.data!.setup.communityId, isNull);
+      expect(bloc.state.data!.setup.communities, isEmpty);
+      expect(bloc.state.data!.setup.occupation, 'Designer');
       adapter.failingPath = null;
-      await cubit.selectNationality('Canada', occupation: 'Designer');
-      expect(cubit.state.status, RequestStatus.success);
+      bloc.add(CommunityNationalitySelected('Canada', occupation: 'Designer'));
+      await bloc.stream.firstWhere(
+        (s) => s is CommunitySuccessful || s is CommunityFailure,
+      );
+      expect(bloc.state, isA<CommunitySuccessful>());
     },
   );
   test(
@@ -327,13 +349,18 @@ void main() {
   test(
     'stale join cannot update a new login and does not refetch new-user profile',
     () async {
-      await cubit.load();
+      bloc.add(CommunityRequested());
+      await bloc.stream.firstWhere(
+        (s) => s is CommunitySuccessful || s is CommunityFailure,
+      );
       adapter.requests.clear();
       adapter.pendingJoin = Completer<void>();
-      final request = cubit.join(
-        const CommunityMembershipInput(
-          nationalityId: 'United Arab Emirates',
-          communityId: '3',
+      bloc.add(
+        CommunityJoinRequested(
+          const CommunityMembershipInput(
+            nationalityId: 'United Arab Emirates',
+            communityId: '3',
+          ),
         ),
       );
       while (adapter.requests.isEmpty) {
@@ -341,8 +368,8 @@ void main() {
       }
       await auth.signIn(const SessionTokens(accessToken: 'new-session'));
       adapter.pendingJoin!.complete();
-      await request;
-      expect(cubit.state.status, RequestStatus.failure);
+      await pumpEventQueue();
+      expect(bloc.state, isA<CommunityFailure>());
       expect(adapter.requests.length, 1);
     },
   );

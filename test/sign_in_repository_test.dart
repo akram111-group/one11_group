@@ -8,16 +8,15 @@ import 'package:one11_group/core/data/utils/configuration.dart';
 import 'package:one11_group/core/data/utils/network/interceptor/auth_interceptor.dart';
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
-import 'package:one11_group/core/presentation/blocs/request/request_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/features/auth/data/datasources/remote/auth_remote_datasource.dart';
 import 'package:one11_group/features/auth/data/models/sign_in_request_model.dart';
 import 'package:one11_group/features/auth/data/repositories/sign_in_repository_impl.dart';
 import 'package:one11_group/features/auth/data/repositories/verification_repository_impl.dart';
 import 'package:one11_group/features/auth/domain/entities/sign_in_credentials.dart';
 import 'package:one11_group/features/auth/domain/entities/sign_in_result.dart';
-import 'package:one11_group/features/auth/presentation/blocs/sign_in_cubit.dart';
-import 'package:one11_group/features/auth/presentation/blocs/verification_cubit.dart';
+import 'package:one11_group/features/auth/presentation/blocs/sign_in/sign_in_bloc.dart';
+import 'package:one11_group/features/auth/presentation/blocs/verification/verification_bloc.dart';
 
 class _Config implements Configuration {
   @override
@@ -60,7 +59,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late _Adapter adapter;
   late Dio dio;
-  late AuthCubit auth;
+  late AuthBloc auth;
   late TokenStorage storage;
   late SignInRepositoryImpl login;
   late VerificationRepositoryImpl verification;
@@ -84,7 +83,7 @@ void main() {
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
     storage = TokenStorage(const FlutterSecureStorage());
-    auth = AuthCubit(storage);
+    auth = AuthBloc(storage: storage);
     adapter = _Adapter();
     dio = Dio(
       BaseOptions(
@@ -149,11 +148,14 @@ void main() {
           'message': 'OTP has been sent to your email',
           'data': null,
         };
-        final cubit = SignInCubit(login, auth);
-        addTearDown(cubit.close);
-        await cubit.signIn(credentials);
-        expect(cubit.state.status, RequestStatus.success);
-        final challenge = cubit.state.data! as SignInVerificationRequired;
+        final bloc = SignInBloc(signInRepository: login, session: auth);
+        addTearDown(bloc.close);
+        bloc.add(SignInRequested(credentials));
+        await bloc.stream.firstWhere(
+          (s) => s is SignInSuccessful || s is SignInFailure,
+        );
+        expect(bloc.state, isA<SignInSuccessful>());
+        final challenge = bloc.state.data! as SignInVerificationRequired;
         expect(
           challenge.username,
           credentials is EmailSignInCredentials
@@ -173,9 +175,12 @@ void main() {
   test(
     'verified login stores the returned Sanctum token using shared authentication',
     () async {
-      final cubit = SignInCubit(login, auth);
-      addTearDown(cubit.close);
-      await cubit.signIn(email);
+      final bloc = SignInBloc(signInRepository: login, session: auth);
+      addTearDown(bloc.close);
+      bloc.add(SignInRequested(email));
+      await bloc.stream.firstWhere(
+        (s) => s is SignInSuccessful || s is SignInFailure,
+      );
       expect(auth.state, AuthStatus.authenticated);
       expect((await storage.read())!.accessToken, '1|test-token');
       expect((await storage.read())!.refreshToken, isNull);
@@ -299,9 +304,16 @@ void main() {
           'message': 'OTP verified successfully.',
           'data': {'token': '2|verified-token'},
         };
-        final cubit = VerificationCubit(verification, auth, challenge);
-        addTearDown(cubit.close);
-        await cubit.verify('012345');
+        final bloc = VerificationBloc(
+          verificationRepository: verification,
+          session: auth,
+          challenge: challenge,
+        );
+        addTearDown(bloc.close);
+        bloc.add(VerificationSubmitted('012345'));
+        await bloc.stream.firstWhere(
+          (s) => s is VerificationSuccessful || s is VerificationFailure,
+        );
         expect(adapter.requests.single.uri.path, '/api/verify-otp');
         expect(adapter.requests.single.method, 'PUT');
         expect(adapter.payloads.single, {
@@ -383,17 +395,27 @@ void main() {
         () async {
           adapter.status = status;
           adapter.body = {'message': message, 'data': null};
-          final cubit = VerificationCubit(verification, auth, emailChallenge);
-          addTearDown(cubit.close);
+          final bloc = VerificationBloc(
+            verificationRepository: verification,
+            session: auth,
+            challenge: emailChallenge,
+          );
+          addTearDown(bloc.close);
           if (resend) {
-            await cubit.resend();
+            bloc.add(VerificationResendRequested());
+            await bloc.stream.firstWhere(
+              (s) => s is VerificationSuccessful || s is VerificationFailure,
+            );
           } else {
-            await cubit.verify('012345');
+            bloc.add(VerificationSubmitted('012345'));
+            await bloc.stream.firstWhere(
+              (s) => s is VerificationSuccessful || s is VerificationFailure,
+            );
           }
-          expect(cubit.state.status, RequestStatus.failure);
-          expect((cubit.state.failure as ServerFailure).statusCode, status);
+          expect(bloc.state, isA<VerificationFailure>());
+          expect((bloc.state.failure as ServerFailure).statusCode, status);
           expect(
-            cubit.state.failure,
+            bloc.state.failure,
             isA<ServerFailure>().having(
               (value) => value.message,
               'message',
@@ -409,13 +431,19 @@ void main() {
                   'data': {'token': 'retry-token'},
                 };
           if (resend) {
-            await cubit.resend();
+            bloc.add(VerificationResendRequested());
+            await bloc.stream.firstWhere(
+              (s) => s is VerificationSuccessful || s is VerificationFailure,
+            );
             expect(await storage.read(), isNull);
           } else {
-            await cubit.verify('012345');
+            bloc.add(VerificationSubmitted('012345'));
+            await bloc.stream.firstWhere(
+              (s) => s is VerificationSuccessful || s is VerificationFailure,
+            );
             expect((await storage.read())!.accessToken, 'retry-token');
           }
-          expect(cubit.state.status, RequestStatus.success);
+          expect(bloc.state, isA<VerificationSuccessful>());
         },
       );
     }

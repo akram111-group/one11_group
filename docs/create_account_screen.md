@@ -54,7 +54,7 @@ until the real API is supplied. `PendingRegistrationRepository` is the current
 Injectable binding and returns a localized unavailable result. It sends no
 requests, creates no accounts and does not claim to send an OTP.
 
-`CreateAccountCubit` is screen-owned. It prevents duplicate requests, rejects
+`CreateAccountBloc` is screen-owned. It prevents duplicate requests, rejects
 unaccepted consent, and ignores responses after disposal or after the shared
 auth session changes. Input/passwords are not persisted or logged; generated
 input stringification is disabled.
@@ -66,7 +66,7 @@ The domain distinguishes two future backend outcomes:
   authenticates the user. Verification UI and resend/expiry rules require their
   own design/API contract.
 - `RegistrationAuthenticated`: only actual verified session tokens go through
-  shared AuthCubit and secure TokenStorage. `onAuthenticated` can override the
+  shared AuthBloc and secure TokenStorage. `onAuthenticated` can override the
   default HomeRoute destination.
 
 ## Original assets

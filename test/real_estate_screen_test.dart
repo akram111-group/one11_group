@@ -1,3 +1,5 @@
+import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:one11_group/core/presentation/blocs/bloc_storage.dart';
 import 'dart:async';
 import 'package:dartz/dartz.dart' show Either, Left;
 import 'package:flutter/material.dart';
@@ -16,8 +18,35 @@ import 'package:one11_group/features/real_estate/presentation/widgets/property_c
 import 'package:one11_group/injection.dart';
 import 'helpers/auth_harness.dart';
 
+class _GalleryContent extends RealEstateDesignContent {
+  @override
+  List<Property> get properties {
+    final originals = super.properties;
+    final first = originals.first;
+    return [
+      Property(
+        id: first.id,
+        countryId: first.countryId,
+        title: first.title,
+        location: first.location,
+        price: first.price,
+        currency: first.currency,
+        status: first.status,
+        type: first.type,
+        bedrooms: first.bedrooms,
+        bathrooms: first.bathrooms,
+        area: first.area,
+        images: originals.map((p) => p.images.first).toList(),
+        sourcePhotoCount: originals.length,
+        residencyEligible: first.residencyEligible,
+      ),
+    ];
+  }
+}
+
 class EstateSpy extends DesignRealEstateRepository {
-  EstateSpy() : super(RealEstateDesignContent());
+  EstateSpy([RealEstateDesignContent? content])
+    : super(content ?? RealEstateDesignContent());
   Failure? failure;
   Completer<Either<Failure, List<PropertyCountry>>>? response;
   @override
@@ -32,6 +61,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(loadAuthFonts);
   setUp(() {
+    HydratedBloc.storage = MemoryBlocStorage();
+    addTearDown(() async {
+      await HydratedBloc.storage.close();
+      HydratedBloc.storage = null;
+    });
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
   });
@@ -87,14 +121,45 @@ void main() {
             .first,
       )
       .position;
+  // Lazy rows exist only around the viewport. Verify all unique listings
+  // while scrolling, then return to the header for the next interaction.
+  Future<Set<String>> listings(WidgetTester tester) async {
+    final ids = <String>{};
+    final scroll = position(tester, 'listing');
+    scroll.jumpTo(0);
+    await tester.pumpAndSettle();
+    for (var step = 0; step < 30; step++) {
+      ids.addAll(
+        tester
+            .widgetList<PropertyCard>(find.byType(PropertyCard))
+            .map((card) => card.property.id),
+      );
+      if (scroll.extentAfter <= 0) break;
+      scroll.jumpTo((scroll.pixels + 250).clamp(0, scroll.maxScrollExtent));
+      await tester.pumpAndSettle();
+    }
+    scroll.jumpTo(0);
+    await tester.pumpAndSettle();
+    return ids;
+  }
+
   testWidgets(
     'countries, city search and navigation lead to the correct property',
     (tester) async {
       await open(tester);
-      expect(
-        find.byKey(const ValueKey('property-country-spain')),
-        findsOneWidget,
-      );
+      final spain = find.byKey(const ValueKey('property-country-spain'));
+      expect(spain, findsNothing);
+      final countries = position(tester, 'countries');
+      for (var step = 0; step < 20 && spain.evaluate().isEmpty; step++) {
+        if (countries.extentAfter <= 0) break;
+        countries.jumpTo(
+          (countries.pixels + 200).clamp(0, countries.maxScrollExtent),
+        );
+        await tester.pumpAndSettle();
+      }
+      expect(spain, findsOneWidget);
+      countries.jumpTo(0);
+      await tester.pumpAndSettle();
       await tester.enterText(find.byType(EditableText), 'Athens');
       await tester.pumpAndSettle();
       expect(
@@ -103,7 +168,16 @@ void main() {
       );
       expect(find.byKey(const ValueKey('property-country-uae')), findsNothing);
       await tap(tester, 'property-country-greece');
-      expect(find.byType(PropertyCard), findsNWidgets(4));
+      expect(
+        find.byType(PropertyCard, skipOffstage: false).evaluate().length,
+        lessThan(4),
+      );
+      expect(await listings(tester), {
+        'curve-park-6',
+        'sea-view-villa',
+        'acropolis-apartment',
+        'family-house',
+      });
       await tap(tester, 'property-open-curve-park-6');
       expect(find.text('G06'), findsOneWidget);
       expect(
@@ -111,7 +185,12 @@ void main() {
         findsOneWidget,
       );
       await tap(tester, 'property-back');
-      expect(find.byType(PropertyCard), findsNWidgets(4));
+      expect(await listings(tester), {
+        'curve-park-6',
+        'sea-view-villa',
+        'acropolis-apartment',
+        'family-house',
+      });
     },
   );
   testWidgets(
@@ -123,11 +202,11 @@ void main() {
       expect(find.text('Family house with garden'), findsOneWidget);
       await tap(tester, 'property-filters-button');
       await tap(tester, 'property-sheet-filter-apartment');
-      expect(find.byType(PropertyCard), findsNWidgets(2));
+      expect(await listings(tester), {'curve-park-6', 'acropolis-apartment'});
       await tap(tester, 'property-filters-button');
       getIt<AppRouter>().navigatorKey.currentState!.pop();
       await tester.pumpAndSettle();
-      expect(find.byType(PropertyCard), findsNWidgets(2));
+      expect(await listings(tester), {'curve-park-6', 'acropolis-apartment'});
     },
   );
   testWidgets(
@@ -162,12 +241,37 @@ void main() {
         findsOneWidget,
       );
       await tester.pumpWidget(const SizedBox.shrink());
-      await resetInjection();
+      await tester.runAsync(resetInjection);
       await open(tester, section: 'detail', id: 'sea-view-villa');
       expect(find.text('G06'), findsNothing);
       expect(find.text('About this property'), findsNothing);
     },
   );
+  testWidgets('gallery opens on the photo selected in the hero', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      section: 'detail',
+      repository: EstateSpy(_GalleryContent()),
+    );
+    await tester.fling(
+      find.byKey(const ValueKey('property-hero-photos')),
+      const Offset(-300, 0),
+      500,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('2 / 4'), findsOneWidget);
+    await tap(tester, 'property-photos');
+    final page = tester.widget<PageView>(
+      find.descendant(of: find.byType(Dialog), matching: find.byType(PageView)),
+    );
+    expect(page.controller!.page, 1);
+    await tester.tap(find.byType(CloseButton).first);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'gallery uses supplied photos and explains unavailable additional photos',
     (tester) async {
@@ -203,7 +307,7 @@ void main() {
       findsOneWidget,
     );
     await tester.pumpWidget(const SizedBox.shrink());
-    await resetInjection();
+    await tester.runAsync(resetInjection);
     await open(tester, section: 'detail', id: 'unknown');
     expect(find.byType(BaseErrorWidget), findsOneWidget);
     expect(find.byKey(const ValueKey('property-contact')), findsNothing);
@@ -240,11 +344,22 @@ void main() {
     await tap(tester, 'property-back');
     expect(find.byKey(const ValueKey('home-navigation-bar')), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
-    await resetInjection();
+    await tester.runAsync(resetInjection);
     await pumpAuthApp(
       tester,
       route: const HomeRoute(children: [ServicesRoute()]),
     );
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('catalogue-service-real-estate')),
+      220,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const ValueKey('services-scroll')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
     await tap(tester, 'catalogue-service-real-estate');
     expect(find.byKey(const ValueKey('real-estate-screen')), findsOneWidget);
     await tap(tester, 'property-back');

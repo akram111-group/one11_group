@@ -20,7 +20,7 @@ this revision uses the explicitly requested reset-password contract instead.
 Recovery now works without session cookies. The verification token remains only
 in memory as a client workflow gate; it is never persisted or sent to reset.
 The isolated Dio client never attaches global login credentials, follows no
-redirects, and closes when recovery is disposed. Global AuthCubit/TokenStorage
+redirects, and closes when recovery is disposed. Global AuthBloc/TokenStorage
 are untouched. Recovery intentionally does not survive app restart.
 
 Password rules match the API: 8–100 characters with uppercase, lowercase and a

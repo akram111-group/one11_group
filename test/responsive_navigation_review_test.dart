@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/features/appointments/data/services/appointments_clock.dart';
 import 'package:one11_group/features/appointments/domain/repositories/appointments_repository.dart';
@@ -67,7 +67,7 @@ void main() {
                 getIt.registerSingleton<AppointmentsClock>(
                   AppointmentsFixtureClock(),
                 );
-                await getIt<AuthCubit>().signIn(
+                await getIt<AuthBloc>().signIn(
                   const SessionTokens(accessToken: 'responsive-review-only'),
                 );
               },

@@ -1,7 +1,8 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
+
+import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
@@ -11,10 +12,9 @@ import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../../../injection.dart';
-import '../../../../core/presentation/routes/app_router.dart';
 import '../../../account/presentation/widgets/account_editor_scaffold.dart';
 import '../../domain/entities/visa_selection.dart';
-import '../blocs/visa_selection_cubit.dart';
+import '../blocs/visa_selection/visa_selection_bloc.dart';
 import '../widgets/visa_country_selector.dart';
 import '../widgets/visa_styles.dart';
 import '../widgets/visa_trip_dialog.dart';
@@ -37,7 +37,7 @@ class _VisaScreenState extends State<VisaScreen> {
     if (_openingResults) return;
     _openingResults = true;
     try {
-      final options = context.read<VisaSelectionCubit>().state.data!.options;
+      final options = context.read<VisaSelectionBloc>().state.data!.options;
       if (options.requiresItinerary) {
         final trip = await showDialog<VisaTrip>(
           context: context,
@@ -60,32 +60,34 @@ class _VisaScreenState extends State<VisaScreen> {
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => getIt<VisaSelectionCubit>()..load(),
-    child: BlocConsumer<VisaSelectionCubit, RequestState<VisaSelectionData>>(
+    create: (_) => getIt<VisaSelectionBloc>()..add(VisaSelectionRequested()),
+    child: BlocConsumer<VisaSelectionBloc, VisaSelectionState>(
       listenWhen: (_, state) =>
           state.data != null &&
-          (state.status == RequestStatus.failure ||
-              state.status == RequestStatus.success),
+          (state is VisaSelectionFailure || state is VisaSelectionSuccessful),
       listener: (context, state) {
-        if (state.status == RequestStatus.failure) {
+        if (state is VisaSelectionFailure) {
           getIt<NavigationService>().showMessage(
-            state.failure!.localizedMessage(context),
+            state.failure.localizedMessage(context),
           );
-        } else if (context.read<VisaSelectionCubit>().savedNationality) {
+        } else if (context.read<VisaSelectionBloc>().savedNationality) {
           getIt<NavigationService>().showMessage(
             context.l10n.visa_passport_saved,
           );
         }
       },
       builder: (context, state) {
-        final cubit = context.read<VisaSelectionCubit>();
+        final bloc = context.read<VisaSelectionBloc>();
         final data = state.data;
         final request = data?.request;
-        final busy = state.status == RequestStatus.loading;
+        final busy = state is VisaSelectionLoading;
         final Widget body;
         if (data == null) {
-          body = state.status == RequestStatus.failure
-              ? BaseErrorWidget(failure: state.failure, onRetry: cubit.load)
+          body = state is VisaSelectionFailure
+              ? BaseErrorWidget(
+                  failure: state.failure,
+                  onRetry: () => bloc.add(VisaSelectionRequested()),
+                )
               : const Center(child: CircularProgressIndicator.adaptive());
         } else {
           body = Column(
@@ -102,7 +104,7 @@ class _VisaScreenState extends State<VisaScreen> {
                   choices: data.options.choices(field),
                   country: data.country(field),
                   enabled: !busy,
-                  onSelected: (id) => cubit.select(field, id),
+                  onSelected: (id) => bloc.add(VisaCountrySelected(field, id)),
                 ),
               ],
               Padding(

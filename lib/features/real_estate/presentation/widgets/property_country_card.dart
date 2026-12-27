@@ -73,7 +73,7 @@ class PropertyCountryCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(12.0.wMin),
       child: SizedBox.square(
         dimension: 64.0.wMin,
-        child: PropertyImage(image: country.image),
+        child: PropertyImage(thumbnail: true, image: country.image),
       ),
     );
     return Material(

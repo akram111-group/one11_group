@@ -1,14 +1,14 @@
 import 'dart:async';
-import 'package:dartz/dartz.dart' show Unit;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
+
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../injection.dart';
-import '../blocs/delete_account_cubit.dart';
+import '../blocs/delete_account/delete_account_bloc.dart';
 
 class DeleteAccountDialog extends StatefulWidget {
   const DeleteAccountDialog({super.key});
@@ -17,20 +17,20 @@ class DeleteAccountDialog extends StatefulWidget {
 }
 
 class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
-  final cubit = getIt<DeleteAccountCubit>();
+  final bloc = getIt<DeleteAccountBloc>();
   bool confirmed = false;
   @override
   void dispose() {
-    unawaited(cubit.close());
+    unawaited(bloc.close());
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) =>
-      BlocConsumer<DeleteAccountCubit, RequestState<Unit>>(
-        bloc: cubit,
+      BlocConsumer<DeleteAccountBloc, DeleteAccountState>(
+        bloc: bloc,
         listener: (context, state) {
-          if (state.status == RequestStatus.success) {
+          if (state is DeleteAccountSuccessful) {
             final message = context.l10n.account_deleted_message;
             Navigator.of(context).pop();
             unawaited(getIt<AppRouter>().replaceAll([SignInRoute()]));
@@ -38,8 +38,8 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
           }
         },
         builder: (context, state) {
-          final busy = state.status == RequestStatus.loading;
-          final cleanup = cubit.cleanupPending;
+          final busy = state is DeleteAccountLoading;
+          final cleanup = bloc.cleanupPending;
           return PopScope(
             canPop: !busy && !cleanup,
             child: Dialog(
@@ -108,7 +108,9 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
                               foregroundColor:
                                   context.theme.colorScheme.onError,
                             ),
-                            onPressed: busy || !confirmed ? null : cubit.delete,
+                            onPressed: busy || !confirmed
+                                ? null
+                                : () => bloc.add(DeleteAccountRequested()),
                             child: busy
                                 ? const SizedBox.square(
                                     dimension: 20,

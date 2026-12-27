@@ -12,11 +12,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/features/applications/data/repositories/design_applications_repository.dart';
 import 'package:one11_group/features/applications/domain/entities/application.dart';
 import 'package:one11_group/features/applications/domain/repositories/applications_repository.dart';
+import 'package:one11_group/features/auth/presentation/screens/sign_in_screen.dart';
 import 'package:one11_group/injection.dart';
 import 'helpers/auth_harness.dart';
 
@@ -81,7 +82,7 @@ void main() {
           getIt.registerSingleton<ApplicationsRepository>(repository);
         }
         if (!guest) {
-          await getIt<AuthCubit>().signIn(
+          await getIt<AuthBloc>().signIn(
             const SessionTokens(accessToken: 'applications-test-only'),
           );
         }
@@ -90,8 +91,63 @@ void main() {
     );
   }
 
+  Future<void> reveal(WidgetTester tester, Finder target) async {
+    if (target.evaluate().isNotEmpty) return;
+    await tester.scrollUntilVisible(
+      target,
+      240,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const ValueKey('applications-screen')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a large application list builds only visible and nearby cards', (
+    tester,
+  ) async {
+    final repository = RepositorySpy()..response = Completer();
+    final records = List.generate(
+      120,
+      (index) => ApplicationRecord(
+        id: 'large-$index',
+        title: 'Application $index',
+        arabicTitle: 'طلب',
+        status: ApplicationStatus.inProgress,
+        owner: DesignApplicationsRepository.ahmed,
+        submitted: DateTime.utc(2026),
+        type: 'test',
+        arabicType: 'طلب',
+        note: '',
+        arabicNote: '',
+      ),
+    );
+    await open(tester, repository: repository);
+    repository.response!.complete(Right(records));
+    await tester.pumpAndSettle();
+    final cards = find.byWidgetPredicate(
+      (widget) =>
+          widget.key is ValueKey<String> &&
+          (widget.key! as ValueKey<String>).value.startsWith(
+            'application-large-',
+          ),
+      skipOffstage: false,
+    );
+    expect(cards.evaluate().length, inInclusiveRange(1, 12));
+    await reveal(tester, find.byKey(const ValueKey('application-large-10')));
+    expect(find.byKey(const ValueKey('application-large-10')), findsOneWidget);
+    expect(cards.evaluate().length, lessThan(15));
+    expect(repository.calls, 1);
+  });
+
   Future<void> tap(WidgetTester tester, String key) async {
     final finder = find.byKey(ValueKey(key));
+    if (key == 'applications-start' || key.startsWith('application-')) {
+      await reveal(tester, finder);
+    }
     await Scrollable.ensureVisible(tester.element(finder), alignment: 0.3);
     await tester.pumpAndSettle();
     await tester.tap(finder);
@@ -177,6 +233,10 @@ void main() {
               expect(
                 find.byKey(const ValueKey('application-CBI-2041')),
                 findsOneWidget,
+              );
+              await reveal(
+                tester,
+                find.byKey(const ValueKey('application-ATT-1987')),
               );
               expect(
                 find.byKey(const ValueKey('application-ATT-1987')),
@@ -377,11 +437,64 @@ void main() {
     expect(repo.calls, 0);
     expect(find.text('Sign in to view your applications.'), findsOneWidget);
     expect(find.text('Ahmed Al Mansoori'), findsNothing);
+    await tap(tester, 'applications-sign-in');
+    expect(find.byType(SignInScreen), findsOneWidget);
+    expect(repo.calls, 0);
   });
+  for (final language in LanguageEnum.values) {
+    for (final compact in [false, true]) {
+      testWidgets('guest applications ${language.name} compact=$compact', (
+        tester,
+      ) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = compact
+            ? const Size(320, 568)
+            : const Size(402, 874);
+        tester.platformDispatcher.textScaleFactorTestValue = compact
+            ? 2.0
+            : 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final repo = RepositorySpy();
+        final key = await open(
+          tester,
+          guest: true,
+          repository: repo,
+          language: language,
+          theme: language == LanguageEnum.arabic
+              ? ThemeMode.dark
+              : ThemeMode.light,
+        );
+        final signIn = find.byKey(const ValueKey('applications-sign-in'));
+        final start = find.byKey(const ValueKey('applications-start'));
+        expect(
+          find.byKey(const ValueKey('applications-filter-all')),
+          findsNothing,
+        );
+        expect(find.byKey(const ValueKey('applications-owner')), findsNothing);
+        expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
+        expect(tester.getSize(signIn).height, greaterThanOrEqualTo(48));
+        expect(
+          tester.getBottomLeft(signIn).dy,
+          lessThan(tester.getTopLeft(start).dy),
+        );
+        if (!compact) {
+          expect(signIn.hitTestable(), findsOneWidget);
+          expect(start.hitTestable(), findsOneWidget);
+          await preview(tester, key, '${language.name}-guest');
+        }
+        await tap(tester, 'applications-start');
+        expect(find.byKey(const ValueKey('services-screen')), findsOneWidget);
+        expect(repo.calls, 0);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
   testWidgets('sign out disposes in-flight private response', (tester) async {
     final repo = RepositorySpy()..response = Completer();
     await open(tester, repository: repo);
-    await getIt<AuthCubit>().signOut();
+    await getIt<AuthBloc>().signOut();
     await tester.pumpAndSettle();
     repo.response!.complete(
       await DesignApplicationsRepository().getApplications(),
@@ -403,7 +516,7 @@ void main() {
   ) async {
     await open(tester, detail: true);
     expect(find.text('Dubai, Business Bay'), findsOneWidget);
-    await getIt<AuthCubit>().signOut();
+    await getIt<AuthBloc>().signOut();
     await tester.pumpAndSettle();
     expect(find.text('Dubai, Business Bay'), findsNothing);
     expect(find.text('Sign in to view your applications.'), findsOneWidget);

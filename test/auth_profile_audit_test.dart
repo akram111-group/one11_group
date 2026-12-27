@@ -3,7 +3,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/injection.dart';
 import '../integration_test/fixtures/account_fixture.dart';
@@ -25,7 +25,7 @@ void main() {
         route: const HomeRoute(),
         afterInjection: () async {
           await AccountDesignFixture.install();
-          await getIt<AuthCubit>().signIn(
+          await getIt<AuthBloc>().signIn(
             const SessionTokens(accessToken: 'audit-only-token'),
           );
         },
@@ -39,7 +39,7 @@ void main() {
         getIt<AppRouter>().stack.any((route) => route.name == SignInRoute.name),
         isFalse,
       );
-      await getIt<AuthCubit>().signOut();
+      await getIt<AuthBloc>().signOut();
       await tester.tap(find.byKey(const ValueKey('home-nav-home')));
       await tester.pumpAndSettle();
       expect(

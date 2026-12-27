@@ -37,7 +37,7 @@ Existing Arabic family/glyph fallback and localized dates are retained.
 
 NewsRepository.getArticle(id) returns a NewsArticleDetail: selected article,
 immutable bilingual paragraphs, optional reading time and optional canonical URL.
-NewsArticleCubit handles loading, failures and retry. Unknown IDs return NotFound
+`NewsDetailsBloc` accepts an article ID and an optional preview. Its fetch handler emits loading, successful, empty or failure states and ignores superseded responses. Unknown IDs return NotFound
 instead of another story. Only the featured article has full body text and a
 3-minute duration in the supplied Figma frame; the other four use their own
 headline, country, date and image with no invented body or duration. Live content

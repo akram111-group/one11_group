@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
@@ -123,7 +123,7 @@ class HomeBackendFixture {
     );
   }
   final configuration = HomeFixtureConfiguration();
-  final auth = AuthCubit(TokenStorage(const FlutterSecureStorage()));
+  final auth = AuthBloc(storage: TokenStorage(const FlutterSecureStorage()));
   final adapter = HomeFixtureAdapter();
   late final Dio dio;
   late final HomeRepositoryImpl repository;

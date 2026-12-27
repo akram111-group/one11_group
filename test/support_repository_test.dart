@@ -10,7 +10,7 @@ import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/data/utils/configuration.dart';
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/features/support/data/datasources/support_remote_datasource.dart';
 import 'package:one11_group/features/account/domain/entities/account_overview.dart';
 import 'package:one11_group/features/support/data/models/support_ticket_model.dart';
@@ -94,7 +94,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Dio dio;
   late _Adapter adapter;
-  late AuthCubit auth;
+  late AuthBloc auth;
   late TokenStorage storage;
   late AccountDesignFixture account;
   late SupportRepositoryImpl repo;
@@ -102,7 +102,7 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({});
     SharedPreferences.setMockInitialValues({});
     storage = TokenStorage(const FlutterSecureStorage());
-    auth = AuthCubit(storage);
+    auth = AuthBloc(storage: storage);
     await auth.signIn(
       const SessionTokens(accessToken: 'ticket-fixture-session'),
     );

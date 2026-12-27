@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
-import 'package:one11_group/core/data/utils/app_settings.dart';
+import 'package:one11_group/features/settings/presentation/blocs/settings/settings_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/features/calculator/presentation/screens/calculator_applicant_screen.dart';
 import 'package:one11_group/injection.dart';
@@ -16,11 +16,13 @@ void main() {
     tester,
   ) async {
     await startFixtureApp();
-    final settings = getIt<AppSettings>();
+    final settings = getIt<SettingsBloc>();
     final language = settings.language, theme = settings.themeMode;
     addTearDown(() async {
-      await settings.setLanguage(language);
-      await settings.setThemeMode(theme);
+      settings.add(SettingsLanguageChanged(language));
+      await settings.stream.first;
+      settings.add(SettingsThemeChanged(theme));
+      await settings.stream.first;
     });
     if (Platform.isAndroid) await binding.convertFlutterSurfaceToImage();
     final platform = Platform.isIOS ? 'ios' : 'android';
@@ -56,10 +58,16 @@ void main() {
         )
         .position;
     for (final rtl in [false, true]) {
-      await settings.setLanguage(
-        rtl ? LanguageEnum.arabic : LanguageEnum.english,
+      settings.add(
+        SettingsLanguageChanged(
+          rtl ? LanguageEnum.arabic : LanguageEnum.english,
+        ),
       );
-      await settings.setThemeMode(rtl ? ThemeMode.dark : ThemeMode.light);
+      await settings.stream.first;
+      settings.add(
+        SettingsThemeChanged(rtl ? ThemeMode.dark : ThemeMode.light),
+      );
+      await settings.stream.first;
       unawaited(
         getIt<AppRouter>().replaceAll([
           const HomeRoute(),

@@ -1,27 +1,28 @@
 import 'package:auto_route/auto_route.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:reactive_forms/reactive_forms.dart';
+
+import '../../../../core/domain/entities/failures.dart';
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
 import '../../../../core/presentation/widgets/fields/base_reactive_text_field.dart';
 import '../../../../core/presentation/widgets/fields/password_field.dart';
+import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../core/utils/forms/formatters/latin_digits_input_formatter.dart';
 import '../../../../injection.dart';
-import '../../../../core/domain/entities/failures.dart';
-import '../../../../core/theme/typography_tokens.dart';
-import '../../data/repositories/password_recovery_repository_impl.dart';
-import '../../domain/entities/sign_in_result.dart';
 import '../../domain/entities/dialing_country.dart';
+import '../../domain/entities/sign_in_result.dart';
 import '../../domain/repositories/password_recovery_repository.dart';
+import '../blocs/password_recovery/password_recovery_bloc.dart';
+import '../ui-models/registration_password_validator.dart';
+import '../widgets/auth_phone_field.dart';
 import '../widgets/auth_scaffold.dart';
 import '../widgets/auth_styles.dart';
-import '../widgets/auth_phone_field.dart';
-import '../ui-models/registration_password_validator.dart';
 
 @RoutePage()
 class PasswordRecoveryScreen extends StatefulWidget {
@@ -32,18 +33,9 @@ class PasswordRecoveryScreen extends StatefulWidget {
 }
 
 class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
-  late final _repository =
-      widget.repository ??
-      PasswordRecoveryRepositoryImpl(
-        Dio(
-          BaseOptions(
-            baseUrl: getIt<Dio>().options.baseUrl,
-            connectTimeout: const Duration(seconds: 20),
-            receiveTimeout: const Duration(seconds: 30),
-            sendTimeout: const Duration(seconds: 30),
-          ),
-        ),
-      );
+  late final _recovery = widget.repository == null
+      ? getIt<PasswordRecoveryBloc>()
+      : PasswordRecoveryBloc(passwordRecoveryRepository: widget.repository!);
   final _email = FormControl<String>(
     validators: [Validators.required, Validators.email],
   );
@@ -68,9 +60,7 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
     {'password': _password, 'confirmation': _confirmation},
     validators: [Validators.mustMatch('password', 'confirmation')],
   );
-  int _step = 0;
-  bool _busy = false, _emailMode = true;
-  SignInVerificationRequired? _destination;
+  bool _emailMode = true;
   @override
   void initState() {
     super.initState();
@@ -79,76 +69,72 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
 
   @override
   void dispose() {
-    _repository.dispose();
+    _recovery.close();
     _identity.dispose();
     _otp.dispose();
     _newPassword.dispose();
     super.dispose();
   }
 
-  FormGroup get _form => [_identity, _otp, _newPassword][_step];
+  FormGroup _form(PasswordRecoveryStep step) => switch (step) {
+    PasswordRecoveryStep.identity => _identity,
+    PasswordRecoveryStep.verification => _otp,
+    PasswordRecoveryStep.password => _newPassword,
+  };
 
-  Future<void> _submit({bool resend = false}) async {
-    if (_busy) return;
-    _form.markAllAsTouched();
-    if (!resend && !_form.valid) return;
+  void _submit({bool resend = false}) {
+    final state = _recovery.state;
+    if (state is PasswordRecoveryLoading) return;
+    final form = _form(state.step);
+    form.markAllAsTouched();
+    if (!resend && !form.valid) return;
     FocusManager.instance.primaryFocus?.unfocus();
-    setState(() => _busy = true);
-    final destination = SignInVerificationRequired(
-      username: _emailMode ? _email.value!.trim() : _phone.value!.trim(),
-      areaCode: _emailMode ? null : _country.value!.callingCode.substring(1),
-    );
-    final result = resend
-        ? await _repository.resend()
-        : switch (_step) {
-            0 => await _repository.requestCode(destination),
-            1 => await _repository.verify(_code.value!),
-            _ => await _repository.changePassword(
-              _password.value!,
-              _confirmation.value!,
-            ),
-          };
-    if (!mounted) return;
-    setState(() => _busy = false);
-    result.fold(
-      (failure) {
-        if (_step == 2 &&
-            failure is ServerFailure &&
-            failure.statusCode == 422) {
-          for (final entry in {
-            'password': _password,
-            'password_confirmation': _confirmation,
-          }.entries) {
-            final messages = failure.fieldErrors[entry.key];
-            if (messages != null && messages.isNotEmpty) {
-              entry.value.setErrors({'server': messages.first});
-              entry.value.markAsTouched();
-            }
+    if (resend) {
+      _recovery.add(const PasswordRecoveryResendRequested());
+      return;
+    }
+    _recovery.add(switch (state.step) {
+      PasswordRecoveryStep.identity => PasswordRecoveryCodeRequested(
+        destination: SignInVerificationRequired(
+          username: _emailMode ? _email.value!.trim() : _phone.value!.trim(),
+          areaCode: _emailMode
+              ? null
+              : _country.value!.callingCode.substring(1),
+        ),
+      ),
+      PasswordRecoveryStep.verification =>
+        PasswordRecoveryVerificationRequested(code: _code.value!),
+      PasswordRecoveryStep.password => PasswordRecoveryChangeRequested(
+        password: _password.value!,
+        confirmation: _confirmation.value!,
+      ),
+    });
+  }
+
+  void _onState(BuildContext context, PasswordRecoveryState state) {
+    if (state case PasswordRecoveryFailure(:final failure)) {
+      if (state.step == PasswordRecoveryStep.password &&
+          failure is ServerFailure &&
+          failure.statusCode == 422) {
+        for (final entry in {
+          'password': _password,
+          'password_confirmation': _confirmation,
+        }.entries) {
+          final messages = failure.fieldErrors[entry.key];
+          if (messages != null && messages.isNotEmpty) {
+            entry.value.setErrors({'server': messages.first});
+            entry.value.markAsTouched();
           }
         }
-        getIt<NavigationService>().showMessage(
-          failure.localizedMessage(context),
-        );
-      },
-      (_) {
-        if (resend) {
-          _code.reset(value: '');
-          getIt<NavigationService>().showMessage(
-            context.l10n.otp_resent_message,
-          );
-        } else if (_step == 2) {
-          getIt<NavigationService>().showMessage(
-            context.l10n.recovery_complete,
-          );
-          context.router.replaceAll([SignInRoute()]);
-        } else {
-          setState(() {
-            _destination ??= destination;
-            _step++;
-          });
-        }
-      },
-    );
+      }
+      getIt<NavigationService>().showMessage(failure.localizedMessage(context));
+    } else if (state is PasswordRecoveryCodeSent && state.resent) {
+      _code.reset(value: '');
+      getIt<NavigationService>().showMessage(context.l10n.otp_resent_message);
+    } else if (state is PasswordRecoverySuccessful) {
+      getIt<NavigationService>().showMessage(context.l10n.recovery_complete);
+      context.router.replaceAll([SignInRoute()]);
+    }
   }
 
   Widget _field(
@@ -205,104 +191,124 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
   );
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !_busy,
-    child: AuthScaffold(
-      onBack: () {
-        if (!_busy) context.router.maybePop();
-      },
-      footer: const SizedBox.shrink(),
-      pinFooterToBottom: false,
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: ReactiveForm(
-          formGroup: _form,
-          child: AbsorbPointer(
-            absorbing: _busy,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  _step == 0
-                      ? context.l10n.forgot_password
-                      : _step == 1
-                      ? context.l10n.otp_title
-                      : context.l10n.recovery_new_password,
-                  style: Theme.of(context).textTheme.headlineSmall,
+  Widget build(
+    BuildContext context,
+  ) => BlocConsumer<PasswordRecoveryBloc, PasswordRecoveryState>(
+    bloc: _recovery,
+    listener: _onState,
+    builder: (context, state) {
+      final busy = state is PasswordRecoveryLoading;
+      return PopScope(
+        canPop: !busy,
+        child: AuthScaffold(
+          onBack: () {
+            if (!busy) context.router.maybePop();
+          },
+          footer: const SizedBox.shrink(),
+          pinFooterToBottom: false,
+          body: Padding(
+            padding: const EdgeInsets.all(24),
+            child: ReactiveForm(
+              formGroup: _form(state.step),
+              child: AbsorbPointer(
+                absorbing: busy,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      state.step == PasswordRecoveryStep.identity
+                          ? context.l10n.forgot_password
+                          : state.step == PasswordRecoveryStep.verification
+                          ? context.l10n.otp_title
+                          : context.l10n.recovery_new_password,
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    const SizedBox(height: 24),
+                    if (state.step == PasswordRecoveryStep.identity) ...[
+                      if (_emailMode)
+                        _field(
+                          _email,
+                          context.l10n.email_address,
+                          'recovery-email',
+                        )
+                      else
+                        AuthPhoneField(
+                          countryControl: _country,
+                          phoneControl: _phone,
+                          phoneFieldKey: const ValueKey('recovery-phone'),
+                          maxLength: null,
+                        ),
+                      TextButton(
+                        key: const ValueKey('recovery-mode'),
+                        onPressed: busy
+                            ? null
+                            : () => setState(() {
+                                _emailMode = !_emailMode;
+                                if (_emailMode) {
+                                  _phone.markAsDisabled();
+                                  _email.markAsEnabled();
+                                } else {
+                                  _email.markAsDisabled();
+                                  _phone.markAsEnabled();
+                                }
+                              }),
+                        child: Text(
+                          _emailMode
+                              ? context.l10n.mobile_number
+                              : context.l10n.email_address,
+                        ),
+                      ),
+                    ],
+                    if (state.step == PasswordRecoveryStep.verification) ...[
+                      Text(
+                        context.l10n.otp_destination_message(
+                          state.destination!.destination,
+                        ),
+                      ),
+                      _field(
+                        _code,
+                        context.l10n.otp_code_label,
+                        'recovery-code',
+                      ),
+                    ],
+                    if (state.step == PasswordRecoveryStep.password) ...[
+                      _field(
+                        _password,
+                        context.l10n.recovery_new_password,
+                        'recovery-password',
+                        secret: true,
+                      ),
+                      _field(
+                        _confirmation,
+                        context.l10n.confirm_password,
+                        'recovery-confirmation',
+                        secret: true,
+                      ),
+                    ],
+                    ReactiveFormConsumer(
+                      builder: (context, form, child) =>
+                          BaseElevatedButton.primary(
+                            key: const ValueKey('recovery-submit'),
+                            label: context.l10n.continue_action,
+                            loading: busy,
+                            onPressed: !busy && form.valid
+                                ? () => _submit()
+                                : null,
+                          ),
+                    ),
+                    if (state.step == PasswordRecoveryStep.verification)
+                      TextButton(
+                        key: const ValueKey('recovery-resend'),
+                        onPressed: busy ? null : () => _submit(resend: true),
+                        child: Text(context.l10n.otp_resend_action),
+                      ),
+                  ],
                 ),
-                const SizedBox(height: 24),
-                if (_step == 0) ...[
-                  if (_emailMode)
-                    _field(_email, context.l10n.email_address, 'recovery-email')
-                  else
-                    AuthPhoneField(
-                      countryControl: _country,
-                      phoneControl: _phone,
-                      phoneFieldKey: const ValueKey('recovery-phone'),
-                      maxLength: null,
-                    ),
-                  TextButton(
-                    key: const ValueKey('recovery-mode'),
-                    onPressed: _busy
-                        ? null
-                        : () => setState(() {
-                            _emailMode = !_emailMode;
-                            if (_emailMode) {
-                              _phone.markAsDisabled();
-                              _email.markAsEnabled();
-                            } else {
-                              _email.markAsDisabled();
-                              _phone.markAsEnabled();
-                            }
-                          }),
-                    child: Text(
-                      _emailMode
-                          ? context.l10n.mobile_number
-                          : context.l10n.email_address,
-                    ),
-                  ),
-                ],
-                if (_step == 1) ...[
-                  Text(
-                    context.l10n.otp_destination_message(
-                      _destination!.destination,
-                    ),
-                  ),
-                  _field(_code, context.l10n.otp_code_label, 'recovery-code'),
-                ],
-                if (_step == 2) ...[
-                  _field(
-                    _password,
-                    context.l10n.recovery_new_password,
-                    'recovery-password',
-                    secret: true,
-                  ),
-                  _field(
-                    _confirmation,
-                    context.l10n.confirm_password,
-                    'recovery-confirmation',
-                    secret: true,
-                  ),
-                ],
-                ReactiveFormConsumer(
-                  builder: (context, form, child) => BaseElevatedButton.primary(
-                    key: const ValueKey('recovery-submit'),
-                    label: context.l10n.continue_action,
-                    loading: _busy,
-                    onPressed: !_busy && form.valid ? () => _submit() : null,
-                  ),
-                ),
-                if (_step == 1)
-                  TextButton(
-                    key: const ValueKey('recovery-resend'),
-                    onPressed: _busy ? null : () => _submit(resend: true),
-                    child: Text(context.l10n.otp_resend_action),
-                  ),
-              ],
+              ),
             ),
           ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }

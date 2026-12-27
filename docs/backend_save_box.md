@@ -1,7 +1,7 @@
 # Save Box and PIN dialog integration
 
 Sources: supplied `02.03 - Save Box PIN Dialog` and `02.04 - Save Box` collections.
-Uses protected Retrofit endpoints, repositories, Cubits and the existing shared
+Uses protected Retrofit endpoints, repositories, Blocs and the existing shared
 PIN field, theme, English/Arabic localization and Home introduction sheet.
 
 ## Flow and contracts
@@ -29,7 +29,7 @@ PIN field, theme, English/Arabic localization and Home introduction sheet.
   files. A native file-picker handoff is exempt from background locking while
   the picker is active. Reopening the screen requires PIN again. Session changes
   invalidate pending responses and prevent old access being reused.
-- Reset/open/upload/delete cannot overlap through the Cubit. Picker cancellation
+- Reset/open/upload/delete cannot overlap through the Bloc. Picker cancellation
   sends no upload. Provider/storage diagnostics from 5xx responses are masked.
 
 ## New PIN dependency

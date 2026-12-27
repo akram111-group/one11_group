@@ -8,7 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/core/presentation/widgets/base_error_widget.dart';
 import 'package:one11_group/features/payments/data/repositories/design_payments_repository.dart';
@@ -89,7 +89,7 @@ void main() {
         await getIt.unregister<PaymentsRepository>();
         getIt.registerSingleton<PaymentsRepository>(repo);
         if (!guest) {
-          await getIt<AuthCubit>().signIn(
+          await getIt<AuthBloc>().signIn(
             const SessionTokens(accessToken: 'payments-test-only'),
           );
         }
@@ -232,7 +232,7 @@ void main() {
   ) async {
     final repo = PaymentsSpy()..detailResponse = Completer();
     await open(tester, detail: true, repository: repo);
-    await getIt<AuthCubit>().signOut();
+    await getIt<AuthBloc>().signOut();
     await tester.pumpAndSettle();
     repo.detailResponse!.complete(
       await DesignPaymentsRepository().getInvoice('INV-2041-02'),

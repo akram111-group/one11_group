@@ -5,7 +5,7 @@ import '../../../../core/data/repositories/base_repository_impl.dart';
 import '../../../../core/data/utils/api_fields.dart';
 import '../../../../core/data/utils/network/interceptor/auth_interceptor.dart';
 import '../../../../core/domain/entities/failures.dart';
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../account/data/models/profile_model.dart';
 import '../../../services/domain/entities/service_detail.dart';
 import '../../domain/entities/application_intake.dart';
@@ -17,7 +17,7 @@ import 'application_files.dart';
 class ApplicationIntakeRepository extends BaseRepositoryImpl {
   ApplicationIntakeRepository(this.dio, this.auth) : revision = auth.revision;
   final Dio dio;
-  final AuthCubit auth;
+  final AuthBloc auth;
   final int revision;
   IntakeOptions? _options;
   int? _destination;

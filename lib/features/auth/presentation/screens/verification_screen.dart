@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
@@ -16,7 +15,7 @@ import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../../../core/utils/forms/formatters/latin_digits_input_formatter.dart';
 import '../../../../injection.dart';
 import '../../domain/entities/sign_in_result.dart';
-import '../blocs/verification_cubit.dart';
+import '../blocs/verification/verification_bloc.dart';
 import '../ui-models/verification_input.dart';
 import '../widgets/auth_scaffold.dart';
 import '../widgets/auth_styles.dart';
@@ -33,17 +32,17 @@ class VerificationScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => getIt<VerificationCubit>(param1: challenge),
+    create: (_) => getIt<VerificationBloc>(param1: challenge),
     child: VerificationInputFormBuilder(
       model: const VerificationInput(),
       builder: (context, form, child) =>
-          BlocConsumer<VerificationCubit, RequestState<SignInResult>>(
+          BlocConsumer<VerificationBloc, VerificationState>(
             listener: (context, state) {
-              if (state.status == RequestStatus.failure) {
+              if (state is VerificationFailure) {
                 getIt<NavigationService>().showMessage(
-                  state.failure!.localizedMessage(context),
+                  state.failure.localizedMessage(context),
                 );
-              } else if (state.status == RequestStatus.success) {
+              } else if (state is VerificationSuccessful) {
                 switch (state.data!) {
                   case SignInAuthenticated():
                     TextInput.finishAutofillContext();
@@ -61,13 +60,13 @@ class VerificationScreen extends StatelessWidget {
               }
             },
             builder: (context, state) {
-              final busy = state.status == RequestStatus.loading;
-              final cubit = context.read<VerificationCubit>();
+              final busy = state is VerificationLoading;
+              final bloc = context.read<VerificationBloc>();
               void submit() {
                 form.form.markAllAsTouched();
                 if (form.form.valid && !busy) {
                   FocusManager.instance.primaryFocus?.unfocus();
-                  cubit.verify(form.codeControl.value!);
+                  bloc.add(VerificationSubmitted(form.codeControl.value!));
                 }
               }
 
@@ -137,7 +136,7 @@ class VerificationScreen extends StatelessWidget {
                                 key: const ValueKey('otp-verify'),
                                 label: context.l10n.otp_verify_action,
                                 onPressed: !busy && group.valid ? submit : null,
-                                loading: busy && !cubit.resending,
+                                loading: busy && !bloc.resending,
                               ),
                         ),
                         SizedBox(height: 12.0.hMax),
@@ -147,9 +146,9 @@ class VerificationScreen extends StatelessWidget {
                               ? null
                               : () {
                                   FocusManager.instance.primaryFocus?.unfocus();
-                                  cubit.resend();
+                                  bloc.add(VerificationResendRequested());
                                 },
-                          child: busy && cubit.resending
+                          child: busy && bloc.resending
                               ? const SizedBox.square(
                                   dimension: 20,
                                   child: CircularProgressIndicator(

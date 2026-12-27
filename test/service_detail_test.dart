@@ -1,3 +1,5 @@
+import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:one11_group/core/presentation/blocs/bloc_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,6 +23,7 @@ void main() {
   late ServicesRemoteDataSource remote;
   var failDetail = false;
   setUp(() {
+    HydratedBloc.storage = MemoryBlocStorage();
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
     fixture = HomeBackendFixture();
@@ -49,6 +52,8 @@ void main() {
   tearDown(() async {
     await resetInjection();
     fixture.close();
+    await HydratedBloc.storage.close();
+    HydratedBloc.storage = null;
   });
   Future<void> install() async {
     await fixture.install();

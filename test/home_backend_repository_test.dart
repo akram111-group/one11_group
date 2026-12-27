@@ -5,9 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/data/utils/network/interceptor/auth_interceptor.dart';
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
-import 'package:one11_group/core/presentation/blocs/request/request_cubit.dart';
-import 'package:one11_group/features/home/presentation/blocs/home_search_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
+import 'package:one11_group/features/home/presentation/blocs/home_search/home_search_bloc.dart';
 import '../integration_test/fixtures/home_backend_fixture.dart';
 
 void main() {
@@ -34,7 +33,8 @@ void main() {
       expect(request.headers['Accept'], 'application/json');
       await fixture.repository.getOverview(fresh: true);
       expect(fixture.adapter.requests.last.queryParameters, {
-        'quick_access': 1, 'limit': 4,
+        'quick_access': 1,
+        'limit': 4,
         'fresh': 1,
       });
     },
@@ -45,7 +45,7 @@ void main() {
     () async {
       FlutterSecureStorage.setMockInitialValues({});
       final storage = TokenStorage(const FlutterSecureStorage());
-      final auth = AuthCubit(storage);
+      final auth = AuthBloc(storage: storage);
       addTearDown(auth.close);
       await auth.signIn(
         const SessionTokens(accessToken: 'fixture-private-token'),
@@ -185,23 +185,43 @@ void main() {
     },
   );
 
+  test(
+    'a stale load-more tap cannot leave a new search loading forever',
+    () async {
+      final bloc = HomeSearchBloc(repository: fixture.repository);
+      addTearDown(bloc.close);
+      final result = bloc.stream.firstWhere(
+        (state) => state is HomeSearchSuccessful,
+      );
+      bloc.add(HomeSearchQueryChanged('passport'));
+      bloc.add(HomeSearchNextPageRequested());
+      await result.timeout(const Duration(seconds: 3));
+      expect(fixture.adapter.requests, hasLength(1));
+      expect(
+        fixture.adapter.requests.single.queryParameters['search'],
+        'passport',
+      );
+      expect(bloc.state.data!.page, 1);
+    },
+  );
+
   test('debounce sends only final query; load-more deduplicates IDs', () async {
-    final cubit = HomeSearchCubit(fixture.repository);
-    addTearDown(cubit.close);
-    cubit.changeQuery('p');
+    final bloc = HomeSearchBloc(repository: fixture.repository);
+    addTearDown(bloc.close);
+    bloc.add(HomeSearchQueryChanged('p'));
     await Future<void>.delayed(const Duration(milliseconds: 200));
-    cubit.changeQuery('passport');
+    bloc.add(HomeSearchQueryChanged('passport'));
     await Future<void>.delayed(const Duration(milliseconds: 100));
     expect(fixture.adapter.requests, isEmpty);
     await Future<void>.delayed(const Duration(milliseconds: 300));
     await Future<void>.delayed(const Duration(milliseconds: 10));
     expect(fixture.adapter.requests, hasLength(1));
-    expect(cubit.state.data!.services, hasLength(10));
-    final more = cubit.loadMore();
+    expect(bloc.state.data!.services, hasLength(10));
+    bloc.add(HomeSearchNextPageRequested());
     await Future<void>.delayed(const Duration(milliseconds: 10));
-    await more;
-    expect(cubit.state.data!.services, hasLength(11));
-    expect(cubit.state.data!.hasMore, isFalse);
+    await pumpEventQueue();
+    expect(bloc.state.data!.services, hasLength(11));
+    expect(bloc.state.data!.hasMore, isFalse);
   });
 
   test('query switch and clearing ignore delayed responses', () async {
@@ -211,11 +231,11 @@ void main() {
       responses.add(response);
       return response.future;
     };
-    final cubit = HomeSearchCubit(fixture.repository);
-    addTearDown(cubit.close);
-    cubit.changeQuery('old');
+    final bloc = HomeSearchBloc(repository: fixture.repository);
+    addTearDown(bloc.close);
+    bloc.add(HomeSearchQueryChanged('old'));
     await Future<void>.delayed(const Duration(milliseconds: 400));
-    cubit.changeQuery('new');
+    bloc.add(HomeSearchQueryChanged('new'));
     await Future<void>.delayed(const Duration(milliseconds: 400));
     responses.last.complete(
       HomeFixtureAdapter.json({
@@ -224,9 +244,9 @@ void main() {
       }),
     );
     await Future<void>.delayed(const Duration(milliseconds: 10));
-    expect(cubit.query, 'new');
-    expect(cubit.state.status, RequestStatus.success);
-    cubit.changeQuery('');
+    expect(bloc.query, 'new');
+    expect(bloc.state, isA<HomeSearchSuccessful>());
+    bloc.add(HomeSearchQueryChanged(''));
     responses.first.complete(
       HomeFixtureAdapter.json({
         'services': HomeFixtureAdapter.cards,
@@ -234,7 +254,7 @@ void main() {
       }),
     );
     await Future<void>.delayed(const Duration(milliseconds: 10));
-    expect(cubit.query, '');
-    expect(cubit.state.data, isNull);
+    expect(bloc.query, '');
+    expect(bloc.state.data, isNull);
   });
 }

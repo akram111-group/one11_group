@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:one11_group/core/data/utils/configuration.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/features/applications/domain/repositories/applications_repository.dart';
 import 'package:one11_group/features/appointments/domain/repositories/appointments_repository.dart';
 import 'package:one11_group/features/community/domain/repositories/community_browse_repository.dart';
@@ -28,7 +28,7 @@ void main() {
       addTearDown(resetInjection);
       const base = 'https://app111.mutant.ae/api/';
       expect(getIt<Configuration>().baseUrl, base);
-      final auth = getIt<AuthCubit>();
+      final auth = getIt<AuthBloc>();
       await auth.restore();
       expect(
         auth.state,

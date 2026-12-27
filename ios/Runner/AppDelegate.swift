@@ -1,4 +1,5 @@
 import Flutter
+import Network
 import UIKit
 import UserNotifications
 
@@ -16,6 +17,10 @@ import UserNotifications
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    FlutterEventChannel(
+      name: "one11/image_prefetch",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    ).setStreamHandler(ImageNetworkStream())
     guard Bundle.main.bundleIdentifier == "com.mutanttech.one11group.dev" else { return }
     let badge = FlutterMethodChannel(
       name: "one11.dev/badge",
@@ -42,4 +47,29 @@ import UserNotifications
       }
     }
   }
+}
+
+private final class ImageNetworkStream: NSObject, FlutterStreamHandler {
+  private var monitor: NWPathMonitor?
+
+  func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
+    monitor?.cancel()
+    let next = NWPathMonitor()
+    monitor = next
+    next.pathUpdateHandler = { [weak self, weak next] path in
+      guard let next = next, self?.monitor === next else { return }
+      events(path.status == .satisfied && !path.isExpensive && !path.isConstrained &&
+        !path.usesInterfaceType(.cellular))
+    }
+    next.start(queue: .main)
+    return nil
+  }
+
+  func onCancel(withArguments arguments: Any?) -> FlutterError? {
+    monitor?.cancel()
+    monitor = nil
+    return nil
+  }
+
+  deinit { monitor?.cancel() }
 }

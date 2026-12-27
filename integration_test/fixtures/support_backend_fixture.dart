@@ -6,7 +6,7 @@ import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/data/utils/app_settings.dart';
 import 'package:one11_group/core/data/utils/configuration.dart';
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/features/support/data/datasources/support_remote_datasource.dart';
 import 'package:one11_group/features/support/data/repositories/support_repository_impl.dart';
 import 'package:one11_group/features/support/domain/repositories/support_repository.dart';
@@ -39,13 +39,13 @@ class SupportBackendFixture implements HttpClientAdapter {
       _Config(),
       getIt<AppSettings>(),
       _Tokens(),
-      getIt<AuthCubit>(),
+      getIt<AuthBloc>(),
     )..httpClientAdapter = fixture;
     await getIt.unregister<SupportRepository>();
     getIt.registerSingleton<SupportRepository>(
       SupportRepositoryImpl(
         SupportRemoteDataSource(fixture.dio, _Config()),
-        getIt<AuthCubit>(),
+        getIt<AuthBloc>(),
         AccountDesignFixture(),
       ),
     );

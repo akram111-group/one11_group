@@ -2,7 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/features/applications/domain/entities/application.dart';
 import 'package:one11_group/features/visa/domain/entities/visa_selection.dart';
 import 'package:one11_group/features/visa/domain/entities/visa_requirements.dart';
@@ -31,7 +31,7 @@ void main() {
   });
   tearDown(resetInjection);
   Future<void> signIn() async {
-    await getIt<AuthCubit>().signIn(
+    await getIt<AuthBloc>().signIn(
       const SessionTokens(accessToken: 'fixture-only'),
     );
   }

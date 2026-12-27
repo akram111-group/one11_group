@@ -1,7 +1,7 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
+
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/widgets/base_error_widget.dart';
@@ -11,8 +11,7 @@ import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../../../injection.dart';
-import '../../domain/entities/citizenship_programme.dart';
-import '../../domain/repositories/citizenship_repository.dart';
+import '../blocs/citizenship_overview/citizenship_overview_bloc.dart';
 import '../widgets/citizenship_actions.dart';
 import '../widgets/citizenship_country_picker.dart';
 import '../widgets/citizenship_page.dart';
@@ -25,8 +24,8 @@ class CitizenshipScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) =>
-        RequestCubit<CitizenshipOverview>()
-          ..run(getIt<CitizenshipRepository>().getOverview),
+        getIt<CitizenshipOverviewBloc>()
+          ..add(const CitizenshipOverviewFetchRequested()),
     child: const _CitizenshipView(),
   );
 }
@@ -46,9 +45,20 @@ class _CitizenshipViewState extends State<_CitizenshipView> {
     super.dispose();
   }
 
-  Future<void> _load() => context.read<RequestCubit<CitizenshipOverview>>().run(
-    getIt<CitizenshipRepository>().getOverview,
-  );
+  Future<void> _load() async {
+    final bloc = context.read<CitizenshipOverviewBloc>();
+    final completed = bloc.stream
+        .where(
+          (state) =>
+              state is CitizenshipOverviewSuccessful ||
+              state is CitizenshipOverviewFailure,
+        )
+        .take(1)
+        .drain<void>();
+    bloc.add(const CitizenshipOverviewFetchRequested());
+    await completed;
+  }
+
   Future<void> _back() async {
     final router = context.router.root;
     if (router.canPop()) {
@@ -78,12 +88,9 @@ class _CitizenshipViewState extends State<_CitizenshipView> {
 
   @override
   Widget build(BuildContext context) =>
-      BlocConsumer<
-        RequestCubit<CitizenshipOverview>,
-        RequestState<CitizenshipOverview>
-      >(
+      BlocConsumer<CitizenshipOverviewBloc, CitizenshipOverviewState>(
         listenWhen: (_, state) =>
-            state.status == RequestStatus.failure && state.data != null,
+            state is CitizenshipOverviewFailure && state.data != null,
         listener: (context, state) => getIt<NavigationService>().showMessage(
           state.failure!.localizedMessage(context),
         ),
@@ -103,7 +110,7 @@ class _CitizenshipViewState extends State<_CitizenshipView> {
                     onPressed: _choose,
                   ),
             body: overview == null
-                ? state.status == RequestStatus.failure
+                ? state is CitizenshipOverviewFailure
                       ? BaseErrorWidget(failure: state.failure, onRetry: _load)
                       : Padding(
                           padding: EdgeInsets.all(24.0.wMin),

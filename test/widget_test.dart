@@ -5,7 +5,7 @@ import 'package:one11_group/injection.dart';
 import 'package:one11_group/src/app.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -18,13 +18,13 @@ void main() {
     await getIt<TokenStorage>().save(
       const SessionTokens(accessToken: 'startup-test-session'),
     );
-    await resetInjection();
+    await tester.runAsync(resetInjection);
     await configureInjection('dev');
     addTearDown(resetInjection);
-    expect(getIt<AuthCubit>().state, AuthStatus.unknown);
+    expect(getIt<AuthBloc>().state, AuthStatus.unknown);
     await tester.pumpWidget(const App());
     await tester.pumpAndSettle();
-    expect(getIt<AuthCubit>().state, AuthStatus.authenticated);
+    expect(getIt<AuthBloc>().state, AuthStatus.authenticated);
   });
   testWidgets('app resolves its initial route and localized welcome', (
     tester,

@@ -1,5 +1,7 @@
+import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:one11_group/core/presentation/blocs/bloc_storage.dart';
 import 'dart:async';
-import 'package:one11_group/features/home/presentation/blocs/home_search_cubit.dart';
+import 'package:one11_group/features/home/presentation/blocs/home_search/home_search_bloc.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -13,7 +15,7 @@ import 'package:one11_group/features/services/data/datasources/services_remote_d
 import 'package:one11_group/features/services/data/repositories/services_repository_impl.dart';
 import 'package:one11_group/features/services/domain/entities/service_catalogue.dart';
 import 'package:one11_group/features/services/domain/repositories/services_repository.dart';
-import 'package:one11_group/features/services/presentation/blocs/services_cubit.dart';
+import 'package:one11_group/features/services/presentation/blocs/services/services_bloc.dart';
 import 'package:one11_group/injection.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../integration_test/fixtures/home_backend_fixture.dart';
@@ -58,6 +60,11 @@ void main() {
   ];
   ResponseBody json(Object body) => HomeFixtureAdapter.json(body);
   setUp(() {
+    HydratedBloc.storage = MemoryBlocStorage();
+    addTearDown(() async {
+      await HydratedBloc.storage.close();
+      HydratedBloc.storage = null;
+    });
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
     fixture = HomeBackendFixture();
@@ -122,7 +129,7 @@ void main() {
     test(
       'Real Estate deduplicates pages and preserves pagination, reversed=$reversed',
       () async {
-        final search = HomeSearchCubit(fixture.repository);
+        final search = HomeSearchBloc(repository: fixture.repository);
         addTearDown(search.close);
         fixture.adapter.handler = (r) async {
           final page = r.queryParameters['page'];
@@ -136,10 +143,12 @@ void main() {
             },
           });
         };
-        search.changeQuery('estate');
-        await search.searchNow();
+        search.add(HomeSearchQueryChanged('estate'));
+        search.add(HomeSearchSubmitted());
+        await pumpEventQueue();
         expect(search.state.data!.services.single.key, 'realEstate');
-        await search.loadMore();
+        search.add(HomeSearchNextPageRequested());
+        await pumpEventQueue();
         expect(search.state.data!.services.single.slug, 'real-estate');
         expect(search.state.data!.hasMore, isFalse);
       },
@@ -285,9 +294,12 @@ void main() {
   test(
     'changing filters ignores late responses and refresh keeps the current rows on failure',
     () async {
-      final cubit = ServicesCubit(repository);
-      addTearDown(cubit.close);
-      await cubit.load();
+      final bloc = ServicesBloc(servicesRepository: repository);
+      addTearDown(bloc.close);
+      bloc.add(ServicesRequested());
+      await bloc.stream.firstWhere(
+        (s) => s is ServicesSuccessful || s is ServicesFailure,
+      );
       final pending = Completer<ResponseBody>();
       fixture.adapter.handler = (r) async =>
           r.queryParameters['category'] == '9'
@@ -295,21 +307,24 @@ void main() {
           : json({
               'services': [rows[1]],
             });
-      cubit.select(cubit.categories.first);
-      cubit.select(cubit.categories.last);
-      await cubit.stream.firstWhere((s) => s.data != null);
+      bloc.add(ServicesCategorySelected(bloc.categories.first));
+      bloc.add(ServicesCategorySelected(bloc.categories.last));
+      await bloc.stream.firstWhere((s) => s.data != null);
       pending.complete(
         json({
           'services': [rows.first],
         }),
       );
       await Future<void>.delayed(Duration.zero);
-      expect(cubit.state.data!.services.single.id, 'visa-information');
+      expect(bloc.state.data!.services.single.id, 'visa-information');
       fixture.adapter.handler = (_) async =>
           HomeFixtureAdapter.json({}, status: 503);
-      await cubit.load(fresh: true);
-      expect(cubit.state.failure, isNotNull);
-      expect(cubit.state.data!.services.single.id, 'visa-information');
+      bloc.add(ServicesRequested(fresh: true));
+      await bloc.stream.firstWhere(
+        (s) => s is ServicesSuccessful || s is ServicesFailure,
+      );
+      expect(bloc.state.failure, isNotNull);
+      expect(bloc.state.data!.services.single.id, 'visa-information');
     },
   );
 

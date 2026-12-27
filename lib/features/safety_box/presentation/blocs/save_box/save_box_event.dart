@@ -1,0 +1,22 @@
+part of 'save_box_bloc.dart';
+
+sealed class SaveBoxEvent {}
+
+final class SaveBoxOpenRequested extends SaveBoxEvent {
+  SaveBoxOpenRequested(this.pin);
+  final String pin;
+}
+
+final class SaveBoxUploadRequested extends SaveBoxEvent {
+  SaveBoxUploadRequested(this.file);
+  final PlatformFile file;
+}
+
+final class SaveBoxDeleteRequested extends SaveBoxEvent {
+  SaveBoxDeleteRequested(this.id);
+  final int id;
+}
+
+final class SaveBoxPinResetRequested extends SaveBoxEvent {}
+
+final class SaveBoxLocked extends SaveBoxEvent {}

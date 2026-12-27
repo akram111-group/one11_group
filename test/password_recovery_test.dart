@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:one11_group/features/auth/presentation/blocs/password_recovery/password_recovery_bloc.dart';
 import 'package:one11_group/features/auth/data/repositories/password_recovery_repository_impl.dart';
 import 'package:one11_group/features/auth/domain/entities/sign_in_result.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
@@ -54,6 +55,56 @@ void main() {
     );
   });
   tearDown(() => repository.dispose());
+  test(
+    'recovery Bloc rejects out-of-order and duplicate submissions and permits OTP retry',
+    () async {
+      final bloc = PasswordRecoveryBloc(passwordRecoveryRepository: repository);
+      addTearDown(bloc.close);
+      const start = PasswordRecoveryCodeRequested(
+        destination: SignInVerificationRequired(username: 'user@example.com'),
+      );
+      const verify = PasswordRecoveryVerificationRequested(code: '012345');
+      const reset = PasswordRecoveryChangeRequested(
+        password: 'Password123',
+        confirmation: 'Password123',
+      );
+      final sent = bloc.stream.firstWhere((s) => s is PasswordRecoveryCodeSent);
+      bloc
+        ..add(reset)
+        ..add(verify)
+        ..add(start)
+        ..add(start);
+      expect((await sent).step, PasswordRecoveryStep.verification);
+      expect(adapter.requests.map((r) => r.path), ['forgot-password']);
+      adapter.status = 422;
+      final failure = bloc.stream.firstWhere(
+        (s) => s is PasswordRecoveryFailure,
+      );
+      bloc.add(verify);
+      final failed = await failure;
+      expect(failed.step, PasswordRecoveryStep.verification);
+      expect(failed.destination, same(start.destination));
+      adapter.status = 200;
+      final verified = bloc.stream.firstWhere(
+        (s) => s is PasswordRecoveryVerified,
+      );
+      bloc.add(verify);
+      await verified;
+      final completed = bloc.stream.firstWhere(
+        (s) => s is PasswordRecoverySuccessful,
+      );
+      bloc
+        ..add(reset)
+        ..add(reset);
+      await completed;
+      expect(adapter.requests.map((r) => r.path), [
+        'forgot-password',
+        'verify-otp',
+        'verify-otp',
+        'reset-password',
+      ]);
+    },
+  );
   for (final destination in [
     const SignInVerificationRequired(username: 'user@example.com'),
     const SignInVerificationRequired(username: '0501234567', areaCode: '971'),

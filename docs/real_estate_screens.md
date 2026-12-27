@@ -31,7 +31,7 @@ Original source assets: 56 SVG icons and nine photos, all non-empty, unchanged a
 
 The production repository groups paginated `GET /properties` results by country code and loads the selected country with the `country` query. Detail uses `GET /properties/{slug}`. The screen identifies missing currency and suppresses hidden prices. Eligibility badges and minimum investment examples are limited to design fixtures. The public catalogue, country filter and property detail passed the development API check. This flow does not submit enquiries.
 
-`PropertyBookmarksRepository` is currently local device storage, separate from any future authenticated account synchronisation. Neither catalogue requests nor local bookmarks require test credentials. Loading, error/retry, retained-content refresh, empty/no-results and late-response disposal use shared RequestCubit/state components.
+`PropertyBookmarksRepository` is currently local device storage, separate from any future authenticated account synchronisation. Neither catalogue requests nor local bookmarks require test credentials. `PropertyCountriesBloc`, `PropertyListingBloc` and `PropertyDetailsBloc` handle their own requests, preserve content on refresh and ignore superseded responses.
 
 ## Styling
 

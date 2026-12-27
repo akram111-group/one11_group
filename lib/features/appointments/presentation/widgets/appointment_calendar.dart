@@ -7,7 +7,7 @@ import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../domain/entities/appointment.dart';
-import '../blocs/appointments_cubit.dart';
+import '../blocs/appointments/appointments_bloc.dart';
 import 'appointments_styles.dart';
 
 class AppointmentCalendar extends StatefulWidget {

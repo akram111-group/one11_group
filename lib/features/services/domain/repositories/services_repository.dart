@@ -8,5 +8,6 @@ abstract interface class ServicesRepository {
     ServiceCategory? category,
     List<ServiceCategory>? categories,
     bool fresh = false,
+    Future<void>? cancelled,
   });
 }

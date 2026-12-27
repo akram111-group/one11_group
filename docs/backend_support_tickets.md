@@ -16,7 +16,7 @@ See [retained API references](api_reference/README.md).
 All calls use production Dio/Retrofit, scoped Sanctum Bearer authorization and
 Accept JSON. No cookies, CSRF helper, management endpoint or client comment write
 is added. Injection replaces the unavailable placeholder with
-`SupportRepositoryImpl`, following the existing datasource/repository/cubit split.
+`SupportRepositoryImpl`, following the existing datasource/repository/bloc split.
 
 Creation resolves `name` from a fresh signed-in Account overview. Topic is a Figma
 UI choice, not a backend field: it is retained in the single message as

@@ -73,12 +73,12 @@ replaced by native system UI.
 ## Structure and data boundary
 
 - `HomeScreen` is the `/home` shell with a persistent `AutoTabsRouter` and shared
-  bottom bar. Its `HomeOverviewScreen` child owns the disposable `HomeCubit`,
+  bottom bar. Its `HomeOverviewScreen` child owns the disposable `HomeBloc`,
   generated search form and community-dismiss state. The shell owns Home's scroll
   controller. Tab changes preserve Home's content, form and scroll position.
 - Services now opens the full catalogue documented in services_screen.md;
   Applications and Appointments remain separate empty route pages.
-  Account now has its requested Figma design and its own repository/cubit; it does
+  Account now has its requested Figma design and its own repository/bloc; it does
   not reuse Home data. See docs/account_screen.md.
 - Separate widgets implement hero/header/statistics, shortcuts, service grid,
   community card and navigation. This follows the reference project's separation
@@ -88,8 +88,8 @@ replaced by native system UI.
   and are not live API results, availability or user-specific information.
   Replace this binding when the real endpoint/DTO contract is supplied. No
   guessed HTTP endpoints, authentication results or permissions are introduced.
-- Shared `RequestBuilder`, error/empty states, buttons, reactive text field,
-  AppSettings and asset wrappers are reused. `BaseSvgIcon` reserves original
+- Feature-specific Bloc states, shared error/empty widgets, buttons, reactive text field,
+  `SettingsBloc` and asset wrappers are reused. `BaseSvgIcon` reserves original
   finite SVG dimensions; existing auth icons now use the same implementation.
   Shared buttons gained an optional trailing icon and responsive icon spacing.
 - Strings are localized in English/Arabic. Colors and typography resolve from
@@ -105,7 +105,7 @@ replaced by native system UI.
   are bounded at 600 logical units on wide screens. Narrow/large-text layouts
   stack service cards; hero actions wrap. Images retain their original crops
   and card assignments. Card ink feedback is painted over the source photo.
-- Header toggles persist theme/language through shared AppSettings. Hero sign-in
+- Header toggles persist theme/language through the shared `SettingsBloc`. Hero sign-in
   opens the existing root sign-in route. Guest Safety box opens the Figma guest
   introduction sheet, then routes its account actions to sign-in/create-account.
   No authenticated session is fabricated. Empty tabs contain no private data.

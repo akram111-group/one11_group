@@ -1,13 +1,13 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
+
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../../core/presentation/routes/app_router.dart';
+import '../../../../core/presentation/widgets/base_error_widget.dart';
+import '../../../../core/presentation/widgets/base_sheet/base_sheet.dart';
 import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
 import '../../../../core/presentation/widgets/dropdowns/searchable_option_list.dart';
-import '../../../../core/presentation/widgets/base_sheet/base_sheet.dart';
-import '../../../../core/presentation/widgets/request_builder.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../injection.dart';
 import '../../../services/domain/entities/service_detail.dart';
@@ -15,6 +15,9 @@ import '../../data/models/family_member_draft.dart';
 import '../../data/repositories/application_files.dart';
 import '../../data/repositories/application_intake_repository.dart';
 import '../../domain/entities/application_intake.dart';
+import '../blocs/application_intake_options/application_intake_options_bloc.dart';
+import '../blocs/application_questions/application_questions_bloc.dart';
+import '../blocs/application_submission/application_submission_bloc.dart';
 import '../widgets/application_session.dart';
 import '../widgets/applications_styles.dart';
 import '../widgets/intake_choices.dart';
@@ -24,7 +27,7 @@ class ApplicationIntakeScreen extends StatefulWidget {
   const ApplicationIntakeScreen._(this.service);
   final PublicService service;
   static Future<void> open(BuildContext context, PublicService service) async {
-    final auth = getIt<AuthCubit>();
+    final auth = getIt<AuthBloc>();
     if (auth.state != AuthStatus.authenticated) {
       final router = context.router.root;
       await router.push(SignInRoute(onAuthenticated: () => router.maybePop()));
@@ -43,8 +46,10 @@ class ApplicationIntakeScreen extends StatefulWidget {
 }
 
 class _IntakeState extends State<ApplicationIntakeScreen> {
-  final _repo = getIt<ApplicationIntakeRepository>();
-  final _options = RequestCubit<IntakeOptions>();
+  ApplicationIntakeRepository get _repo => _options.applicationIntakeRepository;
+  final _options = getIt<ApplicationIntakeOptionsBloc>();
+  late final _questionBloc = getIt<ApplicationQuestionsBloc>(param1: _repo);
+  late final _submission = getIt<ApplicationSubmissionBloc>(param1: _repo);
   final _scroll = ScrollController();
   final _first = TextEditingController(), _last = TextEditingController();
   final _files = <ApplicationFile>[];
@@ -70,23 +75,28 @@ class _IntakeState extends State<ApplicationIntakeScreen> {
     _load();
   }
 
-  void _load() => _options.run(() async {
-    final response = await _repo.load(widget.service);
-    if (_active) {
-      response.fold((_) {}, (options) {
-        final a = options.applicant;
-        _first.text = a.first;
-        _last.text = a.last;
-        _dob = a.birth;
-      });
+  void _load() {
+    _options.add(
+      ApplicationIntakeOptionsFetchRequested(service: widget.service),
+    );
+  }
+
+  void _onOptions(BuildContext context, ApplicationIntakeOptionsState state) {
+    if (!_active) return;
+    if (state case ApplicationIntakeOptionsSuccessful(:final data?)) {
+      _first.text = data.applicant.first;
+      _last.text = data.applicant.last;
+      _dob = data.applicant.birth;
     }
-    return response;
-  });
+  }
+
   @override
   void dispose() {
     _first.dispose();
     _last.dispose();
     _scroll.dispose();
+    _questionBloc.close();
+    _submission.close();
     _options.close();
     super.dispose();
   }
@@ -111,7 +121,7 @@ class _IntakeState extends State<ApplicationIntakeScreen> {
     );
   }
 
-  Future<void> _destinationChanged(int id) async {
+  void _destinationChanged(int id) {
     if (!_active || _busy) return;
     setState(() {
       _destination = id;
@@ -120,11 +130,14 @@ class _IntakeState extends State<ApplicationIntakeScreen> {
       _busy = true;
       _error = null;
     });
-    final result = await _repo.questions(id);
-    if (!_active) return;
+    _questionBloc.add(ApplicationQuestionsRequested(destination: id));
+  }
+
+  void _onQuestions(BuildContext context, ApplicationQuestionsState state) {
+    if (state is ApplicationQuestionsLoading || !_active) return;
     setState(() {
       _busy = false;
-      _questions = result.toOption().toNullable();
+      _questions = state.data;
     });
   }
 
@@ -283,7 +296,7 @@ class _IntakeState extends State<ApplicationIntakeScreen> {
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
-  Future<void> _next(IntakeOptions options, {required bool submit}) async {
+  void _next(IntakeOptions options, {required bool submit}) {
     if (!_active ||
         _busy ||
         submit != _review ||
@@ -338,58 +351,101 @@ class _IntakeState extends State<ApplicationIntakeScreen> {
       package: _family && !_visa ? 'FamilyPackage' : _package,
     );
     setState(() => _busy = true);
-    final result = await _repo.submit(
-      draft,
-      List.unmodifiable(_files),
-      family: _family ? List.unmodifiable(_members) : null,
+    _submission.add(
+      ApplicationSubmissionRequested(
+        draft: draft,
+        files: List.unmodifiable(_files),
+        family: _family ? List.unmodifiable(_members) : null,
+      ),
     );
-    if (!_active) return;
+  }
+
+  void _onResult(BuildContext context, ApplicationSubmissionState state) {
+    if (state is ApplicationSubmissionLoading || !_active) return;
+    final l = context.l10n;
     setState(() => _busy = false);
-    result.fold(
-      (failure) {
-        _uncertain = _repo.checkBeforeRetry;
-        _setPage(error: _uncertain ? null : l.intake_check_fields);
-      },
-      (code) {
-        _receipt = code;
-        _files.clear();
-        _members.clear();
-        ApplicationSession.applicationCreated.value++;
-        _setPage();
-      },
-    );
+    if (state case ApplicationSubmissionFailure(:final checkBeforeRetry)) {
+      _uncertain = checkBeforeRetry;
+      _setPage(error: _uncertain ? null : l.intake_check_fields);
+    } else if (state case ApplicationSubmissionSuccessful(:final receipt)) {
+      _receipt = receipt;
+      _files.clear();
+      _members.clear();
+      ApplicationSession.applicationCreated.value++;
+      _setPage();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final title = _visa ? l.home_visa_application : l.home_attestation;
-    return BlocBuilder<AuthCubit, AuthStatus>(
-      bloc: getIt<AuthCubit>(),
-      builder: (context, _) => PopScope(
-        canPop: !_busy || !_active,
-        child: Scaffold(
-          appBar: AppBar(
-            automaticallyImplyLeading: false,
-            leading: _busy && _active ? null : const CloseButton(),
-            title: Text(title, style: context.titleMedium, maxLines: 2),
-          ),
-          body: SafeArea(
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 500),
-                child: !_active
-                    ? Text(l.applications_sign_in)
-                    : RequestBuilder<IntakeOptions>(
-                        cubit: _options,
-                        onRetry: _load,
-                        builder: (context, options) => SingleChildScrollView(
-                          controller: _scroll,
-                          padding: const EdgeInsets.fromLTRB(22, 16, 22, 32),
-                          child: _form(options!),
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<
+          ApplicationIntakeOptionsBloc,
+          ApplicationIntakeOptionsState
+        >(bloc: _options, listener: _onOptions),
+        BlocListener<ApplicationQuestionsBloc, ApplicationQuestionsState>(
+          bloc: _questionBloc,
+          listener: _onQuestions,
+        ),
+        BlocListener<ApplicationSubmissionBloc, ApplicationSubmissionState>(
+          bloc: _submission,
+          listener: _onResult,
+        ),
+      ],
+      child: BlocBuilder<AuthBloc, AuthStatus>(
+        bloc: getIt<AuthBloc>(),
+        builder: (context, _) => PopScope(
+          canPop: !_busy || !_active,
+          child: Scaffold(
+            appBar: AppBar(
+              automaticallyImplyLeading: false,
+              leading: _busy && _active ? null : const CloseButton(),
+              title: Text(title, style: context.titleMedium, maxLines: 2),
+            ),
+            body: SafeArea(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 500),
+                  child: !_active
+                      ? Text(l.applications_sign_in)
+                      : BlocBuilder<
+                          ApplicationIntakeOptionsBloc,
+                          ApplicationIntakeOptionsState
+                        >(
+                          bloc: _options,
+                          builder: (context, state) {
+                            if (state is ApplicationIntakeOptionsInitial) {
+                              return const SizedBox.shrink();
+                            }
+                            if (state is ApplicationIntakeOptionsLoading) {
+                              return const Center(
+                                child: CircularProgressIndicator.adaptive(),
+                              );
+                            }
+                            if (state is ApplicationIntakeOptionsFailure) {
+                              return BaseErrorWidget(
+                                failure: state.failure,
+                                onRetry: _load,
+                              );
+                            }
+                            final options = state.data!;
+                            return SingleChildScrollView(
+                              controller: _scroll,
+                              padding: const EdgeInsets.fromLTRB(
+                                22,
+                                16,
+                                22,
+                                32,
+                              ),
+                              child: _form(options),
+                            );
+                          },
                         ),
-                      ),
+                ),
               ),
             ),
           ),
@@ -536,7 +592,7 @@ class _IntakeState extends State<ApplicationIntakeScreen> {
                 options.destinations,
               );
               if (_active && choice != null && choice != _destination) {
-                await _destinationChanged(choice);
+                _destinationChanged(choice);
               }
             },
           ),

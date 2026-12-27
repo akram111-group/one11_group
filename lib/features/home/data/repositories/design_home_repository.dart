@@ -19,6 +19,7 @@ class DesignHomeRepository extends BaseRepositoryImpl
   Future<Either<Failure, HomeServicePage>> searchServices(
     String query, {
     int page = 1,
+    Future<void>? cancelled,
   }) async {
     const labels = {
       HomeServiceType.citizenship:

@@ -5,9 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
-import 'package:one11_group/core/data/utils/app_settings.dart';
+import 'package:one11_group/features/settings/presentation/blocs/settings/settings_bloc.dart';
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/features/auth/domain/entities/sign_in_result.dart';
 import 'package:one11_group/injection.dart';
@@ -24,26 +24,30 @@ void main() {
     (tester) async {
       await application.main();
       await tester.pumpAndSettle();
-      final settings = getIt<AppSettings>();
+      final settings = getIt<SettingsBloc>();
       final language = settings.language;
       final theme = settings.themeMode;
-      final auth = getIt<AuthCubit>();
+      final auth = getIt<AuthBloc>();
       final storage = getIt<TokenStorage>();
       final originalTokens = await storage.read();
       addTearDown(() async {
-        final auth = getIt<AuthCubit>();
-        final settings = getIt<AppSettings>();
+        final auth = getIt<AuthBloc>();
+        final settings = getIt<SettingsBloc>();
         if (originalTokens == null) {
           await auth.signOut();
         } else {
           await auth.signIn(originalTokens);
         }
-        await settings.setLanguage(language);
-        await settings.setThemeMode(theme);
+        settings.add(SettingsLanguageChanged(language));
+        await settings.stream.first;
+        settings.add(SettingsThemeChanged(theme));
+        await settings.stream.first;
       });
       await auth.signOut();
-      await settings.setLanguage(LanguageEnum.english);
-      await settings.setThemeMode(ThemeMode.light);
+      settings.add(SettingsLanguageChanged(LanguageEnum.english));
+      await settings.stream.first;
+      settings.add(SettingsThemeChanged(ThemeMode.light));
+      await settings.stream.first;
       final login = await SignInFixture.install();
       login.outcome = const SignInVerificationRequired(
         username: 'new-client@example.com',
@@ -119,7 +123,7 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await resetInjection();
       await configureInjection('dev');
-      final restoredAuth = getIt<AuthCubit>();
+      final restoredAuth = getIt<AuthBloc>();
       final restoredStorage = getIt<TokenStorage>();
       expect(restoredAuth.state, AuthStatus.unknown);
       expect((await restoredStorage.read())!.accessToken, 'verified-test-only');
@@ -235,8 +239,8 @@ void main() {
       expect(getIt<AppRouter>().current.name, SignInRoute.name);
       expect(await restoredStorage.read(), isNull);
       expect(restoredAuth.state, AuthStatus.unauthenticated);
-      expect(getIt<AppSettings>().language, LanguageEnum.english);
-      expect(getIt<AppSettings>().themeMode, ThemeMode.light);
+      expect(getIt<SettingsBloc>().language, LanguageEnum.english);
+      expect(getIt<SettingsBloc>().themeMode, ThemeMode.light);
       await restoredAuth.restore();
       expect(restoredAuth.state, AuthStatus.unauthenticated);
       expect(tester.takeException(), isNull);

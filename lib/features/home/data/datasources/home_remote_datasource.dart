@@ -29,5 +29,6 @@ abstract class HomeRemoteDataSource {
     @Query('search') String query,
     @Query('limit') int limit,
     @Query('page') int page,
+    @CancelRequest() CancelToken? cancelToken,
   );
 }

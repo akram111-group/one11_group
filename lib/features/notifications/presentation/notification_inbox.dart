@@ -1,15 +1,16 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 
-import '../../../core/presentation/blocs/auth/auth_cubit.dart';
+import '../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../core/presentation/routes/app_router.dart';
 import '../../../core/utils/ext/build_context_ext.dart';
 import '../../../injection.dart';
-import '../../account/domain/repositories/account_repository.dart';
+import '../../account/presentation/blocs/account/account_bloc.dart';
 import '../../appointments/presentation/widgets/appointment_details_sheet.dart';
 import '../data/notification_api.dart';
+import 'blocs/push/push_bloc.dart';
 import 'inbox_list.dart';
-import 'push_controller.dart';
 
 /// One screen per session. A new notification tap updates the visible feed.
 class NotificationInbox extends StatefulWidget {
@@ -20,7 +21,7 @@ class NotificationInbox extends StatefulWidget {
     this.roles,
     this.userId,
   });
-  final PushController push;
+  final PushBloc push;
   final int revision;
   final PushDestination destination;
   final Set<String>? roles;
@@ -60,7 +61,7 @@ class NotificationInbox extends StatefulWidget {
 
   static Future<void> show(
     BuildContext context,
-    PushController push, {
+    PushBloc push, {
     PushDestination destination = PushDestination.latest,
     Set<String>? roles,
     int? userId,
@@ -145,15 +146,26 @@ class _NotificationInboxState extends State<NotificationInbox> {
 
   Future<void> _checkRoles() async {
     if (!_active) return;
-    final result = await getIt<AccountRepository>().getOverview();
-    if (!mounted || !_active) return;
-    result.fold(
-      (_) {},
-      (value) => setState(() {
-        _grouped = NotificationInbox.canGroup(widget.roles ?? value.roles);
-        _userId = value.userId;
-      }),
-    );
+    final account = getIt<AccountBloc>();
+    try {
+      final completed = account.stream
+          .where(
+            (state) => state is AccountSuccessful || state is AccountFailure,
+          )
+          .take(1)
+          .drain<void>();
+      account.add(AccountRequested());
+      await completed;
+      if (!mounted || !_active) return;
+      if (account.state case AccountSuccessful(data: final value?)) {
+        setState(() {
+          _grouped = NotificationInbox.canGroup(widget.roles ?? value.roles);
+          _userId = value.userId;
+        });
+      }
+    } finally {
+      await account.close();
+    }
   }
 
   void _select(PushDestination destination) {

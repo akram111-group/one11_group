@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
-import '../../data/repositories/application_files.dart';
+
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../../../injection.dart';
+import '../../data/repositories/application_files.dart';
 import '../../domain/entities/application.dart';
-import '../../domain/repositories/applications_repository.dart';
+import '../blocs/application_documents/application_documents_bloc.dart';
+import '../blocs/application_fees/application_fees_bloc.dart';
 import 'application_components.dart';
 import 'applications_styles.dart';
 
@@ -40,10 +41,17 @@ class ApplicationDocumentsPanel extends StatefulWidget {
 }
 
 class _ApplicationDocumentsPanelState extends State<ApplicationDocumentsPanel> {
-  final _files = getIt<ApplicationFiles>();
+  final _documents = getIt<ApplicationDocumentsBloc>();
+
+  @override
+  void dispose() {
+    _documents.close();
+    super.dispose();
+  }
+
   bool _busy = false;
   bool _confirming = false;
-  bool get _active => mounted && _files.current;
+  bool get _active => mounted && _documents.current;
 
   void _message(String value) {
     if (_active) {
@@ -58,22 +66,37 @@ class _ApplicationDocumentsPanelState extends State<ApplicationDocumentsPanel> {
     setState(() => _busy = true);
     final l = context.l10n;
     try {
-      final file = (await _files.download(
-        widget.item.id,
-        doc,
-      )).toOption().toNullable();
+      final completed = _documents.stream
+          .where(
+            (state) =>
+                state is ApplicationDocumentDownloaded ||
+                state is ApplicationDocumentsFailure,
+          )
+          .take(1)
+          .drain<void>();
+      _documents.add(
+        ApplicationDocumentDownloadRequested(
+          applicationId: widget.item.id,
+          document: doc,
+        ),
+      );
+      await completed;
       if (!_active) return;
-      if (file == null) {
+      final state = _documents.state;
+      if (state is! ApplicationDocumentDownloaded) {
         _message(l.intake_file_unavailable);
         return;
       }
-      if (await getIt<ApplicationFilePicker>().save(file)) {
+      if (await getIt<ApplicationFilePicker>().save(state.file)) {
         _message(l.intake_saved);
       }
     } on Exception {
       _message(l.intake_file_unavailable);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        _documents.add(const ApplicationDocumentReleased());
+        setState(() => _busy = false);
+      }
     }
   }
 
@@ -90,8 +113,8 @@ class _ApplicationDocumentsPanelState extends State<ApplicationDocumentsPanel> {
       setState(() => _confirming = true);
       final accepted = await showDialog<bool>(
         context: context,
-        builder: (context) => BlocBuilder<AuthCubit, AuthStatus>(
-          bloc: getIt<AuthCubit>(),
+        builder: (context) => BlocBuilder<AuthBloc, AuthStatus>(
+          bloc: getIt<AuthBloc>(),
           builder: (context, _) => !_active
               ? AlertDialog(content: Text(l.applications_sign_in))
               : AlertDialog(
@@ -118,14 +141,29 @@ class _ApplicationDocumentsPanelState extends State<ApplicationDocumentsPanel> {
       );
       if (accepted != true || !_active) return;
       setState(() => _confirming = false);
-      final result = await _files.upload(
-        widget.item.id,
-        file,
-        document: document,
-        task: task,
+      final completed = _documents.stream
+          .where(
+            (state) =>
+                state is ApplicationDocumentUploaded ||
+                state is ApplicationDocumentsFailure,
+          )
+          .take(1)
+          .drain<void>();
+      _documents.add(
+        ApplicationDocumentUploadRequested(
+          applicationId: widget.item.id,
+          file: file,
+          document: document,
+          task: task,
+        ),
       );
+      await completed;
       if (!_active) return;
-      _message(result.isRight() ? l.intake_uploaded : l.intake_transfer_error);
+      _message(
+        _documents.state is ApplicationDocumentUploaded
+            ? l.intake_uploaded
+            : l.intake_transfer_error,
+      );
       await widget.refresh();
     } on Exception {
       _message(l.intake_file_error);
@@ -225,38 +263,32 @@ class ApplicationFeesPanel extends StatelessWidget {
   const ApplicationFeesPanel({required this.applicationId, super.key});
   final String applicationId;
 
-  ApplicationsRepository get _repository => getIt<ApplicationsRepository>();
-
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) =>
-        RequestCubit<List<ApplicationFee>>()
-          ..run(() => _repository.getFees(applicationId)),
-    child:
-        BlocBuilder<
-          RequestCubit<List<ApplicationFee>>,
-          RequestState<List<ApplicationFee>>
-        >(
-          builder: (context, state) {
-            if (state.status == RequestStatus.failure) {
-              return BaseErrorWidget(
-                failure: state.failure,
-                onRetry: () => context
-                    .read<RequestCubit<List<ApplicationFee>>>()
-                    .run(() => _repository.getFees(applicationId)),
-              );
-            }
-            final fees = state.data;
-            if (fees == null) {
-              return const Center(child: CircularProgressIndicator.adaptive());
-            }
-            return _ItemsPanel(
-              title: context.l10n.applications_fees,
-              empty: context.l10n.applications_fees_empty,
-              children: [for (final fee in fees) _fee(context, fee)],
-            );
-          },
-        ),
+        getIt<ApplicationFeesBloc>()
+          ..add(ApplicationFeesFetchRequested(applicationId: applicationId)),
+    child: BlocBuilder<ApplicationFeesBloc, ApplicationFeesState>(
+      builder: (context, state) {
+        if (state is ApplicationFeesFailure) {
+          return BaseErrorWidget(
+            failure: state.failure,
+            onRetry: () => context.read<ApplicationFeesBloc>().add(
+              ApplicationFeesFetchRequested(applicationId: applicationId),
+            ),
+          );
+        }
+        final fees = state.data;
+        if (fees == null) {
+          return const Center(child: CircularProgressIndicator.adaptive());
+        }
+        return _ItemsPanel(
+          title: context.l10n.applications_fees,
+          empty: context.l10n.applications_fees_empty,
+          children: [for (final fee in fees) _fee(context, fee)],
+        );
+      },
+    ),
   );
 
   Widget _fee(BuildContext context, ApplicationFee fee) {

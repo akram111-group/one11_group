@@ -36,7 +36,7 @@ numeric username is submitted without its area code.
 ## Response handling
 
 - A successful 200 containing a nonempty `data.token` becomes
-  `SignInAuthenticated`. The shared AuthCubit stores the opaque Sanctum token in
+  `SignInAuthenticated`. The shared AuthBloc stores the opaque Sanctum token in
   secure storage; it is subsequently sent as a Bearer token on scoped protected
   requests. No refresh token or expiry is invented.
 - A 200 with a message and `data: null` becomes
@@ -67,14 +67,15 @@ old entry after a successful response; it does not perform another login.
 Verify and resend cannot overlap or duplicate a pending operation. There is no
 invented OTP-expiry timer or reset-password session flag in this login flow.
 
-`AuthenticationRequestCubit` centralizes session revision, disposed-request,
-reset/cancellation and storage-failure handling for login and verification.
+`SignInBloc` and `VerificationBloc` own their request states and discard stale
+responses. Each authentication Bloc captures the current session revision in `onEvent`.
+`AuthBloc.saveSession` reports storage failures to the handler.
 Only an authenticated outcome saves the token and finishes autofill. Successful
 authentication replaces login/verification history with Home, so Back does not
 return to a password/code form. Cancelling verification keeps the user signed out.
 
 This follows the reference project's request models → Retrofit datasource →
-repository → presentation state → UI structure and keeps One11's existing Cubit
+repository → presentation state → UI structure and keeps One11's existing Bloc
 conventions. UAE PASS remains a separate endpoint integration. Profile loading/editing is now
 covered in [backend_profile.md](backend_profile.md). Backend logout is covered in [backend_logout.md](backend_logout.md).
 

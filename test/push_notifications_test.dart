@@ -28,10 +28,11 @@ import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/utils/network/interceptor/auth_interceptor.dart';
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/utils/notifications/firebase_messaging_service.dart';
 import 'package:one11_group/features/notifications/data/notification_api.dart';
-import 'package:one11_group/features/notifications/presentation/push_controller.dart';
+import 'package:one11_group/features/notifications/presentation/blocs/notifications_list/notifications_list_bloc.dart';
+import 'package:one11_group/features/notifications/presentation/blocs/push/push_bloc.dart';
 
 class _Calendar extends AppointmentsFixture {
   int details = 0;
@@ -158,10 +159,10 @@ class _Messaging extends Fake implements FirebaseMessagingService {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late _Messaging sdk;
-  late AuthCubit auth;
+  late AuthBloc auth;
   late SharedPreferences prefs;
   late NotificationApi api;
-  late PushController controller;
+  late PushBloc controller;
   late Dio dio;
   late List<RequestOptions> requests;
   late bool mismatch, removeFailure;
@@ -182,7 +183,7 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
     final storage = TokenStorage(const FlutterSecureStorage());
-    auth = AuthCubit(storage);
+    auth = AuthBloc(storage: storage);
     sdk = _Messaging();
     user = 5;
     unread = 4;
@@ -374,17 +375,90 @@ void main() {
       ),
     );
     api = NotificationApi(dio, 'android');
-    controller = PushController(auth, api, sdk, prefs, () async => user)
-      ..start();
+    controller = PushBloc(
+      auth: auth,
+      api: api,
+      messaging: sdk,
+      prefs: prefs,
+      currentUser: () async => user,
+    )..start();
   });
   tearDown(() async {
-    controller.dispose();
+    await controller.close();
     await sdk.refresh.close();
     await sdk.foreground.close();
     await sdk.opened.close();
     await auth.close();
     dio.close();
   });
+
+  NotificationsListBloc inbox() => NotificationsListBloc(
+    scope: NotificationsListScope(
+      push: controller,
+      revision: auth.revision,
+      feed: InboxFeed.latest,
+      destination: PushDestination.latest,
+    ),
+    communityRepository: _Membership(),
+  );
+
+  test(
+    'inbox paging deduplicates records and keeps confirmed reads across refresh',
+    () async {
+      await auth.signIn(session);
+      final bloc = inbox();
+      addTearDown(bloc.close);
+      await bloc.refreshFirstPage();
+      expect(bloc.state.items, hasLength(4));
+      expect(bloc.state.more, isTrue);
+      final loaded = bloc.stream.firstWhere(
+        (state) => state.page == 2 && !state.loading,
+      );
+      bloc.add(const NotificationsMoreRequested());
+      expect((await loaded).items, hasLength(5));
+      expect(bloc.pagingController.value.keys, [1, 2]);
+      expect(bloc.pagingController.value.hasNextPage, isFalse);
+      final read = bloc.stream.firstWhere(
+        (state) =>
+            state.pendingNotificationIds.isEmpty && !state.items.first.unread,
+      );
+      bloc.add(NotificationReadRequested(bloc.state.items.first));
+      await read;
+      firstRead = false;
+      await bloc.refreshFirstPage();
+      expect(bloc.state.items.first.unread, isFalse);
+      expect(bloc.pagingController.value.keys, [1]);
+    },
+  );
+
+  test(
+    'closing the inbox completes a pending refresh and ignores late pages',
+    () async {
+      await auth.signIn(session);
+      final started = Completer<void>();
+      final release = Completer<void>();
+      dio.interceptors.insert(
+        0,
+        InterceptorsWrapper(
+          onRequest: (options, handler) async {
+            if (options.path == 'notifications') {
+              started.complete();
+              await release.future;
+            }
+            handler.next(options);
+          },
+        ),
+      );
+      final bloc = inbox();
+      final pending = bloc.refreshFirstPage();
+      await started.future;
+      await bloc.close();
+      await pending;
+      release.complete();
+      await drain();
+      expect(bloc.state.items, isEmpty);
+    },
+  );
 
   test(
     'guest and denied permission never register or retrieve a token',
@@ -502,9 +576,14 @@ void main() {
     () async {
       await auth.signIn(session);
       await controller.setEnabled(user, true);
-      controller.dispose();
-      controller = PushController(auth, api, sdk, prefs, () async => user)
-        ..start();
+      await controller.close();
+      controller = PushBloc(
+        auth: auth,
+        api: api,
+        messaging: sdk,
+        prefs: prefs,
+        currentUser: () async => user,
+      )..start();
       await drain();
       expect(controller.enabledFor(user), isTrue);
       expect(sdk.prompts, 1);
@@ -517,10 +596,15 @@ void main() {
   test('another signed-in user does not inherit a stored opt-in', () async {
     await auth.signIn(session);
     await controller.setEnabled(user, true);
-    controller.dispose();
+    await controller.close();
     user = 88;
-    controller = PushController(auth, api, sdk, prefs, () async => user)
-      ..start();
+    controller = PushBloc(
+      auth: auth,
+      api: api,
+      messaging: sdk,
+      prefs: prefs,
+      currentUser: () async => user,
+    )..start();
     await drain();
     expect(controller.enabled, isFalse);
     expect(requests.length, 1);
@@ -602,7 +686,7 @@ void main() {
     () async {
       await auth.signIn(session);
       await controller.setEnabled(user, true);
-      controller.dispose();
+      await controller.close();
       await auth.close();
       final disk = TokenStorage(const FlutterSecureStorage());
       await disk.save(session);
@@ -616,20 +700,25 @@ void main() {
         isTrue,
       );
       final restarted = TokenStorage(const FlutterSecureStorage());
-      auth = AuthCubit(restarted);
+      auth = AuthBloc(storage: restarted);
       dio.interceptors.removeWhere((i) => i is AuthInterceptor);
       dio.interceptors.insert(
         0,
         AuthInterceptor(restarted, auth, dio.options.baseUrl),
       );
-      controller = PushController(auth, api, sdk, prefs, () async => user)
-        ..start();
+      controller = PushBloc(
+        auth: auth,
+        api: api,
+        messaging: sdk,
+        prefs: prefs,
+        currentUser: () async => user,
+      )..start();
       await auth.restore();
       await drain();
       expect(auth.state, AuthStatus.unauthenticated);
       expect(await restarted.read(), isNull);
       expect(controller.enabled, isFalse);
-      expect(PushController.hasOptIn(prefs), isTrue);
+      expect(PushBloc.hasOptIn(prefs), isTrue);
       expect(sdk.deleted, 0);
       expect(requests, hasLength(1));
       final protected = (await restarted.readForBiometrics())!;
@@ -647,13 +736,13 @@ void main() {
       expect(controller.enabledFor(user), isTrue);
       expect(sdk.prompts, 1);
       expect(requests, hasLength(2));
-      auth.lockSavedSession();
+      await auth.lockSavedSession();
       await drain();
       expect(controller.enabled, isFalse);
       expect(sdk.deleted, 0);
       await auth.signOut();
       await drain();
-      expect(PushController.hasOptIn(prefs), isFalse);
+      expect(PushBloc.hasOptIn(prefs), isFalse);
       expect(sdk.deleted, 1);
     },
   );
@@ -663,10 +752,15 @@ void main() {
     () async {
       await auth.signIn(session);
       await controller.setEnabled(user, true);
-      controller.dispose();
+      await controller.close();
       registrationFailure = 0;
-      controller = PushController(auth, api, sdk, prefs, () async => user)
-        ..start();
+      controller = PushBloc(
+        auth: auth,
+        api: api,
+        messaging: sdk,
+        prefs: prefs,
+        currentUser: () async => user,
+      )..start();
       await drain();
       expect(sdk.deleted, 0);
       expect(controller.enabledFor(user), isTrue);
@@ -691,7 +785,7 @@ void main() {
       await drain();
       expect(sdk.deleted, 0);
       expect(controller.enabledFor(user), isTrue);
-      expect(PushController.hasOptIn(prefs), isTrue);
+      expect(PushBloc.hasOptIn(prefs), isTrue);
       registrationFailure = null;
       sdk.nextToken = 'latest';
       await controller.restore();
@@ -709,7 +803,7 @@ void main() {
     await drain();
     expect(await controller.restore(), PushResult.cancelled);
     expect(controller.enabled, isFalse);
-    expect(PushController.hasOptIn(prefs), isFalse);
+    expect(PushBloc.hasOptIn(prefs), isFalse);
     expect(requests.where((r) => r.path.endsWith('/register')), hasLength(1));
   });
 
@@ -721,7 +815,7 @@ void main() {
     await auth.restore();
     await drain();
     expect(auth.state, AuthStatus.unauthenticated);
-    expect(PushController.hasOptIn(prefs), isFalse);
+    expect(PushBloc.hasOptIn(prefs), isFalse);
     expect(sdk.deleted, 1);
   });
 
@@ -932,25 +1026,25 @@ void main() {
         route: const HomeRoute(children: [AccountRoute()]),
         afterInjection: () async {
           await AccountDesignFixture.install();
-          await getIt<AuthCubit>().signIn(session);
+          await getIt<AuthBloc>().signIn(session);
           dio.interceptors.removeWhere((i) => i is AuthInterceptor);
           dio.interceptors.insert(
             0,
             AuthInterceptor(
               getIt<TokenStorage>(),
-              getIt<AuthCubit>(),
+              getIt<AuthBloc>(),
               dio.options.baseUrl,
             ),
           );
         },
       );
-      controller.dispose();
-      controller = PushController(
-        getIt<AuthCubit>(),
-        api,
-        sdk,
-        prefs,
-        () async => 101,
+      unawaited(controller.close());
+      controller = PushBloc(
+        auth: getIt<AuthBloc>(),
+        api: api,
+        messaging: sdk,
+        prefs: prefs,
+        currentUser: () async => 101,
       );
       final context =
           getIt<AppRouter>().navigatorKey.currentState!.overlay!.context;
@@ -1040,25 +1134,25 @@ void main() {
         route: const HomeRoute(children: [AccountRoute()]),
         afterInjection: () async {
           await AccountDesignFixture.install();
-          await getIt<AuthCubit>().signIn(session);
+          await getIt<AuthBloc>().signIn(session);
           dio.interceptors.removeWhere((i) => i is AuthInterceptor);
           dio.interceptors.insert(
             0,
             AuthInterceptor(
               getIt<TokenStorage>(),
-              getIt<AuthCubit>(),
+              getIt<AuthBloc>(),
               dio.options.baseUrl,
             ),
           );
         },
       );
-      controller.dispose();
-      controller = PushController(
-        getIt<AuthCubit>(),
-        api,
-        sdk,
-        prefs,
-        () async => 101,
+      unawaited(controller.close());
+      controller = PushBloc(
+        auth: getIt<AuthBloc>(),
+        api: api,
+        messaging: sdk,
+        prefs: prefs,
+        currentUser: () async => 101,
       );
       final context =
           getIt<AppRouter>().navigatorKey.currentState!.overlay!.context;
@@ -1077,7 +1171,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byTooltip('تحديد كمقروء'), findsNothing);
       expect(find.text('Client A'), findsOneWidget);
-      await getIt<AuthCubit>().signOut();
+      await getIt<AuthBloc>().signOut();
       await tester.pumpAndSettle();
       expect(find.text('Client A'), findsNothing);
       expect(tester.takeException(), isNull);
@@ -1102,7 +1196,7 @@ void main() {
         route: const HomeRoute(children: [AccountRoute()]),
         afterInjection: () async {
           await AccountDesignFixture.install();
-          await getIt<AuthCubit>().signIn(session);
+          await getIt<AuthBloc>().signIn(session);
           await getIt.unregister<AppointmentsRepository>();
           getIt.registerSingleton<AppointmentsRepository>(calendar);
           await getIt.unregister<ApplicationsRepository>();
@@ -1111,13 +1205,13 @@ void main() {
           );
         },
       );
-      controller.dispose();
-      controller = PushController(
-        getIt<AuthCubit>(),
-        api,
-        sdk,
-        prefs,
-        () async => 101,
+      unawaited(controller.close());
+      controller = PushBloc(
+        auth: getIt<AuthBloc>(),
+        api: api,
+        messaging: sdk,
+        prefs: prefs,
+        currentUser: () async => 101,
       );
       final context =
           getIt<AppRouter>().navigatorKey.currentState!.overlay!.context;
@@ -1181,7 +1275,7 @@ void main() {
         language: guest ? LanguageEnum.arabic : LanguageEnum.english,
         afterInjection: () async {
           await AccountDesignFixture.install();
-          if (!guest) await getIt<AuthCubit>().signIn(session);
+          if (!guest) await getIt<AuthBloc>().signIn(session);
           await getIt.unregister<FirebaseMessagingService>();
           getIt.registerSingleton<FirebaseMessagingService>(sdk);
           dio.interceptors.removeWhere((i) => i is AuthInterceptor);
@@ -1189,7 +1283,7 @@ void main() {
             0,
             AuthInterceptor(
               getIt<TokenStorage>(),
-              getIt<AuthCubit>(),
+              getIt<AuthBloc>(),
               dio.options.baseUrl,
             ),
           );
@@ -1252,7 +1346,7 @@ void main() {
           await AccountDesignFixture.install();
           await getIt.unregister<CommunityBrowseRepository>();
           getIt.registerSingleton<CommunityBrowseRepository>(_Membership());
-          await getIt<AuthCubit>().signIn(session);
+          await getIt<AuthBloc>().signIn(session);
           await getIt.unregister<FirebaseMessagingService>();
           getIt.registerSingleton<FirebaseMessagingService>(sdk);
           dio.interceptors.removeWhere((i) => i is AuthInterceptor);
@@ -1260,7 +1354,7 @@ void main() {
             0,
             AuthInterceptor(
               getIt<TokenStorage>(),
-              getIt<AuthCubit>(),
+              getIt<AuthBloc>(),
               dio.options.baseUrl,
             ),
           );
@@ -1278,7 +1372,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(toggle);
       await tester.pumpAndSettle();
-      expect(getIt<PushController>().enabledFor(101), isTrue);
+      expect(getIt<PushBloc>().enabledFor(101), isTrue);
       expect(requests.map((r) => r.path), [
         'notifications/unread-count',
         'chat/device-tokens/register',
@@ -1320,7 +1414,7 @@ void main() {
       await tester.tap(find.byTooltip('Mark as read'));
       await tester.pumpAndSettle();
       expect(unread, 3);
-      expect(getIt<PushController>().unreadCount, 3);
+      expect(getIt<PushBloc>().unreadCount, 3);
       expect(find.byTooltip('Mark as read'), findsNothing);
       message = 'Fresh notice';
       sdk.foreground.add(const RemoteMessage(data: {'type': 'update'}));
@@ -1398,7 +1492,7 @@ void main() {
       sdk.opened.add(const RemoteMessage(data: {'conversation_id': '8'}));
       await tester.pumpAndSettle();
       expect(find.text('Group · Staff'), findsOneWidget);
-      await getIt<AuthCubit>().signOut();
+      await getIt<AuthBloc>().signOut();
       await tester.pumpAndSettle();
       expect(find.text('Group · Staff'), findsNothing);
       sdk.foreground.add(const RemoteMessage(data: {'title': 'private'}));

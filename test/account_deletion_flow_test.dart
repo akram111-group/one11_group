@@ -8,7 +8,7 @@ import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/features/account/domain/repositories/account_deletion_repository.dart';
 import 'package:one11_group/features/account/presentation/widgets/delete_account_dialog.dart';
@@ -50,7 +50,7 @@ void main() {
         await AccountDesignFixture.install();
         await getIt.unregister<AccountDeletionRepository>();
         getIt.registerSingleton<AccountDeletionRepository>(repo);
-        await getIt<AuthCubit>().signIn(
+        await getIt<AuthBloc>().signIn(
           const SessionTokens(accessToken: 'deletion-flow-fixture'),
         );
       },
@@ -87,7 +87,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('account-delete-cancel')));
     await tester.pumpAndSettle();
     expect(repo.calls, 0);
-    expect(getIt<AuthCubit>().state, AuthStatus.authenticated);
+    expect(getIt<AuthBloc>().state, AuthStatus.authenticated);
   });
   testWidgets(
     'confirmed success clears token and removes private navigation history',
@@ -98,7 +98,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(repo.calls, 1);
       expect(await getIt<TokenStorage>().read(), isNull);
-      expect(getIt<AuthCubit>().state, AuthStatus.unauthenticated);
+      expect(getIt<AuthBloc>().state, AuthStatus.unauthenticated);
       expect(getIt<AppRouter>().stack.map((r) => r.name), [SignInRoute.name]);
       expect(find.byType(DeleteAccountDialog), findsNothing);
     },
@@ -113,13 +113,13 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('account-confirm-delete')));
     await tester.pumpAndSettle();
     expect(repo.calls, 1);
-    expect(getIt<AuthCubit>().state, AuthStatus.authenticated);
+    expect(getIt<AuthBloc>().state, AuthStatus.authenticated);
     expect(find.byType(DeleteAccountDialog), findsOneWidget);
     repo.failure = null;
     await tester.tap(find.byKey(const ValueKey('account-confirm-delete')));
     await tester.pumpAndSettle();
     expect(repo.calls, 2);
-    expect(getIt<AuthCubit>().state, AuthStatus.unauthenticated);
+    expect(getIt<AuthBloc>().state, AuthStatus.unauthenticated);
   });
   testWidgets('pending deletion blocks duplicate taps, cancel and Back', (
     tester,

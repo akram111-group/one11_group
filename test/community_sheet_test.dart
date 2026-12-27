@@ -8,7 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/core/presentation/widgets/buttons/base_elevated_button.dart';
 import 'package:one11_group/core/utils/assets_generated/assets.gen.dart';
@@ -73,7 +73,7 @@ void main() {
         await getIt.unregister<CommunityRepository>();
         getIt.registerSingleton<CommunityRepository>(repo);
         if (!guest) {
-          await getIt<AuthCubit>().signIn(
+          await getIt<AuthBloc>().signIn(
             const SessionTokens(accessToken: 'community-test'),
           );
         }
@@ -292,7 +292,7 @@ void main() {
   });
   testWidgets('sign out closes the private modal', (tester) async {
     await open(tester);
-    await getIt<AuthCubit>().signOut();
+    await getIt<AuthBloc>().signOut();
     await tester.pumpAndSettle();
     expect(find.byType(CommunitySheet), findsNothing);
     expect(tester.takeException(), isNull);

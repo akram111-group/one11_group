@@ -12,6 +12,8 @@ include: package:flutter_lints/flutter.yaml
 analyzer:
   exclude:
     - build/**
+    # Local QA captures and one-off scripts are ignored by Git.
+    - tmp/**
     # intl_utils generates untyped interpolation parameters.
     - lib/gen/localizations_generated/intl/**
     - android/**

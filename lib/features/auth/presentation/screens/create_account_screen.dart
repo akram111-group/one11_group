@@ -5,7 +5,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
 import '../../../../core/domain/entities/failures.dart';
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
@@ -17,7 +16,7 @@ import '../../../../injection.dart';
 import '../../domain/entities/registration_details.dart';
 import '../../domain/entities/registration_result.dart';
 import '../auth_destination.dart';
-import '../blocs/create_account_cubit.dart';
+import '../blocs/create_account/create_account_bloc.dart';
 import '../ui-models/create_account_input.dart';
 import '../widgets/auth_scaffold.dart';
 import '../widgets/auth_styles.dart';
@@ -56,8 +55,7 @@ class CreateAccountScreen extends StatelessWidget {
   }
 
   void _submit(BuildContext context, CreateAccountInputForm form) {
-    if (context.read<CreateAccountCubit>().state.status ==
-        RequestStatus.loading) {
+    if (context.read<CreateAccountBloc>().state is CreateAccountLoading) {
       return;
     }
     form.firstNameControl.updateValue(form.firstNameControl.value?.trim());
@@ -66,30 +64,32 @@ class CreateAccountScreen extends StatelessWidget {
     form.form.markAllAsTouched();
     if (!form.form.valid) return;
     FocusManager.instance.primaryFocus?.unfocus();
-    context.read<CreateAccountCubit>().register(
-      RegistrationDetails(
-        firstName: form.firstNameControl.value!,
-        lastName: form.lastNameControl.value!,
-        dateOfBirth: form.dateOfBirthControl.value!,
-        callingCode: form.countryControl.value!.callingCode,
-        nationalNumber: form.phoneControl.value!,
-        email: form.emailControl.value!,
-        password: form.passwordControl.value!,
-        passwordConfirmation: form.confirmPasswordControl.value!,
-        acceptedTerms: form.acceptedTermsControl.value!,
+    context.read<CreateAccountBloc>().add(
+      CreateAccountRequested(
+        RegistrationDetails(
+          firstName: form.firstNameControl.value!,
+          lastName: form.lastNameControl.value!,
+          dateOfBirth: form.dateOfBirthControl.value!,
+          callingCode: form.countryControl.value!.callingCode,
+          nationalNumber: form.phoneControl.value!,
+          email: form.emailControl.value!,
+          password: form.passwordControl.value!,
+          passwordConfirmation: form.confirmPasswordControl.value!,
+          acceptedTerms: form.acceptedTermsControl.value!,
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => getIt<CreateAccountCubit>(),
+    create: (_) => getIt<CreateAccountBloc>(),
     child: CreateAccountInputFormBuilder(
       model: const CreateAccountInput(),
       builder: (context, form, child) =>
-          BlocConsumer<CreateAccountCubit, RequestState<RegistrationResult>>(
+          BlocConsumer<CreateAccountBloc, CreateAccountState>(
             listener: (context, state) {
-              if (state.status == RequestStatus.failure) {
+              if (state is CreateAccountFailure) {
                 if (state.failure case ServerFailure(:final fieldErrors)) {
                   final controls = <String, AbstractControl<dynamic>>{
                     'name': form.firstNameControl,
@@ -113,9 +113,9 @@ class CreateAccountScreen extends StatelessWidget {
                   }
                 }
                 getIt<NavigationService>().showMessage(
-                  state.failure!.localizedMessage(context),
+                  state.failure.localizedMessage(context),
                 );
-              } else if (state.status == RequestStatus.success) {
+              } else if (state is CreateAccountSuccessful) {
                 switch (state.data!) {
                   case RegistrationCreated():
                     TextInput.finishAutofillContext();
@@ -151,11 +151,11 @@ class CreateAccountScreen extends StatelessWidget {
               },
               pinFooterToBottom: false,
               body: RegistrationCooldown(
-                until: context.read<CreateAccountCubit>().retryAt,
+                until: context.read<CreateAccountBloc>().retryAt,
                 builder: (context, seconds) => CreateAccountForm(
                   retrySeconds: seconds,
                   form: form,
-                  loading: state.status == RequestStatus.loading,
+                  loading: state is CreateAccountLoading,
                   onSubmit: () => _submit(context, form),
                   onSignIn: () => _navigate(context, AuthDestination.signIn),
                   onTerms: () => _navigate(context, AuthDestination.terms),

@@ -21,10 +21,71 @@ an existing feature. It does not invent endpoints, payloads, or routes.
 | data/repositories | Map DTOs to domain objects and failures | BaseRepositoryImpl.request / localRequest, Either<Failure, T> |
 | domain/entities | Feature values independent of Flutter/API JSON | PaginatedResult<T> |
 | domain/repositories | Contracts consumed by feature blocs | BaseRepository conventions |
-| presentation/blocs | Screen/request state and orchestration | RequestCubit<T>, PaginationCubit<T>, AuthCubit |
+| presentation/blocs | Screen/request state and orchestration | NewsDetailsBloc, NotificationsListBloc, AuthBloc |
 | presentation/ui-models | Freezed + Reactive Forms inputs | SettingsInput is a working generated example |
 | presentation/widgets | Cards, rows, dialogs, sheets, form controls | shared buttons, fields, date/file pickers, dropdowns, state widgets |
-| presentation/screens | Route, bloc lifecycle, layout, and listeners | AutoRoute, RequestBuilder, PaginationListView |
+| presentation/screens | Route, bloc lifecycle, layout, and listeners | AutoRoute, BlocBuilder, BlocConsumer |
+
+## Event-driven state
+
+Each feature Bloc owns a folder under `presentation/blocs/`. For example,
+`home/home_bloc.dart` registers handlers and includes `home_event.dart`
+and `home_state.dart` as parts. A screen can start a request with
+`context.read<HomeBloc>().add(HomeRequested())`. Use BlocListener or BlocConsumer for side effects.
+For pull to refresh, subscribe to the relevant result states before adding
+the event. The wait also completes if the screen disposes the Bloc.
+
+```dart
+final refreshed = bloc.stream
+    .where((state) => state is HomeSuccessful || state is HomeFailure || state is HomeInitial)
+    .take(1)
+    .drain<void>();
+bloc.add(HomeRequested(fresh: true));
+await refreshed;
+```
+
+Use a screen-owned BlocProvider for request flows. Inject repositories through
+named constructor parameters. Register a named handler for each event, for
+example `on<NewsDetailsFetchRequested>(_onFetchRequested)`. The handler
+takes the event and an `Emitter<NewsDetailsState>`, emits loading, awaits
+the repository and folds the result into feature-specific states. Preserve the
+preview while loading and on empty or failed responses. Treat empty data as
+a distinct outcome when the screen needs it. Use a revision check for requests
+that can overlap or be reset. Keep the repository call out of the widget.
+
+Use `NewsListBloc` for an example of a single catalogue. For a paginated
+feed see `NotificationsListBloc`. Its `PagingController` fetches server pages.
+The state tracks the visible page, read filter and pending actions. The inbox
+shows four records per screen independently of the server page size. Close
+the controller and resolve outstanding refresh requests when the Bloc closes.
+The inbox marks records individually because the current API has no bulk action.
+
+Keep the same form-scoped repository across `ApplicationIntakeOptionsBloc`,
+`ApplicationQuestionsBloc` and `ApplicationSubmissionBloc`. The repository owns
+the validated options and session revision. Apply the same rule to appointment
+options and booking. `ApplicationDocumentsBloc` handles upload and download.
+The widget handles file selection, confirmation and saving.
+
+`PasswordRecoveryBloc` owns the current step and checks which events are valid.
+Each recovery flow gets its own repository and client. `SupportAccessBloc`
+checks the authenticated session again after returning from sign-in.
+`InvoicesListBloc` and `InvoiceDetailsBloc` load data for the current account.
+
+`SettingsBloc` handles language and appearance changes from Home, Account and
+Settings. It uses the same `AppSettings` storage that supplies the language for
+API requests. Keep simple UI state such as scroll position, focus and unsent
+draft edits in the widget or reactive form.
+
+AuthBloc owns the session revision and delegates credential storage to TokenStorage.
+The notification list, unread count and push registration have independent
+event handlers. Keep private data and pending operations in memory.
+
+CountryDictionaryBloc and PropertyCountriesBloc use HydratedBloc to restore
+public country data for the configured API base URL. They revalidate on open,
+preserve cached data during an offline refresh and ignore malformed entries.
+Only successful states serialize data. An empty result replaces stale entries.
+Initialize storage before creating a hydrated Bloc. Use MemoryBlocStorage
+for isolated widget tests.
 
 ## API and repository conventions
 
@@ -43,8 +104,7 @@ is not treated as proof that the API is reachable.
 
 Dio supplies 30-second connect/send/receive timeouts and the current EN/AR language
 header. Per-request `CancelToken` and options can be passed through Retrofit when
-needed. `RequestCubit` prevents stale results updating a screen; it does not cancel
-the underlying network operation. Dispose screen-owned blocs with BlocProvider.
+needed. Ignoring a stale response leaves the underlying network request running. Dispose screen-owned blocs with BlocProvider.
 Use lazy singletons only for genuinely shared state and register a disposal method.
 
 ## Session and protected routes
@@ -52,7 +112,7 @@ Use lazy singletons only for genuinely shared state and register a disposal meth
 After a real login, map its response to `SessionTokens` and call:
 
 ```dart
-await getIt<AuthCubit>().signIn(tokens);
+await getIt<AuthBloc>().signIn(tokens);
 ```
 
 `TokenStorage` serializes secure reads/writes. SharedPreferences never holds tokens.
@@ -68,7 +128,7 @@ contract is known; there is no guessed refresh URL or automatic replay of writes
 
 Attach `getIt<AuthGuard>()` to protected AutoRoute entries. The guard restores the
 session and denies unauthenticated navigation. When the login feature exists, add
-its redirect flow and listen to AuthCubit to remove protected screens on logout.
+its redirect flow and listen to AuthBloc to remove protected screens on logout.
 Call `signOut()` for explicit logout. Clear any future user-specific caches there,
 and unregister device push tokens with the backend before logout when required.
 
@@ -92,9 +152,9 @@ Use `BaseElevatedButton` primary/outline/destructive variants for actions and it
 loading flag to prevent duplicate submission. Use `BaseSheet.show` and
 `CustomLayoutDialog.show` for shared surfaces. Feature-specific dialogs/sheets
 should have private constructors and static show methods with explicit callbacks.
-Use `RequestBuilder`, `BaseEmptyWidget`, `BaseErrorWidget`, and `PaginationListView`
-for loading/error/empty/retry/refresh states. Pagination starts when the feature
-calls `refresh()` or `loadMore()`; the list does not silently start requests in build.
+Render feature-specific states through `BlocBuilder` or `BlocConsumer`. Use
+`BaseEmptyWidget` and `BaseErrorWidget` where appropriate. Start the first load
+from a provider or lifecycle callback. Send a typed event for retries and refreshes.
 Use `NavigationService.showMessage` for app-level messages.
 
 Keep all visible text in both ARBs. Use `context.colors`, typography helpers,

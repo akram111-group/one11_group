@@ -1,7 +1,7 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
+
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/widgets/base_empty_widget.dart';
@@ -13,12 +13,12 @@ import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../../../injection.dart';
 import '../../data/repositories/application_task_answers.dart';
 import '../../domain/entities/application.dart';
-import 'application_answer_screen.dart';
-import '../../domain/repositories/applications_repository.dart';
+import '../blocs/application_details/application_details_bloc.dart';
 import '../widgets/application_components.dart';
-import '../widgets/application_session.dart';
 import '../widgets/application_items_panel.dart';
+import '../widgets/application_session.dart';
 import '../widgets/applications_styles.dart';
+import 'application_answer_screen.dart';
 
 @RoutePage()
 class ApplicationDetailScreen extends StatelessWidget {
@@ -31,13 +31,13 @@ class ApplicationDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) => ApplicationSession(
     builder: (authenticated) => BlocProvider(
       create: (_) {
-        final cubit = RequestCubit<ApplicationRecord>();
+        final bloc = getIt<ApplicationDetailsBloc>();
         if (authenticated) {
-          cubit.run(
-            () => getIt<ApplicationsRepository>().getApplication(applicationId),
+          bloc.add(
+            ApplicationDetailsFetchRequested(applicationId: applicationId),
           );
         }
-        return cubit;
+        return bloc;
       },
       child: _ApplicationDetail(
         id: applicationId,
@@ -145,9 +145,17 @@ class _ApplicationDetailState extends State<_ApplicationDetail> {
 
   Future<void> _refresh() async {
     if (widget.authenticated) {
-      await context.read<RequestCubit<ApplicationRecord>>().run(
-        () => getIt<ApplicationsRepository>().getApplication(widget.id),
-      );
+      final bloc = context.read<ApplicationDetailsBloc>();
+      final completed = bloc.stream
+          .where(
+            (state) =>
+                state is ApplicationDetailsSuccessful ||
+                state is ApplicationDetailsFailure,
+          )
+          .take(1)
+          .drain<void>();
+      bloc.add(ApplicationDetailsFetchRequested(applicationId: widget.id));
+      await completed;
     }
   }
 
@@ -194,11 +202,10 @@ class _ApplicationDetailState extends State<_ApplicationDetail> {
   @override
   Widget build(
     BuildContext context,
-  ) => BlocBuilder<RequestCubit<ApplicationRecord>, RequestState<ApplicationRecord>>(
+  ) => BlocBuilder<ApplicationDetailsBloc, ApplicationDetailsState>(
     builder: (context, state) {
       final item = state.data;
-      final failed =
-          widget.authenticated && state.status == RequestStatus.failure;
+      final failed = widget.authenticated && state is ApplicationDetailsFailure;
       return ColoredBox(
         key: const ValueKey('application-detail-screen'),
         color: context.colors.surface,

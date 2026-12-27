@@ -10,13 +10,12 @@ import 'package:one11_group/core/data/utils/configuration.dart';
 import 'package:one11_group/core/data/utils/network/interceptor/auth_interceptor.dart';
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
-import 'package:one11_group/core/presentation/blocs/request/request_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/features/auth/data/datasources/remote/auth_remote_datasource.dart';
 import 'package:one11_group/features/auth/data/repositories/registration_repository_impl.dart';
 import 'package:one11_group/features/auth/domain/entities/registration_details.dart';
 import 'package:one11_group/features/auth/domain/entities/registration_result.dart';
-import 'package:one11_group/features/auth/presentation/blocs/create_account_cubit.dart';
+import 'package:one11_group/features/auth/presentation/blocs/create_account/create_account_bloc.dart';
 import 'package:one11_group/features/auth/presentation/ui-models/create_account_input.dart';
 
 class _Configuration implements Configuration {
@@ -91,7 +90,7 @@ void main() {
   late _Adapter adapter;
   late Dio dio;
   late TokenStorage storage;
-  late AuthCubit auth;
+  late AuthBloc auth;
   late RegistrationRepositoryImpl repository;
 
   RegistrationDetails details({String? nationality, PlatformFile? image}) =>
@@ -112,7 +111,7 @@ void main() {
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
     storage = TokenStorage(const FlutterSecureStorage());
-    auth = AuthCubit(storage);
+    auth = AuthBloc(storage: storage);
     adapter = _Adapter();
     dio = Dio(
       BaseOptions(
@@ -272,19 +271,28 @@ void main() {
       adapter.body = {
         'message': 'Too many registration attempts. Please try again later.',
       };
-      final cubit = CreateAccountCubit(repository, auth);
-      addTearDown(cubit.close);
-      await cubit.register(details());
-      expect(cubit.state.status, RequestStatus.failure);
+      final bloc = CreateAccountBloc(
+        registrationRepository: repository,
+        session: auth,
+      );
+      addTearDown(bloc.close);
+      bloc.add(CreateAccountRequested(details()));
+      await bloc.stream.firstWhere(
+        (s) => s is CreateAccountSuccessful || s is CreateAccountFailure,
+      );
+      expect(bloc.state, isA<CreateAccountFailure>());
       expect(
-        (cubit.state.failure as ServerFailure).retryAfter,
+        (bloc.state.failure as ServerFailure).retryAfter,
         const Duration(seconds: 90),
       );
       expect(
-        cubit.retryAt!.difference(DateTime.now()).inSeconds,
+        bloc.retryAt!.difference(DateTime.now()).inSeconds,
         greaterThanOrEqualTo(89),
       );
-      await cubit.register(details());
+      final failure = bloc.state;
+      bloc.add(CreateAccountRequested(details()));
+      await pumpEventQueue();
+      expect(bloc.state, same(failure));
       expect(adapter.calls, 1);
     },
   );
@@ -292,14 +300,23 @@ void main() {
   test('a short Retry-After still waits the documented minute', () async {
     adapter.status = 429;
     adapter.headers['retry-after'] = ['5'];
-    final cubit = CreateAccountCubit(repository, auth);
-    addTearDown(cubit.close);
-    await cubit.register(details());
+    final bloc = CreateAccountBloc(
+      registrationRepository: repository,
+      session: auth,
+    );
+    addTearDown(bloc.close);
+    bloc.add(CreateAccountRequested(details()));
+    await bloc.stream.firstWhere(
+      (s) => s is CreateAccountSuccessful || s is CreateAccountFailure,
+    );
     expect(
-      cubit.retryAt!.difference(DateTime.now()).inSeconds,
+      bloc.retryAt!.difference(DateTime.now()).inSeconds,
       greaterThanOrEqualTo(59),
     );
-    await cubit.register(details());
+    final failure = bloc.state;
+    bloc.add(CreateAccountRequested(details()));
+    await pumpEventQueue();
+    expect(bloc.state, same(failure));
     expect(adapter.calls, 1);
   });
 

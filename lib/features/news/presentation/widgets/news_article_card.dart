@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../../../core/presentation/widgets/custom_spin_kit_pulse.dart';
+import '../../../../core/presentation/widgets/based_custom_network_image_widget.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
@@ -50,7 +50,7 @@ class NewsArticleCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12.0.r),
         child: SizedBox.square(
           dimension: 84.0.wMin,
-          child: NewsArticleImage(article: article),
+          child: NewsArticleImage(article: article, thumbnailSize: 84.0.wMin),
         ),
       );
       return Semantics(
@@ -155,7 +155,12 @@ class NewsArticleCard extends StatelessWidget {
 }
 
 class NewsArticleImage extends StatelessWidget {
-  const NewsArticleImage({required this.article, super.key});
+  const NewsArticleImage({
+    required this.article,
+    this.thumbnailSize,
+    super.key,
+  });
+  final double? thumbnailSize;
   final NewsArticle article;
   @override
   Widget build(BuildContext context) {
@@ -170,16 +175,20 @@ class NewsArticleImage extends StatelessWidget {
     );
     final uri = article.image;
     if (uri == null) return fallback();
-    return Image(
-      image: uri.scheme == 'asset'
-          ? AssetImage(uri.path)
-          : NetworkImage(uri.toString()),
-      frameBuilder: uri.scheme == 'asset'
-          ? null
-          : CustomSpinKitPulse.imageFrame,
-      fit: BoxFit.cover,
-      excludeFromSemantics: true,
-      errorBuilder: (_, error, stack) => fallback(),
+    if (uri.scheme == 'asset') {
+      return Image.asset(
+        uri.path,
+        fit: BoxFit.cover,
+        excludeFromSemantics: true,
+        errorBuilder: (_, _, _) => fallback(),
+      );
+    }
+    return BaseNetworkImage(
+      url: uri.toString(),
+      thumbnail: thumbnailSize != null,
+      width: thumbnailSize,
+      height: thumbnailSize,
+      errorBuilder: (_) => fallback(),
     );
   }
 }

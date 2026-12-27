@@ -1,27 +1,28 @@
 import 'dart:async';
 
+import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:auto_route/auto_route.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 
-import '../core/data/utils/app_settings.dart';
-import '../core/presentation/blocs/auth/auth_cubit.dart';
+import '../core/data/utils/configuration.dart';
+import '../core/presentation/blocs/auth/auth_bloc.dart';
 import '../core/presentation/routes/app_router.dart';
 import '../core/presentation/routes/navigation_service.dart';
+import '../core/theme/app_system_ui.dart';
+import '../core/theme/app_theme.dart';
+import '../core/theme/dimensions.dart';
+import '../core/utils/app_links/app_links_utils.dart';
+import '../core/utils/ext/build_context_ext.dart';
 import '../core/utils/forms/validators/max_platform_file_size_validator.dart';
 import '../core/utils/forms/validators/password_pattern_validator.dart';
 import '../core/utils/forms/validators/url_validator.dart';
-import '../core/theme/app_theme.dart';
-import '../core/theme/app_system_ui.dart';
-import '../core/theme/dimensions.dart';
-import '../core/utils/ext/build_context_ext.dart';
-import '../core/utils/app_links/app_links_utils.dart';
-import '../core/data/utils/configuration.dart';
 import '../features/account/domain/entities/pin_reset_token.dart';
 import '../features/account/presentation/screens/account_security_screen.dart';
+import '../features/settings/presentation/blocs/settings/settings_bloc.dart';
 import '../gen/localizations_generated/l10n.dart';
 import '../injection.dart';
 
@@ -37,7 +38,7 @@ class _AppState extends State<App> {
   late final _routerConfig = _router.config(
     navigatorObservers: () => [AutoRouteObserver()],
   );
-  final _settings = getIt<AppSettings>();
+  final _settings = getIt<SettingsBloc>();
   StreamSubscription<Uri>? _linkSubscription;
   bool _resetLinkOpen = false;
 
@@ -93,7 +94,7 @@ class _AppState extends State<App> {
   }
 
   Future<void> _restoreSession() async {
-    final auth = getIt<AuthCubit>();
+    final auth = getIt<AuthBloc>();
     if (auth.state != AuthStatus.unknown) return;
     try {
       await auth.restore();
@@ -116,22 +117,32 @@ class _AppState extends State<App> {
     designSize: const Size(AppDimens.designWidth, AppDimens.designHeight),
     minTextAdapt: true,
     splitScreenMode: true,
-    builder: (context, child) => ListenableBuilder(
-      listenable: _settings,
-      builder: (context, child) => MaterialApp.router(
+    builder: (context, child) => BlocConsumer<SettingsBloc, SettingsState>(
+      bloc: _settings,
+      listenWhen: (_, state) => state is SettingsSaveFailure,
+      listener: (_, state) {
+        final messenger =
+            getIt<NavigationService>().messengerKey.currentContext;
+        if (messenger != null) {
+          getIt<NavigationService>().showMessage(
+            messenger.l10n.something_went_wrong_message,
+          );
+        }
+      },
+      builder: (context, settings) => MaterialApp.router(
         scaffoldMessengerKey: getIt<NavigationService>().messengerKey,
         onGenerateTitle: (context) => context.l10n.app_name,
         debugShowCheckedModeBanner: false,
         theme: AppTheme.provideThemeData(
-          language: _settings.language,
+          language: settings.language,
           brightness: Brightness.light,
         ),
         darkTheme: AppTheme.provideThemeData(
-          language: _settings.language,
+          language: settings.language,
           brightness: Brightness.dark,
         ),
-        themeMode: _settings.themeMode,
-        locale: _settings.language.asLocale,
+        themeMode: settings.themeMode,
+        locale: settings.language.asLocale,
         localizationsDelegates: const [
           AppLocalizations.delegate,
           GlobalMaterialLocalizations.delegate,

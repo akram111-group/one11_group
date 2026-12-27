@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,6 +30,7 @@ void main() {
     WidgetTester tester, {
     LanguageEnum language = LanguageEnum.english,
     ThemeMode theme = ThemeMode.light,
+    bool settleRoute = true,
   }) async {
     await pumpAuthApp(
       tester,
@@ -36,6 +38,7 @@ void main() {
       language: language,
       theme: theme,
       afterInjection: fixture.install,
+      settleRoute: settleRoute,
     );
   }
 
@@ -84,12 +87,22 @@ void main() {
       fixture.adapter.handler = (_) async => HomeFixtureAdapter.json({
         'services': [for (final row in HomeFixtureAdapter.cards) {...row, 'mobile_image': 'https://cdn.example.com/white-illustration.webp'}],
       });
-      await open(tester);
+      // Inspect the layout while the mocked CDN images are still loading.
+      await open(tester, settleRoute: false);
+      final first = find.byKey(const ValueKey('home-service-citizenship'));
+      for (var i = 0; i < 20 && first.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(first, findsOneWidget);
       for (final key in ['citizenship','attestation','realEstate','visa']) {
         final card = find.byKey(ValueKey('home-service-$key'));
         final image = find.descendant(of: card, matching: find.byType(Image));
         expect(tester.widget<Image>(image).fit, BoxFit.contain);
-        expect((tester.widget<Image>(image).image as NetworkImage).url, 'https://cdn.example.com/white-illustration.webp');
+        final provider = tester.widget<Image>(image).image as ResizeImage;
+        expect(provider.policy, ResizeImagePolicy.fit);
+        final cached = provider.imageProvider as CachedNetworkImageProvider;
+        expect(cached.url, 'https://cdn.example.com/white-illustration.webp');
+        expect(cached.cacheKey, cached.url);
         final media = find.descendant(of: card, matching: find.byType(AspectRatio));
         expect(tester.getRect(media).bottom, lessThanOrEqualTo(tester.getRect(find.byKey(ValueKey('home-service-panel-$key'))).top));
       }

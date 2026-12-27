@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+
 import '../../../../core/data/utils/app_info.dart';
-import '../../../../core/data/utils/app_settings.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../../../injection.dart';
 import '../../../safety_box/domain/entities/safety_box_pin_status.dart';
+import '../../../settings/presentation/blocs/settings/settings_bloc.dart';
 import '../../domain/entities/account_overview.dart';
 import '../account_destination.dart';
 import 'account_profile_card.dart';
@@ -51,7 +52,7 @@ class _AccountContentState extends State<AccountContent> {
   Widget build(BuildContext context) {
     final a = Assets.icons.svg.account;
     final data = widget.overview;
-    final settings = getIt<AppSettings>();
+    final settings = getIt<SettingsBloc>();
     AccountSettingsRow row(
       AccountDestination destination,
       String label,

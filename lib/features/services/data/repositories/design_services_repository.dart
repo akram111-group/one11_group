@@ -13,6 +13,7 @@ class DesignServicesRepository implements ServicesRepository {
     ServiceCategory? category,
     List<ServiceCategory>? categories,
     bool fresh = false,
+    Future<void>? cancelled,
   }) async => Right(filter(_content.read(), query, category));
 
   static ServiceCatalogue filter(

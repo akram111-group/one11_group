@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
-import 'package:one11_group/core/data/utils/app_settings.dart';
+import 'package:one11_group/features/settings/presentation/blocs/settings/settings_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/core/utils/app_share_utils.dart';
 import 'package:one11_group/core/utils/launcher_utils.dart';
@@ -18,14 +18,18 @@ void main() {
     tester,
   ) async {
     await startFixtureApp();
-    final settings = getIt<AppSettings>();
+    final settings = getIt<SettingsBloc>();
     final language = settings.language, theme = settings.themeMode;
     addTearDown(() async {
-      await settings.setLanguage(language);
-      await settings.setThemeMode(theme);
+      settings.add(SettingsLanguageChanged(language));
+      await settings.stream.first;
+      settings.add(SettingsThemeChanged(theme));
+      await settings.stream.first;
     });
-    await settings.setLanguage(LanguageEnum.english);
-    await settings.setThemeMode(ThemeMode.light);
+    settings.add(SettingsLanguageChanged(LanguageEnum.english));
+    await settings.stream.first;
+    settings.add(SettingsThemeChanged(ThemeMode.light));
+    await settings.stream.first;
     final share = VisaShareFixture(), launcher = VisaLauncherFixture();
     await getIt.unregister<AppShareUtils>();
     getIt.registerSingleton<AppShareUtils>(share);
@@ -78,8 +82,10 @@ void main() {
     await tap('visa-choice-AE');
     await tap('visa-check');
     expect(find.text('Visa required'), findsOneWidget);
-    await settings.setLanguage(LanguageEnum.arabic);
-    await settings.setThemeMode(ThemeMode.dark);
+    settings.add(SettingsLanguageChanged(LanguageEnum.arabic));
+    await settings.stream.first;
+    settings.add(SettingsThemeChanged(ThemeMode.dark));
+    await settings.stream.first;
     await tester.pumpAndSettle();
     await binding.takeScreenshot('visa-requirements-$platform-ar-dark');
     await reveal('visa-help-apply');

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:dartz/dartz.dart' hide State;
 import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/widgets/base_error_widget.dart';
 import 'package:one11_group/features/safety_box/domain/entities/safety_box_pin_status.dart';
 import 'package:one11_group/features/safety_box/domain/repositories/safety_box_repository.dart';
@@ -67,7 +67,7 @@ void main() {
           await getIt.unregister<SafetyBoxRepository>();
           getIt.registerSingleton<SafetyBoxRepository>(repository);
         }
-        await getIt<AuthCubit>().signIn(
+        await getIt<AuthBloc>().signIn(
           const SessionTokens(accessToken: 'test-session'),
         );
       },
@@ -282,8 +282,11 @@ void main() {
       scroll.position.jumpTo(20);
       await tester.pumpAndSettle();
       final safe = find.byKey(const ValueKey('home-safety-box'));
+      final tapPosition = tester.getCenter(safe);
       await tester.tap(safe);
-      await tester.tap(safe);
+      // The first tap can already have put a modal barrier over the button.
+      // Repeat the physical tap without targeting an obscured widget.
+      await tester.tapAt(tapPosition);
       await tester.pumpAndSettle();
       expect(find.byType(SafetyBoxSheet), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('safety-box-close')));

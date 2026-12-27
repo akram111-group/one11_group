@@ -9,7 +9,7 @@ import 'package:one11_group/core/data/utils/network/interceptor/auth_interceptor
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
 import 'package:one11_group/core/domain/repositories/portal_access_repository.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/features/account/domain/entities/account_overview.dart';
 import 'package:one11_group/features/account/domain/repositories/account_repository.dart';
 import 'package:one11_group/features/community/data/datasources/community_remote_datasource.dart';
@@ -58,7 +58,7 @@ Map<String, Object?> communityBody({
 };
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  late AuthCubit auth;
+  late AuthBloc auth;
   late TokenStorage storage;
   late _Account account;
   late PortalAccessRepositoryImpl access;
@@ -69,7 +69,7 @@ void main() {
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
     storage = TokenStorage(const FlutterSecureStorage());
-    auth = AuthCubit(storage);
+    auth = AuthBloc(storage: storage);
     await auth.signIn(const SessionTokens(accessToken: 'fixture-token'));
     account = _Account();
     access = PortalAccessRepositoryImpl(auth, account);

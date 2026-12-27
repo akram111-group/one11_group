@@ -5,7 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/features/appointments/data/services/appointments_clock.dart';
 import 'package:one11_group/features/appointments/domain/entities/appointment.dart';
@@ -99,7 +99,7 @@ void main() {
     getIt<Dio>().httpClientAdapter = http;
     await getIt.unregister<AppointmentsClock>();
     getIt.registerSingleton<AppointmentsClock>(clock);
-    await getIt<AuthCubit>().signIn(
+    await getIt<AuthBloc>().signIn(
       const SessionTokens(accessToken: 'fixture-only'),
     );
   }
@@ -234,7 +234,7 @@ void main() {
         expect((await repo.submit(slot(original: existing))).isLeft(), isTrue);
         calendar.events.clear();
         expect((await repo.submit(slot(original: existing))).isLeft(), isTrue);
-        await getIt<AuthCubit>().signOut();
+        await getIt<AuthBloc>().signOut();
         expect((await repo.options()).isLeft(), isTrue);
         expect((await repo.submit(slot())).isLeft(), isTrue);
         expect(puts(), isEmpty);
@@ -254,7 +254,7 @@ void main() {
       };
       final result = repo.submit(slot());
       await check.future;
-      await getIt<AuthCubit>().signOut();
+      await getIt<AuthBloc>().signOut();
       resume.complete();
       expect((await result).isLeft(), isTrue);
       expect(puts(), isEmpty);
@@ -367,7 +367,7 @@ void main() {
       expect(puts().single.path, 'appointments/21');
       expect(find.textContaining('لم يُقبل طلبك'), findsOneWidget);
       expect(key('booking-form'), findsOneWidget);
-      await getIt<AuthCubit>().signOut();
+      await getIt<AuthBloc>().signOut();
       await tester.pumpAndSettle();
       expect(key('booking-form'), findsNothing);
       expect(find.textContaining('تأشيرة اختبار'), findsNothing);

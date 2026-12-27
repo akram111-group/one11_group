@@ -27,7 +27,9 @@ abstract class ServicesRemoteDataSource {
   Future<HttpResponse<dynamic>> dictionary();
 
   @GET('services/category')
-  Future<HttpResponse<dynamic>> categories();
+  Future<HttpResponse<dynamic>> categories(
+    @CancelRequest() CancelToken? cancelToken,
+  );
 
   // Without limit the API returns the entire filtered catalogue.
   @GET('services')
@@ -35,5 +37,6 @@ abstract class ServicesRemoteDataSource {
     @Query('search') String? search,
     @Query('category') String? category,
     @Query('fresh') int? fresh,
+    @CancelRequest() CancelToken? cancelToken,
   );
 }

@@ -7,7 +7,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/core/utils/media_picker_utils.dart';
 import 'package:one11_group/features/applications/data/models/application_progress.dart';
@@ -204,7 +204,7 @@ void main() {
     );
     await getIt.unregister<ApplicationFilePicker>();
     getIt.registerSingleton<ApplicationFilePicker>(picker);
-    await getIt<AuthCubit>().signIn(
+    await getIt<AuthBloc>().signIn(
       const SessionTokens(accessToken: 'test-only'),
     );
   }
@@ -287,7 +287,7 @@ void main() {
       expect((await files.upload('42', pdf, task: task)).isLeft(), isTrue);
       stages = [];
       expect((await files.upload('41', pdf, task: task)).isLeft(), isTrue);
-      await getIt<AuthCubit>().signOut();
+      await getIt<AuthBloc>().signOut();
       expect((await files.upload('41', pdf, task: task)).isLeft(), isTrue);
       expect(writes(), isEmpty);
     },
@@ -519,7 +519,7 @@ void main() {
         await answers.submit('41', task, slot: slot),
         AnswerResult.unavailable,
       );
-      await getIt<AuthCubit>().signOut();
+      await getIt<AuthBloc>().signOut();
       expect(
         await answers.submit('41', task, slot: slot),
         AnswerResult.changed,
@@ -704,7 +704,7 @@ void main() {
     expect(find.text('Private draft'), findsOneWidget);
     expect(find.text('Private error'), findsNothing);
     expect(key('task-review'), findsOneWidget);
-    await getIt<AuthCubit>().signOut();
+    await getIt<AuthBloc>().signOut();
     await tester.pumpAndSettle();
     expect(find.text('Private draft'), findsNothing);
     expect(key('task-review'), findsNothing);
@@ -1011,7 +1011,7 @@ void main() {
       expect(find.text('https://we.tl/t-draft'), findsOneWidget);
       expect(find.text('https://we.tl/t-edited'), findsNothing);
       await tap(tester, 'member-edit-0');
-      await getIt<AuthCubit>().signOut();
+      await getIt<AuthBloc>().signOut();
       await tester.pumpAndSettle();
       expect(find.text('https://we.tl/t-draft'), findsNothing);
       expect(key('member-save'), findsNothing);

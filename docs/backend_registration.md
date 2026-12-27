@@ -26,7 +26,7 @@ separate integration and will initiate verification according to its contract.
 Following `mutant_biometrics`, the implementation uses a Freezed request model,
 an `AuthRemoteDataSource` interface and Retrofit implementation, a domain
 repository interface, an injectable repository implementation and shared
-failure mapping. One11's existing `CreateAccountCubit` and request states keep
+failure mapping. One11's existing `CreateAccountBloc` and request states keep
 presentation and session lifecycle handling consistent with the current app.
 Backend field names and multipart construction stay in the data layer.
 
@@ -66,7 +66,7 @@ cooldown. Its state updates as fields are completed, cleared or corrected.
 | Existing email/mobile | Same generic field mapping; no hard-coded assumptions about backend message wording |
 | Weak password/mismatched confirmation | Local validation plus server field-error support |
 | 400 transaction/upload/notification exception | Generic failure; raw exception/SQL/configuration text is not displayed |
-| 429 | Display the backend message and a localised countdown; disable submission and guard direct Cubit calls for at least 60 seconds, respecting a longer numeric `Retry-After` |
+| 429 | Display the backend message and a localised countdown; disable submission and guard direct Bloc calls for at least 60 seconds, respecting a longer numeric `Retry-After` |
 | Timeout/offline/cancellation/server error | Existing shared failure mapping; no automatic retry of account creation |
 | Unexpected/empty success envelope | Failure; never treat it as successful account creation |
 

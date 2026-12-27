@@ -1,7 +1,6 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../../../core/presentation/widgets/custom_spin_kit_pulse.dart';
+import '../../../../core/presentation/widgets/based_custom_network_image_widget.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
@@ -26,9 +25,15 @@ class CalculatorProgrammeCard extends StatelessWidget {
         category = CalculatorStyles.category(context, programme),
         price = CalculatorStyles.price(context, programme);
     final image = programme.image;
-    final ImageProvider provider = image.scheme == 'asset'
-        ? AssetImage(image.path)
-        : CachedNetworkImageProvider(image.toString());
+    Widget fallback(BuildContext context) => Container(
+      height: 125.0.hMax,
+      color: context.colors.accountCardSurface,
+      alignment: Alignment.center,
+      child: Icon(
+        Icons.image_outlined,
+        color: context.colors.accountSupportingText,
+      ),
+    );
     return Semantics(
       button: true,
       enabled: onSelected != null,
@@ -83,25 +88,21 @@ class CalculatorProgrammeCard extends StatelessWidget {
                       else
                         Opacity(
                           opacity: selected ? 1 : 0.75,
-                          child: Image(
-                            image: provider,
-                            frameBuilder: image.scheme == 'asset'
-                                ? null
-                                : CustomSpinKitPulse.imageFrame,
-                            height: 125.0.hMax,
-                            fit: image.scheme == 'asset'
-                                ? BoxFit.cover
-                                : BoxFit.contain,
-                            errorBuilder: (_, _, _) => Container(
-                              height: 125.0.hMax,
-                              color: context.colors.accountCardSurface,
-                              alignment: Alignment.center,
-                              child: Icon(
-                                Icons.image_outlined,
-                                color: context.colors.accountSupportingText,
-                              ),
-                            ),
-                          ),
+                          child: image.scheme == 'asset'
+                              ? Image.asset(
+                                  image.path,
+                                  height: 125.0.hMax,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, _, _) =>
+                                      fallback(context),
+                                )
+                              : BaseNetworkImage(
+                                  url: image.toString(),
+                                  thumbnail: true,
+                                  height: 125.0.hMax,
+                                  fit: BoxFit.contain,
+                                  errorBuilder: fallback,
+                                ),
                         ),
                       Flexible(
                         fit: FlexFit.loose,

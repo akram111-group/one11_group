@@ -5,7 +5,7 @@ import '../../../../core/data/repositories/base_repository_impl.dart';
 import '../../../../core/data/utils/network/interceptor/auth_interceptor.dart';
 import '../../../../core/domain/entities/failures.dart';
 import '../../../../core/domain/repositories/portal_access_repository.dart';
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../domain/entities/appointment.dart';
 import '../../domain/repositories/appointments_repository.dart';
 import '../datasources/appointments_remote_datasource.dart';
@@ -13,7 +13,7 @@ import '../models/appointment_model.dart';
 
 typedef _Events = Either<Failure, List<Appointment>>;
 
-/// One instance per AppointmentsCubit. Calendar, selected day and List share
+/// One instance per AppointmentsBloc. Calendar, selected day and List share
 /// a single authenticated response, discarded with the screen/session.
 @Injectable(as: AppointmentsRepository)
 class AppointmentsRepositoryImpl extends BaseRepositoryImpl
@@ -22,7 +22,7 @@ class AppointmentsRepositoryImpl extends BaseRepositoryImpl
     : _revision = auth.revision;
 
   final AppointmentsRemoteDataSource remote;
-  final AuthCubit auth;
+  final AuthBloc auth;
   final PortalAccessRepository access;
   final int _revision;
   List<Appointment>? _events;

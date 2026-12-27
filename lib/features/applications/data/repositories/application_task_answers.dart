@@ -3,7 +3,7 @@ import 'package:injectable/injectable.dart';
 
 import '../../../../core/data/utils/api_fields.dart';
 import '../../../../core/data/utils/network/interceptor/auth_interceptor.dart';
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../appointments/data/services/appointments_clock.dart';
 import '../../../appointments/domain/entities/appointment.dart';
 import '../../domain/entities/application.dart';
@@ -19,7 +19,7 @@ class ApplicationTaskAnswers {
 
   final Dio _dio;
   final ApplicationsRepository _apps;
-  final AuthCubit _auth;
+  final AuthBloc _auth;
   final AppointmentsClock _clock;
   final int _revision;
   bool _busy = false;

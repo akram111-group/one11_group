@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/features/account/domain/entities/safety_box_pin.dart';
 import 'package:one11_group/features/safety_box/domain/entities/save_box_file.dart';
@@ -87,7 +87,7 @@ void main() {
       tester,
       route: const SaveBoxRoute(),
       afterInjection: () async {
-        await getIt<AuthCubit>().signIn(
+        await getIt<AuthBloc>().signIn(
           const SessionTokens(accessToken: 'test-session'),
         );
         await getIt.unregister<SaveBoxRepository>();

@@ -6,12 +6,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/core/presentation/widgets/base_error_widget.dart';
 import 'package:one11_group/features/appointments/data/services/appointments_clock.dart';
 import 'package:one11_group/features/appointments/domain/repositories/appointments_repository.dart';
-import 'package:one11_group/features/appointments/presentation/blocs/appointments_cubit.dart';
+import 'package:one11_group/features/appointments/presentation/blocs/appointments/appointments_bloc.dart';
 import 'package:one11_group/features/appointments/presentation/widgets/appointment_item.dart';
 import 'package:one11_group/features/appointments/presentation/widgets/appointments_view_tabs.dart';
 import 'package:one11_group/features/home/presentation/widgets/home_bottom_navigation.dart';
@@ -50,7 +50,7 @@ void main() {
           clock ?? AppointmentsFixtureClock(),
         );
         if (!guest) {
-          await getIt<AuthCubit>().signIn(
+          await getIt<AuthBloc>().signIn(
             const SessionTokens(accessToken: 'appointments-test-only'),
           );
         }
@@ -107,9 +107,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  AppointmentsCubit cubit(WidgetTester tester) => tester
+  AppointmentsBloc bloc(WidgetTester tester) => tester
       .element(find.byType(AppointmentsViewTabs))
-      .read<AppointmentsCubit>();
+      .read<AppointmentsBloc>();
   for (final size in [
     const Size(280, 653),
     const Size(320, 568),
@@ -207,13 +207,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(day);
     await tester.pumpAndSettle();
-    expect(cubit(tester).state.selectedDay.day, 12);
+    expect(bloc(tester).state.selectedDay.day, 12);
     expect(find.text('CBI consultation'), findsOneWidget);
     await top(tester);
     await tester.tap(find.byKey(const ValueKey('appointments-next-month')));
     await tester.pumpAndSettle();
     expect(find.text('November 2026'), findsOneWidget);
-    expect(cubit(tester).state.selectedDay.day, 12);
+    expect(bloc(tester).state.selectedDay.day, 12);
     expect(find.text('Biometrics appointment'), findsOneWidget);
   });
   testWidgets('Calendar handles four and six week months and leap February', (
@@ -225,7 +225,7 @@ void main() {
     );
     expect(find.byKey(const ValueKey('appointments-day-29')), findsOneWidget);
     expect(find.byKey(const ValueKey('appointments-day-30')), findsNothing);
-    await cubit(tester).moveMonth(-23);
+    bloc(tester).add(AppointmentsMonthChanged(-23));
     await tester.pumpAndSettle();
     expect(find.text('March 2026'), findsOneWidget);
     expect(find.byKey(const ValueKey('appointments-day-31')), findsOneWidget);
@@ -236,7 +236,7 @@ void main() {
           find.byKey(const ValueKey('appointments-day-31')),
         );
     expect(last.top - one.top, greaterThan(240));
-    await cubit(tester).moveMonth(-61);
+    bloc(tester).add(AppointmentsMonthChanged(-61));
     await tester.pumpAndSettle();
     expect(find.text('February 2021'), findsOneWidget);
     expect(find.byKey(const ValueKey('appointments-day-28')), findsOneWidget);
@@ -263,12 +263,12 @@ void main() {
       );
       expect(find.text('SEPT'), findsOneWidget);
       await mode(tester, false);
-      expect(cubit(tester).state.selectedDay.day, 30);
-      await cubit(tester).selectDay(DateTime.utc(2026, 10, 12));
+      expect(bloc(tester).state.selectedDay.day, 30);
+      bloc(tester).add(AppointmentsDaySelected(DateTime.utc(2026, 10, 12)));
       await tester.pumpAndSettle();
       await mode(tester, true);
       await mode(tester, false);
-      expect(cubit(tester).state.selectedDay.day, 12);
+      expect(bloc(tester).state.selectedDay.day, 12);
       expect(repo.listCalls, 1);
     },
   );
@@ -281,7 +281,7 @@ void main() {
     expect(repo.dayCalls, 0);
     expect(repo.listCalls, 0);
     expect(find.byKey(const ValueKey('appointments-sign-in')), findsOneWidget);
-    await getIt<AuthCubit>().signIn(
+    await getIt<AuthBloc>().signIn(
       const SessionTokens(accessToken: 'appointments-test-only'),
     );
     await tester.pumpAndSettle();
@@ -292,7 +292,7 @@ void main() {
           .listView,
       isTrue,
     );
-    await getIt<AuthCubit>().signOut();
+    await getIt<AuthBloc>().signOut();
     await tester.pumpAndSettle();
     expect(find.byType(AppointmentItem), findsNothing);
     expect(find.byKey(const ValueKey('appointments-sign-in')), findsOneWidget);
@@ -330,7 +330,7 @@ void main() {
       repo.monthFailure = null;
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
-      await cubit(tester).selectDay(DateTime.utc(2026, 10, 30));
+      bloc(tester).add(AppointmentsDaySelected(DateTime.utc(2026, 10, 30)));
       await tester.pumpAndSettle();
       expect(find.text('Private wealth review'), findsOneWidget);
       repo.listFailure = const ServerFailure(
@@ -345,7 +345,7 @@ void main() {
       repo.listFailure = const ServerFailure(
         errorCode: ServerErrorCode.timeout,
       );
-      await cubit(tester).loadList(refresh: true);
+      bloc(tester).add(AppointmentsListRequested(refresh: true));
       await tester.pumpAndSettle();
       expect(find.text('Private wealth review'), findsOneWidget);
       expect(tester.takeException(), isNull);

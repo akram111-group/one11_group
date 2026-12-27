@@ -7,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/core/presentation/widgets/buttons/base_elevated_button.dart';
 import 'package:one11_group/features/account/domain/entities/safety_box_pin.dart';
@@ -61,7 +61,7 @@ void main() {
         await getIt.unregister<AccountRepository>();
         getIt.registerSingleton<AccountRepository>(repository);
         if (!guest) {
-          await getIt<AuthCubit>().signIn(
+          await getIt<AuthBloc>().signIn(
             const SessionTokens(accessToken: 'pin-test'),
           );
         }
@@ -288,7 +288,7 @@ void main() {
   testWidgets('sign out removes the private PIN editor', (tester) async {
     await open(tester);
     await enter(tester, '5826', '58');
-    await getIt<AuthCubit>().signOut();
+    await getIt<AuthBloc>().signOut();
     await tester.pumpAndSettle();
     expect(find.byType(SafetyBoxPinScreen), findsNothing);
     expect(tester.takeException(), isNull);

@@ -10,8 +10,13 @@ import '../../../../core/utils/ext/screen_utils_ext.dart';
 import 'citizenship_styles.dart';
 
 class CitizenshipImage extends StatelessWidget {
-  const CitizenshipImage({required this.image, super.key});
+  const CitizenshipImage({
+    required this.image,
+    this.thumbnail = false,
+    super.key,
+  });
   final Uri image;
+  final bool thumbnail;
   @override
   Widget build(BuildContext context) => image.scheme == 'asset'
       ? Image.asset(
@@ -23,7 +28,11 @@ class CitizenshipImage extends StatelessWidget {
         )
       : image.toString().isEmpty
       ? const Icon(Icons.flag_outlined)
-      : BaseNetworkImage(url: image.toString(), fit: BoxFit.contain);
+      : BaseNetworkImage(
+          thumbnail: thumbnail,
+          url: image.toString(),
+          fit: BoxFit.contain,
+        );
 }
 
 class CitizenshipPage extends StatefulWidget {

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
-import 'package:one11_group/core/data/utils/app_settings.dart';
+import 'package:one11_group/features/settings/presentation/blocs/settings/settings_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/injection.dart';
 import 'package:one11_group/src/app.dart';
@@ -22,16 +22,24 @@ void main() {
         addTearDown(session.close);
         final api = AppointmentsBackendFixture();
         await api.install(session);
-        final settings = getIt<AppSettings>();
+        final settings = getIt<SettingsBloc>();
         final language = settings.language, theme = settings.themeMode;
         addTearDown(() async {
-          await settings.setLanguage(language);
-          await settings.setThemeMode(theme);
+          settings.add(SettingsLanguageChanged(language));
+          await settings.stream.first;
+          settings.add(SettingsThemeChanged(theme));
+          await settings.stream.first;
         });
-        await settings.setLanguage(
-          arabic ? LanguageEnum.arabic : LanguageEnum.english,
+        settings.add(
+          SettingsLanguageChanged(
+            arabic ? LanguageEnum.arabic : LanguageEnum.english,
+          ),
         );
-        await settings.setThemeMode(arabic ? ThemeMode.dark : ThemeMode.light);
+        await settings.stream.first;
+        settings.add(
+          SettingsThemeChanged(arabic ? ThemeMode.dark : ThemeMode.light),
+        );
+        await settings.stream.first;
         runApp(const App());
         await tester.pumpAndSettle();
         await getIt<AppRouter>().replaceAll([const HomeRoute()]);

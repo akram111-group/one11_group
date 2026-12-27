@@ -1,6 +1,6 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,7 +36,9 @@ void main() {
         ),
       );
       addTearDown(() => dio.close(force: true));
-      final auth = AuthCubit(TokenStorage(const FlutterSecureStorage()));
+      final auth = AuthBloc(
+        storage: TokenStorage(const FlutterSecureStorage()),
+      );
       addTearDown(auth.close);
       final repository = HomeRepositoryImpl(
         HomeRemoteDataSource(dio, config),

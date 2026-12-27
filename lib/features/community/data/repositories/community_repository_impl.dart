@@ -7,7 +7,7 @@ import '../../../../core/data/models/base_response.dart';
 import '../../../../core/data/repositories/base_repository_impl.dart';
 import '../../../../core/data/utils/configuration.dart';
 import '../../../../core/domain/entities/failures.dart';
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../account/data/datasources/profile_remote_datasource.dart';
 import '../../../account/domain/entities/profile_photo_upload.dart';
 import '../../domain/entities/community_setup.dart';
@@ -26,7 +26,7 @@ class CommunityRepositoryImpl extends BaseRepositoryImpl
   final CommunityRemoteDataSource remote;
   final ProfileRemoteDataSource profile;
   final Configuration configuration;
-  final AuthCubit auth;
+  final AuthBloc auth;
   Set<String> _nationalities = {};
   final Map<String, List<CommunityChoice>> _choices = {};
   int? _setupRevision;

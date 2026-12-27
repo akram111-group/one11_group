@@ -22,7 +22,7 @@ continues using its separate verified-OTP → public reset-password workflow.
 
 `ProfileRemoteDataSource` provides generated Retrofit methods.
 `AccountSecurityRepositoryImpl` validates responses, checks the current auth
-revision and maps failures. `AccountSecurityCubit` blocks duplicate requests.
+revision and maps failures. `AccountSecurityBloc` blocks duplicate requests.
 `AccountSecurityScreen` renders the three modes with shared account styles and
 English/Arabic strings. Secrets use transient value objects/controllers; their
 diagnostic string representations are redacted. No passwords, PINs or reset

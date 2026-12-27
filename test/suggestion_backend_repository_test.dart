@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/data/utils/network/interceptor/auth_interceptor.dart';
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
 import 'package:one11_group/features/suggestion/data/datasources/suggestion_remote_datasource.dart';
 import 'package:one11_group/features/suggestion/data/repositories/suggestion_repository_impl.dart';
@@ -78,7 +78,7 @@ void main() {
     () async {
       FlutterSecureStorage.setMockInitialValues({});
       final storage = TokenStorage(const FlutterSecureStorage());
-      final auth = AuthCubit(storage);
+      final auth = AuthBloc(storage: storage);
       addTearDown(auth.close);
       await auth.signIn(const SessionTokens(accessToken: 'fixture-private'));
       dio.interceptors.add(

@@ -78,7 +78,7 @@ Postman documents two backend limitations. Empty calendars can also represent a
 server error, and the detail endpoint needs server-side ownership checks and a
 reduced response. Mobile selection checks cannot enforce authorization on the API.
 
-AppointmentsCubit maintains month, selection, actual current date/time and
+AppointmentsBloc maintains month, selection, actual current date/time and
 independent month/day/list request states. It initially selects the next marked
 date in the current month when available. Month changes clamp the selected day
 for shorter months. Request revisions ignore stale month/day responses and
@@ -92,7 +92,7 @@ view changes, and tab changes preserve the active view and scroll.
 Guests are directed to sign-in. Calendar allows Owner, Manager, Admin, Client
 and Accounts. A fresh guard check is consumed once for the initial load.
 Guests never fetch personal appointment data. Auth status/revision changes replace
-the feature cubit, clearing private appointments and ignoring late results.
+the feature bloc, clearing private appointments and ignoring late results.
 The active Calendar/List choice survives this transition. Resume updates today
 and List classification without unexpectedly changing the selected month.
 

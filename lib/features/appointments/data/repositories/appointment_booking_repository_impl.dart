@@ -4,7 +4,7 @@ import '../../../../core/data/repositories/base_repository_impl.dart';
 import '../../../../core/data/utils/api_fields.dart';
 import '../../../../core/data/utils/network/interceptor/auth_interceptor.dart';
 import '../../../../core/domain/entities/failures.dart';
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../applications/domain/entities/application.dart';
 import '../../../applications/domain/repositories/applications_repository.dart';
 import '../../domain/entities/appointment.dart';
@@ -29,7 +29,7 @@ class AppointmentBookingRepositoryImpl extends BaseRepositoryImpl
   final AppointmentsRemoteDataSource remote;
   final ApplicationsRepository applications;
   final AppointmentsRepository calendar;
-  final AuthCubit auth;
+  final AuthBloc auth;
   final AppointmentsClock clock;
   final int _revision;
   bool _busy = false, _finished = false;

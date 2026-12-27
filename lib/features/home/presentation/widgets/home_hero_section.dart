@@ -44,178 +44,187 @@ class HomeHeroSection extends StatelessWidget {
       textStyle: action,
       elevation: 0,
     );
-    return ClipRRect(
-      borderRadius: BorderRadius.vertical(
-        bottom: Radius.circular(AppRadius.section.r),
-      ),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: _HeroPhoto(scrollController: scrollController),
-          ),
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    context.colors.blackAlpha35,
-                    context.colors.blackAlpha45,
-                    context.colors.blackAlpha60,
-                  ],
+    final inset = MediaQuery.viewPaddingOf(context).top;
+    final corners = BorderRadius.vertical(
+      bottom: Radius.circular(AppRadius.section.r),
+    );
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        // Extend only the artwork under the transparent pinned status bar.
+        Positioned.fill(
+          top: -inset,
+          child: ClipRRect(
+            borderRadius: corners,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: _HeroPhoto(scrollController: scrollController),
                 ),
-              ),
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          context.colors.blackAlpha35,
+                          context.colors.blackAlpha45,
+                          context.colors.blackAlpha60,
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(
-                height: math.max(
-                  36.35.hMax,
-                  MediaQuery.viewPaddingOf(context).top,
-                ),
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(height: math.max(0.0, 36.35.hMax - inset)),
+            Padding(
+              padding: EdgeInsetsDirectional.fromSTEB(
+                context.dimens.compactPageInset.w,
+                12.0.hMax,
+                context.dimens.compactPageInset.w - (compact ? 4 : 0),
+                16.0.hMax,
               ),
-              Padding(
-                padding: EdgeInsetsDirectional.fromSTEB(
-                  context.dimens.compactPageInset.w,
-                  12.0.hMax,
-                  context.dimens.compactPageInset.w - (compact ? 4 : 0),
-                  16.0.hMax,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Flexible(
-                      child: Assets.icons.png.home.headerLogo.image(
-                        width: 110.0.wMin,
-                        height: 36.0.wMin,
-                        fit: BoxFit.contain,
-                        semanticLabel: context.l10n.app_name,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(
+                    child: Assets.icons.png.home.headerLogo.image(
+                      width: 110.0.wMin,
+                      height: 36.0.wMin,
+                      fit: BoxFit.contain,
+                      semanticLabel: context.l10n.app_name,
+                    ),
+                  ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      HomeHeaderAction(
+                        compact: compact,
+                        tooltip: context.theme.brightness == Brightness.light
+                            ? context.l10n.home_switch_to_dark
+                            : context.l10n.home_switch_to_light,
+                        icon: assets.theme,
+                        onTap: onTheme,
+                        buttonKey: const ValueKey('home-theme'),
                       ),
-                    ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        HomeHeaderAction(
-                          compact: compact,
-                          tooltip: context.theme.brightness == Brightness.light
-                              ? context.l10n.home_switch_to_dark
-                              : context.l10n.home_switch_to_light,
-                          icon: assets.theme,
-                          onTap: onTheme,
-                          buttonKey: const ValueKey('home-theme'),
-                        ),
-                        if (!compact) SizedBox(width: 8.0.wMin),
-                        HomeHeaderAction(
-                          compact: compact,
-                          tooltip: context.l10n.home_safety_box,
-                          icon: assets.safetyBox,
-                          onTap: onSafetyBox,
-                          buttonKey: const ValueKey('home-safety-box'),
-                        ),
-                        if (!compact) SizedBox(width: 8.0.wMin),
-                        HomeHeaderAction(
-                          compact: compact,
-                          tooltip: context.l10n.home_switch_language,
-                          icon: assets.language,
-                          onTap: onLanguage,
-                          buttonKey: const ValueKey('home-language'),
-                        ),
-                        ?notificationAction,
-                      ],
-                    ),
-                  ],
-                ),
+                      if (!compact) SizedBox(width: 8.0.wMin),
+                      HomeHeaderAction(
+                        compact: compact,
+                        tooltip: context.l10n.home_safety_box,
+                        icon: assets.safetyBox,
+                        onTap: onSafetyBox,
+                        buttonKey: const ValueKey('home-safety-box'),
+                      ),
+                      if (!compact) SizedBox(width: 8.0.wMin),
+                      HomeHeaderAction(
+                        compact: compact,
+                        tooltip: context.l10n.home_switch_language,
+                        icon: assets.language,
+                        onTap: onLanguage,
+                        buttonKey: const ValueKey('home-language'),
+                      ),
+                      if (compact) notificationAction!,
+                    ],
+                  ),
+                ],
               ),
-              Padding(
-                padding: EdgeInsetsDirectional.fromSTEB(
-                  context.dimens.compactPageInset.w,
-                  24.0.hMax,
-                  context.dimens.compactPageInset.w,
-                  16.0.hMax,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.l10n.home_welcome,
+            ),
+            Padding(
+              padding: EdgeInsetsDirectional.fromSTEB(
+                context.dimens.compactPageInset.w,
+                24.0.hMax,
+                context.dimens.compactPageInset.w,
+                16.0.hMax,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.l10n.home_welcome,
+                    style: HomeStyles.text(
+                      context,
+                      AppTypography.homeKicker,
+                      color: context.colors.gold500,
+                    ),
+                  ),
+                  SizedBox(height: 8.0.hMax),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: 354.0.wMin),
+                    child: Text(
+                      context.l10n.home_find_programme,
                       style: HomeStyles.text(
                         context,
-                        AppTypography.homeKicker,
-                        color: context.colors.gold500,
+                        AppTypography.homeHero,
+                        color: context.colors.white,
                       ),
                     ),
-                    SizedBox(height: 8.0.hMax),
-                    ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: 354.0.wMin),
-                      child: Text(
-                        context.l10n.home_find_programme,
-                        style: HomeStyles.text(
-                          context,
-                          AppTypography.homeHero,
-                          color: context.colors.white,
+                  ),
+                  SizedBox(height: 8.0.hMax),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: 336.0.wMin),
+                    child: Text(
+                      context.l10n.home_intro,
+                      style: HomeStyles.text(
+                        context,
+                        AppTypography.homeDescription,
+                        color: context.colors.whiteAlpha80,
+                      ),
+                    ),
+                  ),
+                  // Padded button targets add four units around their paint.
+                  SizedBox(height: 16.0.hMax),
+                  Wrap(
+                    spacing: 12.0.wMin,
+                    runSpacing: 12.0.hMax,
+                    children: [
+                      BaseElevatedButton.primary(
+                        key: const ValueKey('home-view-services'),
+                        label: context.l10n.home_view_services,
+                        onPressed: onServices,
+                        style: actionStyle,
+                        trailing: HomeStyles.icon(
+                          assets.heroArrow,
+                          size: 15,
+                          directional: true,
                         ),
+                        iconSpacing: 6,
                       ),
-                    ),
-                    SizedBox(height: 8.0.hMax),
-                    ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: 336.0.wMin),
-                      child: Text(
-                        context.l10n.home_intro,
-                        style: HomeStyles.text(
-                          context,
-                          AppTypography.homeDescription,
-                          color: context.colors.whiteAlpha80,
-                        ),
-                      ),
-                    ),
-                    // Padded button targets add four units around their paint.
-                    SizedBox(height: 16.0.hMax),
-                    Wrap(
-                      spacing: 12.0.wMin,
-                      runSpacing: 12.0.hMax,
-                      children: [
+                      if (!authenticated)
                         BaseElevatedButton.primary(
-                          key: const ValueKey('home-view-services'),
-                          label: context.l10n.home_view_services,
-                          onPressed: onServices,
-                          style: actionStyle,
-                          trailing: HomeStyles.icon(
-                            assets.heroArrow,
-                            size: 15,
-                            directional: true,
-                          ),
-                          iconSpacing: 6,
-                        ),
-                        if (!authenticated)
-                          BaseElevatedButton.primary(
-                            key: const ValueKey('home-sign-in'),
-                            label: context.l10n.sign_in_title,
-                            onPressed: onSignIn,
-                            style: actionStyle.copyWith(
-                              backgroundColor: WidgetStatePropertyAll(
-                                context.colors.white,
-                              ),
-                              foregroundColor: WidgetStatePropertyAll(
-                                context.colors.ink900,
-                              ),
-                              textStyle: WidgetStatePropertyAll(
-                                action.copyWith(fontWeight: FontWeight.w500),
-                              ),
+                          key: const ValueKey('home-sign-in'),
+                          label: context.l10n.sign_in_title,
+                          onPressed: onSignIn,
+                          style: actionStyle.copyWith(
+                            backgroundColor: WidgetStatePropertyAll(
+                              context.colors.white,
+                            ),
+                            foregroundColor: WidgetStatePropertyAll(
+                              context.colors.ink900,
+                            ),
+                            textStyle: WidgetStatePropertyAll(
+                              action.copyWith(fontWeight: FontWeight.w500),
                             ),
                           ),
-                      ],
-                    ),
-                  ],
-                ),
+                        ),
+                    ],
+                  ),
+                ],
               ),
-              _Statistics(overview: overview),
-            ],
-          ),
-        ],
-      ),
+            ),
+            ClipRRect(
+              borderRadius: corners,
+              child: _Statistics(overview: overview),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

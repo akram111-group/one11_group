@@ -3,7 +3,7 @@ import 'package:injectable/injectable.dart';
 import 'package:local_auth/local_auth.dart';
 import '../../../../core/data/utils/storage/token_storage.dart';
 import '../../../../core/domain/entities/failures.dart';
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../account/domain/repositories/account_repository.dart';
 
 enum BiometricLoginResult {
@@ -27,7 +27,7 @@ class BiometricLoginService {
   );
   final TokenStorage _storage;
   final LocalAuthentication _localAuth;
-  final AuthCubit _auth;
+  final AuthBloc _auth;
   final AccountRepository _account;
   bool _busy = false;
 
@@ -184,7 +184,7 @@ class BiometricLoginService {
     } on Exception {
       return BiometricLoginResult.failed;
     } finally {
-      if (unlockedHere && current()) _auth.lockSavedSession();
+      if (unlockedHere && current()) await _auth.lockSavedSession();
       _busy = false;
     }
   }

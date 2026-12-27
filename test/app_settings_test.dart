@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
-import 'package:one11_group/core/data/utils/app_settings.dart';
+import 'package:one11_group/features/settings/presentation/blocs/settings/settings_bloc.dart';
 import 'package:one11_group/core/theme/app_theme.dart';
 import 'package:one11_group/features/welcome/presentation/screens/welcome_screen.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
@@ -27,7 +27,7 @@ void main() {
       await configureInjection('dev');
       await tester.pumpWidget(const App());
       await tester.pumpAndSettle();
-      final settings = getIt<AppSettings>();
+      final settings = getIt<SettingsBloc>();
       expect(settings.language, LanguageEnum.english);
       expect(settings.themeMode, ThemeMode.light);
       expect(
@@ -40,8 +40,10 @@ void main() {
       expect(lightTheme.colorScheme.surface, const Color(0xFFFFFFFF));
       expect(lightTheme.colors.muted, const Color(0xFF4B4D55));
 
-      await settings.setLanguage(LanguageEnum.arabic);
-      await settings.setThemeMode(ThemeMode.dark);
+      settings.add(SettingsLanguageChanged(LanguageEnum.arabic));
+      await settings.stream.first;
+      settings.add(SettingsThemeChanged(ThemeMode.dark));
+      await settings.stream.first;
       await tester.pumpAndSettle();
       var context = tester.element(find.byType(WelcomeScreen));
       expect(find.text('وطنك الثاني\nيبدأ من هنا.'), findsOneWidget);
@@ -52,16 +54,19 @@ void main() {
       expect(Theme.of(context).textTheme.bodyMedium?.fontFamily, 'Nunito');
 
       await tester.pumpWidget(const SizedBox.shrink());
-      await resetInjection();
+      // Let Bloc stream subscriptions finish closing outside the fake clock.
+      await tester.runAsync(resetInjection);
       await configureInjection('dev');
-      expect(getIt<AppSettings>().language, LanguageEnum.arabic);
-      expect(getIt<AppSettings>().themeMode, ThemeMode.dark);
+      expect(getIt<SettingsBloc>().language, LanguageEnum.arabic);
+      expect(getIt<SettingsBloc>().themeMode, ThemeMode.dark);
       await tester.pumpWidget(const App());
       await tester.pumpAndSettle();
       expect(find.text('وطنك الثاني\nيبدأ من هنا.'), findsOneWidget);
 
-      await getIt<AppSettings>().setLanguage(LanguageEnum.english);
-      await getIt<AppSettings>().setThemeMode(ThemeMode.light);
+      getIt<SettingsBloc>().add(SettingsLanguageChanged(LanguageEnum.english));
+      await getIt<SettingsBloc>().stream.first;
+      getIt<SettingsBloc>().add(SettingsThemeChanged(ThemeMode.light));
+      await getIt<SettingsBloc>().stream.first;
       await tester.pumpAndSettle();
       context = tester.element(find.byType(WelcomeScreen));
       expect(Directionality.of(context), TextDirection.ltr);
@@ -79,8 +84,8 @@ void main() {
         'app_theme_mode': 'invalid',
       });
       await configureInjection('dev');
-      expect(getIt<AppSettings>().language, LanguageEnum.english);
-      expect(getIt<AppSettings>().themeMode, ThemeMode.light);
+      expect(getIt<SettingsBloc>().language, LanguageEnum.english);
+      expect(getIt<SettingsBloc>().themeMode, ThemeMode.light);
     },
   );
 
@@ -101,7 +106,8 @@ void main() {
         ),
       );
       await dio.get<void>('/language-test');
-      await getIt<AppSettings>().setLanguage(LanguageEnum.arabic);
+      getIt<SettingsBloc>().add(SettingsLanguageChanged(LanguageEnum.arabic));
+      await getIt<SettingsBloc>().stream.first;
       await dio.get<void>('/language-test');
       expect(languages, ['EN', 'AR']);
     },
@@ -120,12 +126,12 @@ void main() {
     await tester.tap(find.text('العربية').last);
     await tester.pumpAndSettle();
     expect(find.text('الإعدادات'), findsOneWidget);
-    expect(getIt<AppSettings>().language, LanguageEnum.arabic);
+    expect(getIt<SettingsBloc>().language, LanguageEnum.arabic);
     await tester.tap(find.byType(BaseReactiveDropDown<ThemeMode>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('داكن').last);
     await tester.pumpAndSettle();
-    expect(getIt<AppSettings>().themeMode, ThemeMode.dark);
+    expect(getIt<SettingsBloc>().themeMode, ThemeMode.dark);
     expect(
       Theme.of(tester.element(find.byType(SettingsScreen))).brightness,
       Brightness.dark,

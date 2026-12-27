@@ -2,18 +2,19 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart' show Bidi;
+
 import '../../../../core/presentation/routes/app_router.dart';
+import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
-import '../../../../core/presentation/widgets/request_builder.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../injection.dart';
-import '../../domain/entities/service_detail.dart';
 import '../../../applications/presentation/screens/application_intake_screen.dart';
-import '../blocs/service_detail_cubit.dart';
+import '../../domain/entities/service_detail.dart';
+import '../../domain/entities/service_slug.dart';
+import '../blocs/service_detail/service_detail_bloc.dart';
 import '../widgets/services_styles.dart';
 import 'country_dictionary_screen.dart';
-import '../../domain/entities/service_slug.dart';
 
 @RoutePage()
 class ServiceDetailScreen extends StatelessWidget {
@@ -43,15 +44,33 @@ class ServiceDetailScreen extends StatelessWidget {
             ? Center(child: Text(context.l10n.page_unavailable_message))
             : BlocProvider(
                 key: ValueKey(slug),
-                create: (_) => getIt<ServiceDetailCubit>()..load(slug),
+                create: (_) =>
+                    getIt<ServiceDetailBloc>()
+                      ..add(ServiceDetailRequested(slug)),
                 child: Builder(
                   builder: (context) {
-                    final cubit = context.read<ServiceDetailCubit>();
-                    return RequestBuilder<ServiceDetail>(
-                      cubit: cubit,
-                      onRetry: () => cubit.load(slug),
-                      builder: (_, detail) =>
-                          _ServiceContent(service, detail!, arabicName),
+                    final bloc = context.read<ServiceDetailBloc>();
+                    return BlocBuilder<ServiceDetailBloc, ServiceDetailState>(
+                      bloc: bloc,
+                      builder: (context, state) {
+                        if (state is ServiceDetailInitial) {
+                          return const SizedBox.shrink();
+                        }
+                        if (state is ServiceDetailLoading) {
+                          return const Center(
+                            child: CircularProgressIndicator.adaptive(),
+                          );
+                        }
+                        if (state is ServiceDetailFailure) {
+                          return BaseErrorWidget(
+                            failure: state.failure,
+                            onRetry: () =>
+                                bloc.add(ServiceDetailRequested(slug)),
+                          );
+                        }
+                        final detail = state.data!;
+                        return _ServiceContent(service, detail, arabicName);
+                      },
                     );
                   },
                 ),

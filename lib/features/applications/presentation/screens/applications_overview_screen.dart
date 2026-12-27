@@ -1,21 +1,20 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
-import '../../../../core/presentation/widgets/dropdowns/searchable_option_list.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
+
 import '../../../../core/presentation/routes/app_router.dart';
-import '../../../../core/presentation/widgets/base_sheet/base_sheet.dart';
-import '../../../../core/presentation/widgets/base_empty_widget.dart';
-import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
 import '../../../../core/presentation/widgets/base_error_widget.dart';
+import '../../../../core/presentation/widgets/base_sheet/base_sheet.dart';
 import '../../../../core/presentation/widgets/base_shimmer_widget.dart';
+import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
+import '../../../../core/presentation/widgets/dropdowns/searchable_option_list.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../../../injection.dart';
 import '../../domain/entities/application.dart';
-import '../../domain/repositories/applications_repository.dart';
+import '../blocs/applications_list/applications_list_bloc.dart';
 import '../widgets/application_components.dart';
 import '../widgets/application_session.dart';
 import '../widgets/applications_styles.dart';
@@ -27,11 +26,11 @@ class ApplicationsOverviewScreen extends StatelessWidget {
   Widget build(BuildContext context) => ApplicationSession(
     builder: (authenticated) => BlocProvider(
       create: (_) {
-        final cubit = RequestCubit<List<ApplicationRecord>>();
+        final bloc = getIt<ApplicationsListBloc>();
         if (authenticated) {
-          cubit.run(getIt<ApplicationsRepository>().getApplications);
+          bloc.add(const ApplicationsListFetchRequested());
         }
-        return cubit;
+        return bloc;
       },
       child: _ApplicationsOverview(authenticated: authenticated),
     ),
@@ -120,372 +119,335 @@ class _ApplicationsOverviewState extends State<_ApplicationsOverview> {
     );
     if (!mounted || value == null) return;
     // A refresh can finish while the picker still shows the old owners.
-    final current = context
-        .read<RequestCubit<List<ApplicationRecord>>>()
-        .state
-        .data;
+    final current = context.read<ApplicationsListBloc>().state.data;
     final valid = current?.any((r) => r.owner.id == value) ?? false;
     setState(() => _owner = valid ? value : null);
   }
 
   Future<void> _refresh() async {
     if (widget.authenticated) {
-      await context.read<RequestCubit<List<ApplicationRecord>>>().run(
-        getIt<ApplicationsRepository>().getApplications,
-      );
+      final bloc = context.read<ApplicationsListBloc>();
+      final completed = bloc.stream
+          .where(
+            (state) =>
+                state is ApplicationsListSuccessful ||
+                state is ApplicationsListFailure,
+          )
+          .take(1)
+          .drain<void>();
+      bloc.add(const ApplicationsListFetchRequested());
+      await completed;
     }
   }
 
   @override
-  Widget build(BuildContext context) =>
-      BlocConsumer<
-        RequestCubit<List<ApplicationRecord>>,
-        RequestState<List<ApplicationRecord>>
-      >(
-        listenWhen: (_, state) =>
-            state.status == RequestStatus.success &&
-            _owner != null &&
-            !state.data!.any((r) => r.owner.id == _owner),
-        listener: (context, state) => setState(() => _owner = null),
-        builder: (context, state) {
-          final records = state.data ?? const <ApplicationRecord>[];
-          final filtered = records
-              .where(
-                (r) =>
-                    (_status == null || r.status == _status) &&
-                    (_owner == null || r.owner.id == _owner),
-              )
-              .toList();
-          final selectedOwner = records
-              .where((r) => r.owner.id == _owner)
-              .firstOrNull
-              ?.owner;
-          final failed =
-              widget.authenticated && state.status == RequestStatus.failure;
-          final empty =
-              widget.authenticated &&
-              state.data != null &&
-              state.status != RequestStatus.failure &&
-              filtered.isEmpty;
-          return ColoredBox(
-            key: const ValueKey('applications-screen'),
-            color: context.colors.surface,
-            child: SafeArea(
-              bottom: false,
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 480),
-                  child: RefreshIndicator(
-                    onRefresh: _refresh,
-                    child: _ApplicationsScrollView(
-                      controller: _scroll,
-                      fillState: failed
-                          ? BaseErrorWidget(
-                              failure: state.failure,
-                              onRetry: _refresh,
-                            )
-                          : empty
-                          ? _EmptyApplications(
-                              filtered: records.isNotEmpty,
-                              onStart: _start,
-                            )
-                          : null,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 16.0.wMin,
-                            ),
-                            child: Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: ApplicationBack(
-                                onPressed: () => AutoTabsRouter.of(
-                                  context,
-                                ).navigate(const HomeOverviewRoute()),
-                              ),
-                            ),
+  Widget build(
+    BuildContext context,
+  ) => BlocConsumer<ApplicationsListBloc, ApplicationsListState>(
+    listenWhen: (_, state) =>
+        state is ApplicationsListSuccessful &&
+        _owner != null &&
+        !state.data!.any((r) => r.owner.id == _owner),
+    listener: (context, state) => setState(() => _owner = null),
+    builder: (context, state) {
+      final records = state.data ?? const <ApplicationRecord>[];
+      final filtered = _status == null && _owner == null
+          ? records
+          : records
+                .where(
+                  (r) =>
+                      (_status == null || r.status == _status) &&
+                      (_owner == null || r.owner.id == _owner),
+                )
+                .toList();
+      final selectedOwner = _owner == null
+          ? null
+          : records.where((r) => r.owner.id == _owner).firstOrNull?.owner;
+      final failed = widget.authenticated && state is ApplicationsListFailure;
+      final empty =
+          widget.authenticated &&
+          state.data != null &&
+          state is! ApplicationsListFailure &&
+          filtered.isEmpty;
+      return ColoredBox(
+        key: const ValueKey('applications-screen'),
+        color: context.colors.surface,
+        child: SafeArea(
+          bottom: false,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: RefreshIndicator(
+                notificationPredicate: (notification) =>
+                    widget.authenticated &&
+                    defaultScrollNotificationPredicate(notification),
+                onRefresh: _refresh,
+                child: _ApplicationsScrollView(
+                  controller: _scroll,
+                  items: filtered,
+                  onOpen: _open,
+                  onStart: _start,
+                  fillState: failed
+                      ? BaseErrorWidget(
+                          failure: state.failure,
+                          onRetry: _refresh,
+                        )
+                      : !widget.authenticated
+                      ? _GuestApplications(onSignIn: _signIn, onStart: _start)
+                      : empty
+                      ? _EmptyApplications(
+                          filtered: records.isNotEmpty,
+                          onStart: _start,
+                        )
+                      : null,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16.0.wMin),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: ApplicationBack(
+                            onPressed: () => AutoTabsRouter.of(
+                              context,
+                            ).navigate(const HomeOverviewRoute()),
                           ),
-                          Padding(
-                            padding: EdgeInsets.fromLTRB(
-                              24.0.wMin,
-                              20.0.hMax,
-                              24.0.wMin,
-                              0,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  context.l10n.home_nav_applications,
-                                  style: ApplicationsStyles.text(
-                                    context,
-                                    AppTypography.newsTitle,
-                                  ),
-                                ),
-                                SizedBox(height: 4.0.hMax),
-                                Text(
-                                  context.l10n.applications_description,
-                                  style: ApplicationsStyles.text(
-                                    context,
-                                    AppTypography.newsDescription,
-                                    color: context.colors.secondaryText,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (!failed && records.isNotEmpty) ...[
-                            SizedBox(height: 16.0.hMax),
-                            SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 24.0.wMin,
-                              ),
-                              child: Row(
-                                children: [
-                                  for (final status in <ApplicationStatus?>[
-                                    null,
-                                    ...ApplicationStatus.values.where(
-                                      (v) =>
-                                          const {
-                                            ApplicationStatus.inProgress,
-                                            ApplicationStatus.actionNeeded,
-                                            ApplicationStatus.submitted,
-                                            ApplicationStatus.completed,
-                                          }.contains(v) ||
-                                          v == _status ||
-                                          records.any((r) => r.status == v),
-                                    ),
-                                  ])
-                                    Padding(
-                                      padding: EdgeInsetsDirectional.only(
-                                        end: 10.0.wMin,
-                                      ),
-                                      child: Semantics(
-                                        selected: _status == status,
-                                        button: true,
-                                        child: TextButton(
-                                          key: ValueKey(
-                                            'applications-filter-${status?.name ?? 'all'}',
-                                          ),
-                                          style:
-                                              TextButton.styleFrom(
-                                                backgroundColor:
-                                                    _status == status
-                                                    ? context.colors.primary
-                                                    : context
-                                                          .colors
-                                                          .accountCardSurface,
-                                                foregroundColor:
-                                                    _status == status
-                                                    ? context.colors.onPrimary
-                                                    : context.colors.onSurface,
-                                                minimumSize: Size.zero,
-                                                tapTargetSize:
-                                                    MaterialTapTargetSize
-                                                        .padded,
-                                                padding: EdgeInsets.symmetric(
-                                                  horizontal: 20.0.wMin,
-                                                  vertical: 10.0.hMax,
-                                                ),
-                                                shape: const StadiumBorder(),
-                                                animationDuration:
-                                                    Duration.zero,
-                                                splashFactory:
-                                                    NoSplash.splashFactory,
-                                                overlayColor:
-                                                    Colors.transparent,
-                                              ).copyWith(
-                                                side:
-                                                    WidgetStateProperty.resolveWith(
-                                                      (states) =>
-                                                          states.contains(
-                                                            WidgetState.focused,
-                                                          )
-                                                          ? BorderSide(
-                                                              color: context
-                                                                  .colors
-                                                                  .onSurface,
-                                                            )
-                                                          : BorderSide.none,
-                                                    ),
-                                              ),
-                                          onPressed: () =>
-                                              setState(() => _status = status),
-                                          child: Text(
-                                            status == null
-                                                ? context.l10n.applications_all
-                                                : ApplicationsStyles.status(
-                                                    context,
-                                                    status,
-                                                  ),
-                                            style: ApplicationsStyles.text(
-                                              context,
-                                              AppTypography.newsFilter,
-                                              color: _status == status
-                                                  ? context.colors.onPrimary
-                                                  : context.colors.onSurface,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                ],
+                        ),
+                      ),
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          24.0.wMin,
+                          20.0.hMax,
+                          24.0.wMin,
+                          0,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              context.l10n.home_nav_applications,
+                              style: ApplicationsStyles.text(
+                                context,
+                                AppTypography.newsTitle,
                               ),
                             ),
-                            Padding(
-                              padding: EdgeInsets.fromLTRB(
-                                24.0.wMin,
-                                12.0.hMax,
-                                24.0.wMin,
-                                0,
-                              ),
-                              child: Wrap(
-                                alignment: WrapAlignment.spaceBetween,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                spacing: 8.0.wMin,
-                                runSpacing: 4.0.hMax,
-                                children: [
-                                  Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      ApplicationsStyles.icon(
-                                        context,
-                                        Assets.icons.svg.applications.count,
-                                        size: 14,
-                                      ),
-                                      SizedBox(width: 8.0.wMin),
-                                      Text(
-                                        context.l10n.applications_count(
-                                          filtered.length,
-                                        ),
-                                        key: const ValueKey(
-                                          'applications-count',
-                                        ),
-                                        style: ApplicationsStyles.text(
-                                          context,
-                                          AppTypography.applicationsCount,
-                                          color: context
-                                              .colors
-                                              .accountSupportingText,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  TextButton(
-                                    key: const ValueKey('applications-owner'),
-                                    onPressed: () => _chooseOwner(records),
-                                    style: TextButton.styleFrom(
-                                      backgroundColor:
-                                          context.colors.accountCardSurface,
-                                      minimumSize: Size(0, 48.0.hMax),
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: 16.0.wMin,
-                                        vertical: 8.0.hMax,
-                                      ),
-                                      shape: const StadiumBorder(),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          context.l10n.applications_owner,
-                                          style: ApplicationsStyles.text(
-                                            context,
-                                            AppTypography.applicationsCount,
-                                            color: context
-                                                .colors
-                                                .accountSupportingText,
-                                          ),
-                                        ),
-                                        SizedBox(width: 10.0.wMin),
-                                        Flexible(
-                                          child: Text(
-                                            selectedOwner?.label(
-                                                  ApplicationsStyles.rtl(
-                                                    context,
-                                                  ),
-                                                ) ??
-                                                context.l10n.applications_all,
-                                            style: ApplicationsStyles.text(
-                                              context,
-                                              AppTypography.applicationsCount,
-                                            ),
-                                          ),
-                                        ),
-                                        SizedBox(width: 10.0.wMin),
-                                        ApplicationsStyles.icon(
-                                          context,
-                                          Assets
-                                              .icons
-                                              .svg
-                                              .applications
-                                              .ownerChevron,
-                                          size: 12,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
+                            SizedBox(height: 4.0.hMax),
+                            Text(
+                              context.l10n.applications_description,
+                              style: ApplicationsStyles.text(
+                                context,
+                                AppTypography.newsDescription,
+                                color: context.colors.secondaryText,
                               ),
                             ),
                           ],
-                          if (!empty && !failed)
-                            Padding(
-                              padding: EdgeInsets.fromLTRB(
-                                24.0.wMin,
-                                12.0.hMax,
-                                24.0.wMin,
-                                0,
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  if (!widget.authenticated)
-                                    BaseEmptyWidget(
-                                      message:
-                                          context.l10n.applications_sign_in,
-                                      action: TextButton(
-                                        onPressed: _signIn,
-                                        child: Text(
-                                          context
-                                              .l10n
-                                              .appointments_sign_in_action,
+                        ),
+                      ),
+                      if (!failed && records.isNotEmpty) ...[
+                        SizedBox(height: 16.0.hMax),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          padding: EdgeInsets.symmetric(horizontal: 24.0.wMin),
+                          child: Row(
+                            children: [
+                              for (final status in <ApplicationStatus?>[
+                                null,
+                                ...ApplicationStatus.values.where(
+                                  (v) =>
+                                      const {
+                                        ApplicationStatus.inProgress,
+                                        ApplicationStatus.actionNeeded,
+                                        ApplicationStatus.submitted,
+                                        ApplicationStatus.completed,
+                                      }.contains(v) ||
+                                      v == _status ||
+                                      records.any((r) => r.status == v),
+                                ),
+                              ])
+                                Padding(
+                                  padding: EdgeInsetsDirectional.only(
+                                    end: 10.0.wMin,
+                                  ),
+                                  child: Semantics(
+                                    selected: _status == status,
+                                    button: true,
+                                    child: TextButton(
+                                      key: ValueKey(
+                                        'applications-filter-${status?.name ?? 'all'}',
+                                      ),
+                                      style:
+                                          TextButton.styleFrom(
+                                            backgroundColor: _status == status
+                                                ? context.colors.primary
+                                                : context
+                                                      .colors
+                                                      .accountCardSurface,
+                                            foregroundColor: _status == status
+                                                ? context.colors.onPrimary
+                                                : context.colors.onSurface,
+                                            minimumSize: Size.zero,
+                                            tapTargetSize:
+                                                MaterialTapTargetSize.padded,
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: 20.0.wMin,
+                                              vertical: 10.0.hMax,
+                                            ),
+                                            shape: const StadiumBorder(),
+                                            animationDuration: Duration.zero,
+                                            splashFactory:
+                                                NoSplash.splashFactory,
+                                            overlayColor: Colors.transparent,
+                                          ).copyWith(
+                                            side:
+                                                WidgetStateProperty.resolveWith(
+                                                  (states) =>
+                                                      states.contains(
+                                                        WidgetState.focused,
+                                                      )
+                                                      ? BorderSide(
+                                                          color: context
+                                                              .colors
+                                                              .onSurface,
+                                                        )
+                                                      : BorderSide.none,
+                                                ),
+                                          ),
+                                      onPressed: () =>
+                                          setState(() => _status = status),
+                                      child: Text(
+                                        status == null
+                                            ? context.l10n.applications_all
+                                            : ApplicationsStyles.status(
+                                                context,
+                                                status,
+                                              ),
+                                        style: ApplicationsStyles.text(
+                                          context,
+                                          AppTypography.newsFilter,
+                                          color: _status == status
+                                              ? context.colors.onPrimary
+                                              : context.colors.onSurface,
                                         ),
                                       ),
-                                    )
-                                  else if (state.data == null)
-                                    const ListSkeleton()
-                                  else
-                                    for (final item in filtered) ...[
-                                      _ApplicationCard(
-                                        item: item,
-                                        onTap: () => _open(item),
-                                      ),
-                                      SizedBox(height: 12.0.hMax),
-                                    ],
-                                  ApplicationOutlineButton(
-                                    key: const ValueKey('applications-start'),
-                                    label: context.l10n.applications_start,
-                                    icon: Assets.icons.svg.applications.start,
-                                    trailing: true,
-                                    onPressed: _start,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            24.0.wMin,
+                            12.0.hMax,
+                            24.0.wMin,
+                            0,
+                          ),
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8.0.wMin,
+                            runSpacing: 4.0.hMax,
+                            children: [
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  ApplicationsStyles.icon(
+                                    context,
+                                    Assets.icons.svg.applications.count,
+                                    size: 14,
+                                  ),
+                                  SizedBox(width: 8.0.wMin),
+                                  Text(
+                                    context.l10n.applications_count(
+                                      filtered.length,
+                                    ),
+                                    key: const ValueKey('applications-count'),
+                                    style: ApplicationsStyles.text(
+                                      context,
+                                      AppTypography.applicationsCount,
+                                      color:
+                                          context.colors.accountSupportingText,
+                                    ),
                                   ),
                                 ],
                               ),
-                            ),
-                        ],
-                      ),
-                    ),
+                              TextButton(
+                                key: const ValueKey('applications-owner'),
+                                onPressed: () => _chooseOwner(records),
+                                style: TextButton.styleFrom(
+                                  backgroundColor:
+                                      context.colors.accountCardSurface,
+                                  minimumSize: Size(0, 48.0.hMax),
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 16.0.wMin,
+                                    vertical: 8.0.hMax,
+                                  ),
+                                  shape: const StadiumBorder(),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      context.l10n.applications_owner,
+                                      style: ApplicationsStyles.text(
+                                        context,
+                                        AppTypography.applicationsCount,
+                                        color: context
+                                            .colors
+                                            .accountSupportingText,
+                                      ),
+                                    ),
+                                    SizedBox(width: 10.0.wMin),
+                                    Flexible(
+                                      child: Text(
+                                        selectedOwner?.label(
+                                              ApplicationsStyles.rtl(context),
+                                            ) ??
+                                            context.l10n.applications_all,
+                                        style: ApplicationsStyles.text(
+                                          context,
+                                          AppTypography.applicationsCount,
+                                        ),
+                                      ),
+                                    ),
+                                    SizedBox(width: 10.0.wMin),
+                                    ApplicationsStyles.icon(
+                                      context,
+                                      Assets
+                                          .icons
+                                          .svg
+                                          .applications
+                                          .ownerChevron,
+                                      size: 12,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      if (widget.authenticated && !failed && state.data == null)
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            24.0.wMin,
+                            12.0.hMax,
+                            24.0.wMin,
+                            0,
+                          ),
+                          child: const ListSkeleton(),
+                        ),
+                    ],
                   ),
                 ),
               ),
             ),
-          );
-        },
+          ),
+        ),
       );
+    },
+  );
 }
 
 /// Center the empty or error state below the header and any filters.
@@ -495,7 +457,14 @@ class _ApplicationsScrollView extends StatelessWidget {
     required this.controller,
     required this.child,
     required this.fillState,
+    required this.items,
+    required this.onOpen,
+    required this.onStart,
   });
+
+  final List<ApplicationRecord> items;
+  final ValueChanged<ApplicationRecord> onOpen;
+  final VoidCallback onStart;
 
   final ScrollController controller;
   final Widget child;
@@ -517,8 +486,140 @@ class _ApplicationsScrollView extends StatelessWidget {
               child: Center(child: fillState),
             ),
           )
-        else
-          SliverToBoxAdapter(child: SizedBox(height: bottom)),
+        else ...[
+          if (items.isNotEmpty)
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(24.0.wMin, 12.0.hMax, 24.0.wMin, 0),
+              sliver: SliverList.builder(
+                itemCount: items.length,
+                itemBuilder: (context, index) {
+                  final item = items[index];
+                  return Padding(
+                    padding: EdgeInsets.only(bottom: 12.0.hMax),
+                    child: _ApplicationCard(
+                      item: item,
+                      onTap: () => onOpen(item),
+                    ),
+                  );
+                },
+              ),
+            ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(24.0.wMin, 0, 24.0.wMin, bottom),
+              child: ApplicationOutlineButton(
+                key: const ValueKey('applications-start'),
+                label: context.l10n.applications_start,
+                icon: Assets.icons.svg.applications.start,
+                trailing: true,
+                onPressed: onStart,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _ApplicationsFolder extends StatelessWidget {
+  const _ApplicationsFolder({required this.badge});
+  final IconData badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return ExcludeSemantics(
+      child: Stack(
+        children: [
+          Assets.icons.svg.applications.emptyFolder.svg(width: 144),
+          Positioned(
+            bottom: 6,
+            right: 16,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: colors.onSurface,
+                border: Border.all(color: colors.surface, width: 3),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(9),
+                child: Icon(badge, size: 24, color: colors.surface),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GuestApplications extends StatelessWidget {
+  const _GuestApplications({required this.onSignIn, required this.onStart});
+
+  final VoidCallback onSignIn;
+  final VoidCallback onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Column(
+      key: const ValueKey('applications-guest'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const _ApplicationsFolder(badge: Icons.lock_outline_rounded),
+        const SizedBox(height: 14),
+        Text(
+          l.applications_sign_in,
+          textAlign: TextAlign.center,
+          style: ApplicationsStyles.text(
+            context,
+            AppTypography.applicationsSection,
+          ).copyWith(fontWeight: FontWeight.w500),
+        ),
+        const SizedBox(height: 20),
+        BaseElevatedButton.primary(
+          key: const ValueKey('applications-sign-in'),
+          label: l.appointments_sign_in_action,
+          onPressed: onSignIn,
+          style: ElevatedButton.styleFrom(
+            minimumSize: const Size(184, 48),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            textStyle: ApplicationsStyles.text(
+              context,
+              AppTypography.applicationsSection,
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        TextButton(
+          key: const ValueKey('applications-start'),
+          onPressed: onStart,
+          style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  l.applications_start,
+                  textAlign: TextAlign.center,
+                  style: ApplicationsStyles.text(
+                    context,
+                    AppTypography.applicationsFactValue,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              ApplicationsStyles.icon(
+                context,
+                Assets.icons.svg.applications.start,
+                size: 14,
+                directional: true,
+                color: context.colors.onSurface,
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -537,31 +638,8 @@ class _EmptyApplications extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        ExcludeSemantics(
-          child: Stack(
-            children: [
-              Assets.icons.svg.applications.emptyFolder.svg(width: 144),
-              Positioned(
-                bottom: 6,
-                right: 16,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: colors.onSurface,
-                    border: Border.all(color: colors.surface, width: 3),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(9),
-                    child: Icon(
-                      filtered ? Icons.search_rounded : Icons.add_rounded,
-                      size: 24,
-                      color: colors.surface,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+        _ApplicationsFolder(
+          badge: filtered ? Icons.search_rounded : Icons.add_rounded,
         ),
         const SizedBox(height: 14),
         Text(

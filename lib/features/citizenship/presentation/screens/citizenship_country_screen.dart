@@ -1,7 +1,7 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
+
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/widgets/base_empty_widget.dart';
@@ -12,7 +12,7 @@ import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../../../injection.dart';
 import '../../../calculator/domain/entities/calculator_programme.dart';
 import '../../domain/entities/citizenship_programme.dart';
-import '../../domain/repositories/citizenship_repository.dart';
+import '../blocs/citizenship_country_details/citizenship_country_details_bloc.dart';
 import '../widgets/citizenship_actions.dart';
 import '../widgets/citizenship_page.dart';
 import '../widgets/citizenship_styles.dart';
@@ -30,8 +30,8 @@ class CitizenshipCountryScreen extends StatelessWidget {
   Widget build(BuildContext context) => BlocProvider(
     key: ValueKey(countryId),
     create: (_) =>
-        RequestCubit<CitizenshipCountryDetail>()
-          ..run(() => getIt<CitizenshipRepository>().getCountry(countryId)),
+        getIt<CitizenshipCountryDetailsBloc>()
+          ..add(CitizenshipCountryDetailsFetchRequested(countryId: countryId)),
     child: _CountryView(countryId: countryId),
   );
 }
@@ -54,9 +54,22 @@ class _CountryViewState extends State<_CountryView> {
     super.dispose();
   }
 
-  Future<void> _load() => context
-      .read<RequestCubit<CitizenshipCountryDetail>>()
-      .run(() => getIt<CitizenshipRepository>().getCountry(widget.countryId));
+  Future<void> _load() async {
+    final bloc = context.read<CitizenshipCountryDetailsBloc>();
+    final completed = bloc.stream
+        .where(
+          (state) =>
+              state is CitizenshipCountryDetailsSuccessful ||
+              state is CitizenshipCountryDetailsFailure,
+        )
+        .take(1)
+        .drain<void>();
+    bloc.add(
+      CitizenshipCountryDetailsFetchRequested(countryId: widget.countryId),
+    );
+    await completed;
+  }
+
   Future<void> _back() async {
     final router = context.router.root;
     if (router.canPop()) {
@@ -109,11 +122,11 @@ class _CountryViewState extends State<_CountryView> {
   @override
   Widget build(BuildContext context) =>
       BlocConsumer<
-        RequestCubit<CitizenshipCountryDetail>,
-        RequestState<CitizenshipCountryDetail>
+        CitizenshipCountryDetailsBloc,
+        CitizenshipCountryDetailsState
       >(
         listenWhen: (_, state) =>
-            state.status == RequestStatus.failure && state.data != null,
+            state is CitizenshipCountryDetailsFailure && state.data != null,
         listener: (context, state) => getIt<NavigationService>().showMessage(
           state.failure!.localizedMessage(context),
         ),
@@ -127,7 +140,11 @@ class _CountryViewState extends State<_CountryView> {
             onBack: _back,
             onRefresh: _load,
             country: true,
-            image: country?.image,
+            image:
+                country?.image ??
+                (state is CitizenshipCountryDetailsLoading
+                    ? state.preview?.image
+                    : null),
             onSupport: country == null
                 ? null
                 : () => _open(
@@ -143,7 +160,7 @@ class _CountryViewState extends State<_CountryView> {
                     ),
                   ),
             body: country == null
-                ? state.status == RequestStatus.failure
+                ? state is CitizenshipCountryDetailsFailure
                       ? BaseErrorWidget(failure: state.failure, onRetry: _load)
                       : Padding(
                           padding: EdgeInsets.all(24.0.wMin),

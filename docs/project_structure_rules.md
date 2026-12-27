@@ -6,6 +6,10 @@ Follow the architecture of the reference `mutant_biometrics` project.
 - Use repositories to separate data sources from business logic.
 - Register dependencies with Injectable and resolve them with GetIt.
 - Use Bloc for feature state and AutoRoute for navigation.
+- Group each Bloc with its event and state parts in `presentation/blocs/<name>/`.
+- Register each event with a named handler. Inject the repository by name and fold results inside the feature Bloc. See `NewsDetailsBloc` for details and `NotificationsListBloc` for paging.
+- Render feature-specific states using `BlocBuilder` or `BlocConsumer`. Dispatch typed events from the UI. Keep navigation, scrolling and localized feedback in widget listeners.
+- Use HydratedBloc only for reusable public data. Scope storage keys by environment and revalidate restored content.
 - Use `abstract class` or `sealed class` for factory-based Freezed 3 models.
 - Generate serialization with `json_serializable`; JSON keys default to snake_case.
 - Define form inputs with Freezed and Reactive Forms annotations.
@@ -18,15 +22,15 @@ Follow the architecture of the reference `mutant_biometrics` project.
 - Reuse `text_styles.dart`, `dimensions.dart`, `app_radius.dart`, and shared spacer widgets.
 - Prefer `context.headline*`, `context.body*`, `context.headings`, and `context.body` over repeated inline typography.
 - Add shared colors to `app_colors.dart`; component themes belong in `app_theme.dart`.
-- Change language/theme through `AppSettings`; never instantiate separate preferences in screens.
+- Send language and appearance changes through `SettingsBloc`. It persists them using `AppSettings` and updates the app theme and locale.
 - Keep both light and dark appearances and English/Arabic RTL working.
 - Add platform permissions and service dependencies only when a feature requires them.
 
 - Follow `docs/feature_implementation_guide.md` and use the safe feature scaffolder.
 - Keep failures independent of localized UI; localize with FailureExt in presentation.
-- Store session tokens only through TokenStorage and change sessions through AuthCubit.
+- Store session tokens only through TokenStorage and change sessions through AuthBloc.
 - Scope shared API credentials to One11 hosts; map actual refresh contracts before adding retries.
-- Keep screen-owned request/pagination cubits disposable and cancel feature stream subscriptions.
+- Keep screen-owned request/pagination blocs disposable and cancel feature stream subscriptions.
 - Use the shared reactive controls and generated input ui-models for every form-backed field.
 - Activate native services according to `docs/service_configuration.md`; request permissions from explicit user actions.
 

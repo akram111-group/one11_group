@@ -109,7 +109,7 @@ class NewsContentModel {
     );
   }
 
-  NewsCategory? _category(Map row, List<NewsCategory> categories) {
+  NewsCategory? _category(Map row, Map<String, NewsCategory> categories) {
     final rawId = row['news_category_id'];
     final nested = row['news_category'];
     if (nested != null && nested is! Map) {
@@ -122,9 +122,8 @@ class NewsContentModel {
     if (nested is Map && _id(nested['id']) != id) {
       throw const FormatException('News category mismatch');
     }
-    for (final category in categories) {
-      if (category.id == id.toString()) return category;
-    }
+    final known = categories[id.toString()];
+    if (known != null) return known;
     if (nested is Map) {
       return NewsCategory(
         id: id.toString(),
@@ -138,7 +137,9 @@ class NewsContentModel {
   NewsArticle article(
     Object? value, {
     required bool featured,
-    List<NewsCategory> categories = const [],
+    Map<String, NewsCategory> categories = const {},
+    List<String>? englishBody,
+    List<String>? arabicBody,
   }) {
     if (value is! Map) throw const FormatException('Invalid news article');
     final id = _id(value['id']);
@@ -160,9 +161,17 @@ class NewsContentModel {
       publishedAt: date,
       title: _text(value['en_title'], required: true),
       arabicTitle: _text(value['ar_title']),
-      summary: _summary(paragraphs(_text(value['en_content']))),
-      arabicSummary: _summary(paragraphs(_text(value['ar_content']))),
-      image: profileImageUrl(value['thumbnail'], apiBase),
+      // Only the featured card displays an excerpt. Parse other bodies on open.
+      summary: featured
+          ? _summary(englishBody ?? paragraphs(_text(value['en_content'])))
+          : null,
+      arabicSummary: featured
+          ? _summary(arabicBody ?? paragraphs(_text(value['ar_content'])))
+          : null,
+      image:
+          directImageUrl(value['thumbnail_url']) ??
+          directImageUrl(value['featured_image_url']) ??
+          profileImageUrl(value['thumbnail'], apiBase),
       featured: featured,
     );
   }
@@ -170,20 +179,16 @@ class NewsContentModel {
   NewsCatalogue catalogue(Object? value, Object? categoryRows) {
     if (value is! List) throw const FormatException('Invalid news listing');
     final available = categories(categoryRows);
+    final byId = {for (final category in available) category.id: category};
     final articles = <NewsArticle>[];
     final ids = <String>{};
     for (final row in value) {
-      final item = article(
-        row,
-        featured: articles.isEmpty,
-        categories: available,
-      );
+      final item = article(row, featured: articles.isEmpty, categories: byId);
       if (!ids.add(item.id)) {
         throw const FormatException('Duplicate news article');
       }
       articles.add(item);
     }
-    final byId = {for (final category in available) category.id: category};
     for (final article in articles) {
       if (article.category case final category?) {
         byId.putIfAbsent(category.id, () => category);
@@ -193,15 +198,22 @@ class NewsContentModel {
   }
 
   NewsArticleDetail detail(Object? value, String expectedId) {
-    final item = article(value, featured: true);
+    if (value is! Map) throw const FormatException('Invalid article');
+    final english = paragraphs(_text(value['en_content']));
+    final arabic = paragraphs(_text(value['ar_content']));
+    final item = article(
+      value,
+      featured: true,
+      englishBody: english,
+      arabicBody: arabic,
+    );
     if (item.id != expectedId) {
       throw const FormatException('News article mismatch');
     }
-    final row = value as Map;
     return NewsArticleDetail(
       article: item,
-      englishBody: paragraphs(_text(row['en_content'])),
-      arabicBody: paragraphs(_text(row['ar_content'])),
+      englishBody: english,
+      arabicBody: arabic,
     );
   }
 }

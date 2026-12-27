@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
-import 'package:one11_group/core/data/utils/app_settings.dart';
+import 'package:one11_group/features/settings/presentation/blocs/settings/settings_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/core/utils/assets_generated/assets.gen.dart';
 import 'package:one11_group/features/welcome/presentation/screens/welcome_screen.dart';
@@ -114,7 +114,8 @@ void main() {
             await resetInjection();
           });
           await configureInjection('dev');
-          await getIt<AppSettings>().setLanguage(language);
+          getIt<SettingsBloc>().add(SettingsLanguageChanged(language));
+          await getIt<SettingsBloc>().stream.first;
           final previewKey = GlobalKey();
           await tester.pumpWidget(
             RepaintBoundary(key: previewKey, child: const App()),

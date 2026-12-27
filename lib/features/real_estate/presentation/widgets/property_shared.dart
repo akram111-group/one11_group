@@ -13,8 +13,9 @@ import '../../domain/entities/property.dart';
 import 'property_styles.dart';
 
 class PropertyImage extends StatelessWidget {
-  const PropertyImage({required this.image, super.key});
+  const PropertyImage({required this.image, this.thumbnail = false, super.key});
   final Uri image;
+  final bool thumbnail;
   @override
   Widget build(BuildContext context) => image.scheme == 'asset'
       ? Image.asset(
@@ -26,7 +27,7 @@ class PropertyImage extends StatelessWidget {
         )
       : image.toString().isEmpty
       ? const Center(child: Icon(Icons.image_outlined))
-      : BaseNetworkImage(url: image.toString());
+      : BaseNetworkImage(thumbnail: thumbnail, url: image.toString());
 }
 
 class PropertyScaffold extends StatelessWidget {

@@ -10,7 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/data/utils/flavor_settings.dart';
 import '../data/inbox_item.dart';
 export '../data/inbox_item.dart' show PushDestination, NotificationTarget;
-import 'push_controller.dart';
+import 'blocs/push/push_bloc.dart';
 
 class PushAlert {
   const PushAlert(
@@ -140,7 +140,7 @@ Future<void> handleDevBackgroundMessage(RemoteMessage message) async {
     final prefs = await SharedPreferences.getInstance();
     // Android may reuse a background isolate with an old preferences cache.
     await prefs.reload();
-    if (!PushController.hasOptIn(prefs)) return;
+    if (!PushBloc.hasOptIn(prefs)) return;
     final permission =
         (await FirebaseMessaging.instance.getNotificationSettings())
             .authorizationStatus;

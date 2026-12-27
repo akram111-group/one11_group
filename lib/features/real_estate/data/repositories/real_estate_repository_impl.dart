@@ -1,8 +1,10 @@
+import '../../../../core/data/utils/network/pending_reads.dart';
 import 'package:dartz/dartz.dart';
 import 'package:injectable/injectable.dart';
 import '../../../../core/data/repositories/base_repository_impl.dart';
 import '../../../../core/data/utils/api_fields.dart';
 import '../../../../core/domain/entities/failures.dart';
+import '../../../../core/domain/utils/catalogue_preview.dart';
 import '../../domain/repositories/real_estate_repository.dart';
 import '../datasources/real_estate_remote_datasource.dart';
 import '../../../../core/data/utils/configuration.dart';
@@ -10,11 +12,21 @@ import '../../domain/entities/property.dart';
 
 @LazySingleton(as: RealEstateRepository)
 class RealEstateRepositoryImpl extends BaseRepositoryImpl
-    implements RealEstateRepository {
+    implements RealEstateRepository, CataloguePreview<Property> {
   RealEstateRepositoryImpl(this.remote, this.configuration);
   final RealEstateRemoteDataSource remote;
   final Configuration configuration;
-  Future<List<ApiRow>> _list([String? country]) async {
+  PropertyCatalogue? _latest;
+
+  @override
+  Property? previewFor(String id) =>
+      _latest?.properties.where((item) => item.id == id).firstOrNull;
+
+  final _listings = PendingReads<String?, List<ApiRow>>();
+  Future<List<ApiRow>> _list([String? country]) =>
+      _listings.run(country, () => _loadList(country));
+
+  Future<List<ApiRow>> _loadList(String? country) async {
     final listings = <int, ApiRow>{};
     for (var page = 1; ; page++) {
       final data = row(apiBody(await remote.listings(country, page, 50)));
@@ -122,7 +134,7 @@ class RealEstateRepositoryImpl extends BaseRepositoryImpl
                 programme: const PropertyText('', ''),
               )
             : _country(items);
-        return PropertyCatalogue(
+        return _latest = PropertyCatalogue(
           country: country,
           properties: items.map(_property).toList(),
         );

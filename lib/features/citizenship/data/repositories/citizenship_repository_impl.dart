@@ -1,22 +1,38 @@
+import '../../../../core/data/utils/network/pending_reads.dart';
 import 'package:dartz/dartz.dart';
 import 'package:injectable/injectable.dart';
 import '../../../../core/data/repositories/base_repository_impl.dart';
 import '../../../../core/data/utils/api_fields.dart';
 import '../../../../core/domain/entities/failures.dart';
+import '../../../../core/domain/utils/catalogue_preview.dart';
 import '../../domain/repositories/citizenship_repository.dart';
 import '../datasources/citizenship_remote_datasource.dart';
 import '../../../../core/data/utils/configuration.dart';
+import '../../../../core/data/utils/public_catalogue_cache.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../domain/entities/citizenship_programme.dart';
 
 @LazySingleton(as: CitizenshipRepository)
 class CitizenshipRepositoryImpl extends BaseRepositoryImpl
-    implements CitizenshipRepository {
+    implements
+        CitizenshipRepository,
+        PublicCatalogueSource,
+        CataloguePreview<CitizenshipCountry> {
   CitizenshipRepositoryImpl(this.remote, this.configuration);
   final CitizenshipRemoteDataSource remote;
+  @override
   final Configuration configuration;
+  List<CitizenshipCountry> _latest = const [];
+
+  @override
+  CitizenshipCountry? previewFor(String id) =>
+      _latest.where((item) => item.id == id).firstOrNull;
+
   int? _serviceId;
-  Future<ApiRow> _overview() async {
+  final _overviews = PendingReads<String, ApiRow>();
+  Future<ApiRow> _overview() => _overviews.run('overview', _loadOverview);
+
+  Future<ApiRow> _loadOverview() async {
     final data = row(apiBody(await remote.overview()));
     _serviceId = positiveId(data['id']);
     return data;
@@ -65,7 +81,11 @@ class CitizenshipRepositoryImpl extends BaseRepositoryImpl
         );
       });
 
-  Future<List<CitizenshipCountry>> _read() async {
+  final _countries = PendingReads<String, List<CitizenshipCountry>>();
+  Future<List<CitizenshipCountry>> _read() =>
+      _countries.run('countries', _loadCountries);
+
+  Future<List<CitizenshipCountry>> _loadCountries() async {
     if (_serviceId == null) await _overview();
     final id = _serviceId!;
     final data = row(apiBody(await remote.flags(id)));
@@ -91,7 +111,7 @@ class CitizenshipRepositoryImpl extends BaseRepositoryImpl
         ),
       );
     }
-    return List.unmodifiable(countries);
+    return _latest = List<CitizenshipCountry>.unmodifiable(countries);
   }
 
   @override

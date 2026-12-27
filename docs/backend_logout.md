@@ -20,7 +20,7 @@ for signup/login and in `mutant_biometrics`, with One11's endpoint contract.
 - Navigation replaces the route stack with Sign in. Theme/language preferences
   remain intact. The account widget and its profile state are disposed.
 
-`LogoutCubit` coordinates remote logout and local cleanup. `AuthCubit.signOut`
+`LogoutBloc` coordinates remote logout and local cleanup. `AuthBloc.signOut`
 remains a local primitive for HTTP 401 expiry and test/session restoration;
 automatic expiry does not recursively call the logout endpoint.
 

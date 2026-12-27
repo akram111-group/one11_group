@@ -1,11 +1,10 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/presentation/widgets/request_builder.dart';
-import '../../../../injection.dart';
-import '../../domain/entities/safety_box_pin_status.dart';
-import '../blocs/safety_box_access_cubit.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
+import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/presentation/widgets/base_sheet/base_sheet.dart';
 import '../../../../core/presentation/widgets/base_svg_icon.dart';
 import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
@@ -13,6 +12,9 @@ import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
+import '../../../../injection.dart';
+import '../../domain/entities/safety_box_pin_status.dart';
+import '../blocs/safety_box_access/safety_box_access_bloc.dart';
 
 enum SafetyBoxAction { signIn, createAccount, account, open }
 
@@ -37,7 +39,8 @@ class SafetyBoxSheet extends StatelessWidget {
     ),
     builder: (_) => authenticated
         ? BlocProvider(
-            create: (_) => getIt<SafetyBoxAccessCubit>()..load(),
+            create: (_) =>
+                getIt<SafetyBoxAccessBloc>()..add(SafetyBoxAccessRequested()),
             child: const SafetyBoxSheet(authenticated: true),
           )
         : const SafetyBoxSheet(),
@@ -112,17 +115,35 @@ class SafetyBoxSheet extends StatelessWidget {
           ],
         ),
         if (authenticated)
-          RequestBuilder<SafetyBoxPinStatus>(
-            cubit: context.read<SafetyBoxAccessCubit>(),
-            onRetry: context.read<SafetyBoxAccessCubit>().load,
-            builder: (context, status) => status == SafetyBoxPinStatus.notSet
-                ? const _PinSetupRequired()
-                : BaseElevatedButton.primary(
-                    key: const ValueKey('safety-box-enter-pin'),
-                    label: context.l10n.save_box_open,
-                    onPressed: () =>
-                        Navigator.of(context).pop(SafetyBoxAction.open),
+          BlocBuilder<SafetyBoxAccessBloc, SafetyBoxAccessState>(
+            bloc: context.read<SafetyBoxAccessBloc>(),
+            builder: (context, state) {
+              if (state is SafetyBoxAccessInitial) {
+                return const SizedBox.shrink();
+              }
+              if (state is SafetyBoxAccessLoading) {
+                return const Center(
+                  child: CircularProgressIndicator.adaptive(),
+                );
+              }
+              if (state is SafetyBoxAccessFailure) {
+                return BaseErrorWidget(
+                  failure: state.failure,
+                  onRetry: () => context.read<SafetyBoxAccessBloc>().add(
+                    SafetyBoxAccessRequested(),
                   ),
+                );
+              }
+              final status = state.data!;
+              return status == SafetyBoxPinStatus.notSet
+                  ? const _PinSetupRequired()
+                  : BaseElevatedButton.primary(
+                      key: const ValueKey('safety-box-enter-pin'),
+                      label: context.l10n.save_box_open,
+                      onPressed: () =>
+                          Navigator.of(context).pop(SafetyBoxAction.open),
+                    );
+            },
           )
         else ...[
           Text(

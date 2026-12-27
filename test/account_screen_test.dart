@@ -10,9 +10,9 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
-import 'package:one11_group/core/data/utils/app_settings.dart';
+import 'package:one11_group/features/settings/presentation/blocs/settings/settings_bloc.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/core/presentation/widgets/base_error_widget.dart';
 import 'package:one11_group/core/utils/assets_generated/assets.gen.dart';
@@ -64,7 +64,7 @@ void main() {
             repository!.loadFailure = fixture.loadFailure;
             repository!.updateFailure = fixture.updateFailure;
           }
-          await getIt<AuthCubit>().signIn(
+          await getIt<AuthBloc>().signIn(
             const SessionTokens(accessToken: 'account-layout-test'),
           );
         }
@@ -138,6 +138,8 @@ void main() {
               );
               expect(tester.takeException(), isNull);
               expect(find.text('Angel Test'), findsOneWidget);
+              expect(find.textContaining('angel@example.com'), findsNothing);
+              expect(find.textContaining('501234567'), findsNothing);
               expect(
                 find.byKey(const ValueKey('account-row-personalDetails')),
                 findsOneWidget,
@@ -219,14 +221,14 @@ void main() {
     await reveal(tester, dark);
     await tester.tap(dark);
     await tester.pumpAndSettle();
-    expect(getIt<AppSettings>().themeMode, ThemeMode.dark);
+    expect(getIt<SettingsBloc>().themeMode, ThemeMode.dark);
     final language = find.byKey(const ValueKey('account-row-language'));
     await reveal(tester, language);
     await tester.tap(language);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('account-language-ar')));
     await tester.pumpAndSettle();
-    expect(getIt<AppSettings>().language, LanguageEnum.arabic);
+    expect(getIt<SettingsBloc>().language, LanguageEnum.arabic);
     final scroll = tester.state<ScrollableState>(
       find
           .descendant(
@@ -299,13 +301,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
-    expect(getIt<AuthCubit>().state, AuthStatus.authenticated);
+    expect(getIt<AuthBloc>().state, AuthStatus.authenticated);
     expect((getIt<LogoutRepository>() as LogoutFixture).calls, 0);
     await tester.tap(signOut);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('account-confirm-sign-out')));
     await tester.pumpAndSettle();
-    expect(getIt<AuthCubit>().state, AuthStatus.unauthenticated);
+    expect(getIt<AuthBloc>().state, AuthStatus.unauthenticated);
     expect(find.text('Angel Test'), findsNothing);
     expect((getIt<LogoutRepository>() as LogoutFixture).calls, 1);
     expect(await getIt<TokenStorage>().read(), isNull);
@@ -328,7 +330,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('account-confirm-sign-out')));
     await tester.pumpAndSettle();
     expect(fixture.calls, 1);
-    expect(getIt<AuthCubit>().state, AuthStatus.unauthenticated);
+    expect(getIt<AuthBloc>().state, AuthStatus.unauthenticated);
     expect(await getIt<TokenStorage>().read(), isNull);
     expect(getIt<AppRouter>().current.name, SignInRoute.name);
     expect(find.byType(SnackBar), findsOneWidget);

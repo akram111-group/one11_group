@@ -3,7 +3,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/features/auth/data/services/biometric_login_service.dart';
 import 'package:one11_group/injection.dart';
 import 'account_fixture.dart';
@@ -92,22 +92,22 @@ class BiometricFixtureSession {
     this.service,
   );
   final TokenStorage storage;
-  final AuthCubit auth;
+  final AuthBloc auth;
   final BiometricFixtureAuthenticator device;
   final AccountDesignFixture account;
   final BiometricLoginService service;
   static Future<BiometricFixtureSession> install({bool locked = false}) async {
     await getIt.unregister<BiometricLoginService>();
-    await getIt.unregister<AuthCubit>();
+    await getIt.unregister<AuthBloc>();
     await getIt.unregister<TokenStorage>();
     await getIt.unregister<LocalAuthentication>();
     final storage = TokenStorage(BiometricFixtureSecureStorage());
-    final auth = AuthCubit(storage);
+    final auth = AuthBloc(storage: storage);
     final device = BiometricFixtureAuthenticator();
     final account = await AccountDesignFixture.install();
     final service = BiometricLoginService(storage, device, auth, account);
     getIt.registerSingleton<TokenStorage>(storage);
-    getIt.registerSingleton<AuthCubit>(auth, dispose: (value) => value.close());
+    getIt.registerSingleton<AuthBloc>(auth, dispose: (value) => value.close());
     getIt.registerSingleton<LocalAuthentication>(device);
     getIt.registerSingleton<BiometricLoginService>(service);
     await auth.signIn(
@@ -118,7 +118,7 @@ class BiometricFixtureSession {
       if (result != BiometricLoginResult.success) {
         throw StateError('Fixture setup failed');
       }
-      auth.lockSavedSession();
+      await auth.lockSavedSession();
     }
     return BiometricFixtureSession(storage, auth, device, account, service);
   }

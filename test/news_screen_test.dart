@@ -9,7 +9,7 @@ import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/core/presentation/widgets/base_error_widget.dart';
 import 'package:one11_group/features/news/domain/entities/news_catalogue.dart';
 import 'package:one11_group/features/news/domain/repositories/news_repository.dart';
-import 'package:one11_group/features/news/presentation/blocs/news_cubit.dart';
+import 'package:one11_group/features/news/presentation/blocs/news_list/news_list_bloc.dart';
 import 'package:one11_group/features/news/presentation/screens/news_screen.dart';
 import 'package:one11_group/features/news/presentation/widgets/news_filters.dart';
 import 'package:one11_group/features/home/presentation/widgets/home_bottom_navigation.dart';
@@ -79,6 +79,16 @@ void main() {
     tester.state<ScrollableState>(getScroll()).position.jumpTo(0);
     await tester.pumpAndSettle();
     final chip = find.byKey(ValueKey('news-filter-$id'));
+    if (chip.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        chip,
+        id == 'all' ? -140 : 140,
+        scrollable: find.descendant(
+          of: find.byKey(const ValueKey('news-filters')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+    }
     await Scrollable.ensureVisible(tester.element(chip));
     await tester.pumpAndSettle();
     await tester.tap(chip);
@@ -171,6 +181,25 @@ void main() {
     await filter(tester, 'all');
     expect(article('caribbean-funding'), findsOneWidget);
   });
+  testWidgets('A long News category list builds chips on demand', (
+    tester,
+  ) async {
+    final repo = NewsFixture()
+      ..catalogue = NewsCatalogue(
+        articles: const [],
+        categories: [
+          for (var i = 1; i <= 239; i++)
+            NewsCategory(id: '$i', name: 'Category $i'),
+        ],
+      );
+    await open(tester, fixture: repo);
+    expect(find.byKey(const ValueKey('news-filter-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('news-filter-20')), findsNothing);
+    await filter(tester, '20');
+    expect(tester.widget<NewsFilters>(find.byType(NewsFilters)).selected, '20');
+    expect(repo.calls, 1);
+  });
+
   testWidgets('No All chip or reset action without news categories', (
     tester,
   ) async {
@@ -192,9 +221,9 @@ void main() {
     tester.widget<BaseErrorWidget>(find.byType(BaseErrorWidget)).onRetry!();
     await tester.pumpAndSettle();
     await filter(tester, 'canada');
-    final cubit = tester.element(find.byType(NewsFilters)).read<NewsCubit>();
+    final bloc = tester.element(find.byType(NewsFilters)).read<NewsListBloc>();
     repo.failure = const ServerFailure(errorCode: ServerErrorCode.timeout);
-    await cubit.load();
+    await bloc.refresh();
     await tester.pumpAndSettle();
     expect(article('canada-election'), findsOneWidget);
     expect(
@@ -203,7 +232,7 @@ void main() {
     );
     repo.failure = null;
     repo.catalogue = NewsCatalogue(articles: []);
-    await cubit.load();
+    await bloc.refresh();
     await tester.pumpAndSettle();
     expect(find.text('No news in this category yet.'), findsOneWidget);
     expect(tester.takeException(), isNull);

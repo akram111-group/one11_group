@@ -8,9 +8,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
-import 'package:one11_group/core/data/utils/app_settings.dart';
+import 'package:one11_group/features/settings/presentation/blocs/settings/settings_bloc.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/request/request_cubit.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/core/presentation/widgets/base_error_widget.dart';
 import 'package:one11_group/core/presentation/widgets/base_svg_icon.dart';
@@ -20,7 +19,7 @@ import 'package:one11_group/features/home/data/datasources/local/home_design_con
 import 'package:one11_group/features/home/data/repositories/design_home_repository.dart';
 import 'package:one11_group/features/home/domain/entities/home_overview.dart';
 import 'package:one11_group/features/home/domain/repositories/home_repository.dart';
-import 'package:one11_group/features/home/presentation/blocs/home_cubit.dart';
+import 'package:one11_group/features/home/presentation/blocs/home/home_bloc.dart';
 import 'package:one11_group/features/home/presentation/home_destination.dart';
 import 'package:one11_group/features/home/presentation/widgets/home_hero_section.dart';
 import 'package:one11_group/features/home/presentation/screens/home_screen.dart';
@@ -35,6 +34,7 @@ class _Repository implements HomeRepository {
   Future<Either<Failure, HomeServicePage>> searchServices(
     String query, {
     int page = 1,
+    Future<void>? cancelled,
   }) => DesignHomeRepository(
     HomeDesignContent(),
   ).searchServices(query, page: page);
@@ -293,10 +293,10 @@ void main() {
     await open(tester);
     await tester.tap(find.byKey(const ValueKey('home-theme')));
     await tester.pumpAndSettle();
-    expect(getIt<AppSettings>().themeMode, ThemeMode.dark);
+    expect(getIt<SettingsBloc>().themeMode, ThemeMode.dark);
     await tester.tap(find.byKey(const ValueKey('home-language')));
     await tester.pumpAndSettle();
-    expect(getIt<AppSettings>().language, LanguageEnum.arabic);
+    expect(getIt<SettingsBloc>().language, LanguageEnum.arabic);
     expect(find.text('الخدمات'), findsOneWidget);
     expect(
       Directionality.of(tester.element(find.byType(HomeScreen))),
@@ -360,6 +360,23 @@ void main() {
       SystemChrome.latestStyle!.systemNavigationBarIconBrightness,
       Brightness.dark,
     );
+    final cover = find.byKey(const ValueKey('home-status-bar-background'));
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    expect(cover, findsNothing);
+    position.jumpTo(80);
+    await tester.pumpAndSettle();
+    expect(cover, findsOneWidget);
+    expect(SystemChrome.latestStyle!.statusBarIconBrightness, Brightness.dark);
+    position.jumpTo(tester.getSize(find.byType(HomeHeroSection)).height);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(cover), const Rect.fromLTWH(0, 0, 393, 24));
+    expect(SystemChrome.latestStyle!.statusBarIconBrightness, Brightness.dark);
+    position.jumpTo(0);
+    await tester.pumpAndSettle();
+    expect(cover, findsNothing);
+    expect(SystemChrome.latestStyle!.statusBarIconBrightness, Brightness.light);
     await tester.tap(find.byKey(const ValueKey('home-nav-applications')));
     await tester.pumpAndSettle();
     expect(SystemChrome.latestStyle!.statusBarIconBrightness, Brightness.dark);
@@ -367,7 +384,8 @@ void main() {
       SystemChrome.latestStyle!.systemNavigationBarIconBrightness,
       Brightness.dark,
     );
-    await getIt<AppSettings>().setThemeMode(ThemeMode.dark);
+    getIt<SettingsBloc>().add(SettingsThemeChanged(ThemeMode.dark));
+    await getIt<SettingsBloc>().stream.first;
     await tester.pumpAndSettle();
     expect(SystemChrome.latestStyle!.statusBarIconBrightness, Brightness.light);
     expect(
@@ -808,14 +826,15 @@ void main() {
     'Home requests prevent duplicates and ignore a disposed response',
     () async {
       final repository = _Repository();
-      final cubit = HomeCubit(repository);
-      final loading = cubit.load();
-      await cubit.load();
+      final bloc = HomeBloc(homeRepository: repository);
+      bloc.add(HomeRequested());
+      bloc.add(HomeRequested());
+      await pumpEventQueue();
       expect(repository.requests, hasLength(1));
-      await cubit.close();
+      await bloc.close();
       repository.requests.single.complete(Right(HomeDesignContent().read()));
-      await loading;
-      expect(cubit.state.status, RequestStatus.loading);
+      await pumpEventQueue();
+      expect(bloc.state, isA<HomeLoading>());
     },
   );
 }

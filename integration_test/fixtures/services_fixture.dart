@@ -14,6 +14,7 @@ class ServicesFixture implements ServicesRepository {
     ServiceCategory? category,
     List<ServiceCategory>? categories,
     bool fresh = false,
+    Future<void>? cancelled,
   }) async => failure == null
       ? Right(DesignServicesRepository.filter(catalogue, query, category))
       : Left(failure!);

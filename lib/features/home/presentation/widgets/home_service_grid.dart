@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:math' as math;
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/presentation/widgets/base_shimmer_widget.dart';
-import '../../../../core/presentation/widgets/custom_spin_kit_pulse.dart';
+import '../../../../core/presentation/widgets/based_custom_network_image_widget.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
@@ -234,12 +234,11 @@ class _ServiceCard extends StatelessWidget {
       ),
     );
     if (service.image == null) return fallback();
-    return Image.network(
-      service.image.toString(),
+    return BaseNetworkImage(
+      url: service.image.toString(),
+      thumbnail: true,
       fit: BoxFit.contain,
-      excludeFromSemantics: true,
-      frameBuilder: CustomSpinKitPulse.imageFrame,
-      errorBuilder: (_, _, _) => fallback(),
+      errorBuilder: (_) => fallback(),
     );
   }
 

@@ -1,13 +1,13 @@
 import 'dart:async';
+
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../../../core/data/models/enum/languages_enum.dart';
-import '../../../../core/data/utils/app_settings.dart';
 import '../../../../core/domain/entities/failures.dart';
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/routes/portal_access_guard.dart';
@@ -15,16 +15,18 @@ import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../injection.dart';
-import '../../domain/entities/home_overview.dart';
-import '../../../notifications/presentation/notification_inbox.dart';
-import '../../../notifications/presentation/push_controller.dart';
-import '../../../safety_box/presentation/widgets/safety_box_sheet.dart';
-import '../blocs/home_cubit.dart';
-import '../../../community/presentation/blocs/community_browse_cubit.dart';
-import '../../../community/domain/entities/community_overview.dart';
-import '../../../suggestion/presentation/widgets/suggestion_sheet.dart';
+import '../../../community/presentation/blocs/community_browse/community_browse_bloc.dart';
 import '../../../community/presentation/widgets/community_sheet.dart';
+import '../../../notifications/presentation/blocs/push/push_bloc.dart';
+import '../../../notifications/presentation/blocs/unread_count/notification_unread_count_bloc.dart';
+import '../../../notifications/presentation/notification_inbox.dart';
+import '../../../safety_box/presentation/widgets/safety_box_sheet.dart';
+import '../../../settings/presentation/blocs/settings/settings_bloc.dart';
+import '../../../suggestion/presentation/widgets/suggestion_sheet.dart';
+import '../../domain/entities/home_overview.dart';
+import '../blocs/home/home_bloc.dart';
 import '../home_destination.dart';
+import '../quick_access_startup.dart';
 import '../ui-models/home_search_input.dart';
 import '../widgets/home_content.dart';
 import '../widgets/home_hero_section.dart';
@@ -35,12 +37,14 @@ class HomeOverviewScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MultiBlocProvider(
     providers: [
-      BlocProvider(create: (_) => getIt<HomeCubit>()),
-      BlocProvider(create: (_) => getIt<CommunityBrowseCubit>()),
+      BlocProvider<HomeBloc>(
+        create: (context) =>
+            context.read<QuickAccessStartup?>()?.take() ?? getIt<HomeBloc>(),
+      ),
+      BlocProvider(create: (_) => getIt<CommunityBrowseBloc>()),
     ],
-    child: BlocListener<HomeCubit, RequestState<HomeOverview>>(
-      listenWhen: (_, state) =>
-          state.status == RequestStatus.failure && state.data != null,
+    child: BlocListener<HomeBloc, HomeState>(
+      listenWhen: (_, state) => state is HomeFailure && state.data != null,
       listener: (context, state) => getIt<NavigationService>().showMessage(
         state.failure!.localizedMessage(context),
       ),
@@ -58,32 +62,34 @@ class _HomeView extends StatefulWidget {
 class _HomeViewState extends State<_HomeView> {
   late ScrollController _scroll;
   ScrollController? _attachedScroll;
-  final _heroKey = GlobalKey();
   final _quickAccessKey = GlobalKey();
   bool _communityVisible = true;
   bool _notificationsOpen = false;
   bool _safetyBoxOpen = false;
   bool _suggestionOpen = false;
   bool _communityOpen = false;
-  bool _heroBehindStatusBar = true;
+  bool _scrolled = false;
   StreamSubscription<AuthStatus>? _authChanges;
   bool _initialized = false;
   @override
   void initState() {
     super.initState();
-    _authChanges = getIt<AuthCubit>().stream.listen((status) {
+    _authChanges = getIt<AuthBloc>().stream.listen((status) {
       if (!_initialized || !mounted) return;
-      context.read<HomeCubit>().reset();
-      unawaited(context.read<HomeCubit>().load(fresh: true));
-      final community = context.read<CommunityBrowseCubit>()..reset();
-      if (status == AuthStatus.authenticated) unawaited(community.load());
+      context.read<HomeBloc>().add(HomeReset());
+      context.read<HomeBloc>().add(HomeRequested(fresh: true));
+      final community = context.read<CommunityBrowseBloc>()
+        ..add(CommunityBrowseReset());
+      if (status == AuthStatus.authenticated) {
+        community.add(CommunityBrowseRequested());
+      }
       setState(() => _communityVisible = true);
     });
     unawaited(_initialize());
   }
 
   Future<void> _initialize() async {
-    final auth = getIt<AuthCubit>();
+    final auth = getIt<AuthBloc>();
     try {
       if (auth.state == AuthStatus.unknown) await auth.restore();
     } on Exception {
@@ -91,27 +97,31 @@ class _HomeViewState extends State<_HomeView> {
     }
     if (!mounted) return;
     _initialized = true;
-    unawaited(context.read<HomeCubit>().load());
+    final home = context.read<HomeBloc>();
+    if (!home.requestStarted || home.state is HomeFailure) {
+      home.add(HomeRequested());
+    }
     if (auth.state == AuthStatus.authenticated) {
-      unawaited(context.read<CommunityBrowseCubit>().load());
+      context.read<CommunityBrowseBloc>().add(CommunityBrowseRequested());
     }
   }
 
-  bool? _hasJoined(RequestState<CommunityOverview> community) {
-    if (getIt<AuthCubit>().state != AuthStatus.authenticated) return false;
-    if (community.status != RequestStatus.success) return null;
+  bool? _hasJoined(CommunityBrowseState community) {
+    if (getIt<AuthBloc>().state != AuthStatus.authenticated) return false;
+    if (community is! CommunityBrowseSuccessful) return null;
     return community.data?.hasJoined;
   }
 
   Future<void> _membership() async {
-    final cubit = context.read<CommunityBrowseCubit>();
-    if (cubit.state.status == RequestStatus.loading) {
-      await cubit.stream.firstWhere(
-        (state) => state.status != RequestStatus.loading,
-      );
-    } else {
-      await cubit.load();
+    final bloc = context.read<CommunityBrowseBloc>();
+    final refreshed = bloc.stream
+        .where((state) => state is! CommunityBrowseLoading)
+        .take(1)
+        .drain<void>();
+    if (bloc.state is! CommunityBrowseLoading) {
+      bloc.add(CommunityBrowseRequested());
     }
+    await refreshed;
   }
 
   @override
@@ -126,13 +136,13 @@ class _HomeViewState extends State<_HomeView> {
   }
 
   void _updateSystemBars() {
-    final box = _heroKey.currentContext?.findRenderObject();
-    if (box is! RenderBox || !box.hasSize) return;
-    final visible =
-        box.localToGlobal(Offset(0, box.size.height)).dy >
-        MediaQuery.viewPaddingOf(context).top;
-    if (visible != _heroBehindStatusBar) {
-      setState(() => _heroBehindStatusBar = visible);
+    if (!_scroll.hasClients) return;
+    // Only the top of the hero has space reserved for system icons. As soon
+    // as it scrolls, keep both the hero controls and the search field behind
+    // an opaque status bar. Pull-to-refresh still shows the full photograph.
+    final scrolled = _scroll.offset > 0;
+    if (scrolled != _scrolled) {
+      setState(() => _scrolled = scrolled);
     }
   }
 
@@ -143,30 +153,22 @@ class _HomeViewState extends State<_HomeView> {
     super.dispose();
   }
 
-  Future<void> _changePreference(Future<void> Function() change) async {
-    try {
-      await change();
-    } on Exception {
-      if (mounted) {
-        getIt<NavigationService>().showMessage(
-          const CacheFailure().localizedMessage(context),
-        );
-      }
-    }
-  }
+  Widget _notificationBell(PushBloc push) =>
+      BlocBuilder<NotificationUnreadCountBloc, NotificationUnreadCountState>(
+        bloc: push.unread,
+        buildWhen: (previous, current) =>
+            previous.revision != current.revision ||
+            ((previous.count ?? 0) > 0) != ((current.count ?? 0) > 0),
+        builder: (context, _) => HomeHeaderAction(
+          buttonKey: const ValueKey('home-notifications'),
+          tooltip: context.l10n.account_notifications,
+          icon: Assets.icons.svg.account.notificationsHeader,
+          unread: (push.unreadCount ?? 0) > 0,
+          onTap: () => unawaited(_openNotifications(push)),
+        ),
+      );
 
-  Widget _notificationBell(PushController push) => ListenableBuilder(
-    listenable: push,
-    builder: (context, _) => HomeHeaderAction(
-      buttonKey: const ValueKey('home-notifications'),
-      tooltip: context.l10n.account_notifications,
-      icon: Assets.icons.svg.account.notificationsHeader,
-      unread: (push.unreadCount ?? 0) > 0,
-      onTap: () => unawaited(_openNotifications(push)),
-    ),
-  );
-
-  Future<void> _openNotifications(PushController push) async {
+  Future<void> _openNotifications(PushBloc push) async {
     if (_notificationsOpen) return;
     _notificationsOpen = true;
     FocusManager.instance.primaryFocus?.unfocus();
@@ -201,7 +203,7 @@ class _HomeViewState extends State<_HomeView> {
     if (_safetyBoxOpen) return;
     _safetyBoxOpen = true;
     try {
-      final auth = getIt<AuthCubit>();
+      final auth = getIt<AuthBloc>();
       if (auth.state == AuthStatus.unknown) await auth.restore();
       if (!mounted) return;
       final action = await SafetyBoxSheet.show(
@@ -214,7 +216,7 @@ class _HomeViewState extends State<_HomeView> {
         return;
       }
       if (action == SafetyBoxAction.account) {
-        if (getIt<AuthCubit>().state == AuthStatus.authenticated) {
+        if (getIt<AuthBloc>().state == AuthStatus.authenticated) {
           AutoTabsRouter.of(context).navigate(const AccountRoute());
         }
         return;
@@ -251,10 +253,9 @@ class _HomeViewState extends State<_HomeView> {
     if (_communityOpen) return;
     _communityOpen = true;
     try {
-      final auth = getIt<AuthCubit>();
+      final auth = getIt<AuthBloc>();
       if (auth.state == AuthStatus.authenticated &&
-          context.read<CommunityBrowseCubit>().state.status ==
-              RequestStatus.failure) {
+          context.read<CommunityBrowseBloc>().state is CommunityBrowseFailure) {
         await _membership();
         return;
       }
@@ -271,7 +272,7 @@ class _HomeViewState extends State<_HomeView> {
       }
       await _membership();
       if (!mounted) return;
-      final state = context.read<CommunityBrowseCubit>().state;
+      final state = context.read<CommunityBrowseBloc>().state;
       if (state.failure != null) {
         getIt<NavigationService>().showMessage(
           state.failure!.localizedMessage(context),
@@ -333,7 +334,7 @@ class _HomeViewState extends State<_HomeView> {
     } else if (destination == HomeDestination.calculator) {
       context.router.root.push(CalculatorRoute());
     } else if (destination == HomeDestination.signIn) {
-      if (getIt<AuthCubit>().state == AuthStatus.authenticated) {
+      if (getIt<AuthBloc>().state == AuthStatus.authenticated) {
         AutoTabsRouter.of(context).navigate(const AccountRoute());
       } else {
         context.router.root.push(SignInRoute());
@@ -347,14 +348,12 @@ class _HomeViewState extends State<_HomeView> {
 
   @override
   Widget build(BuildContext context) {
-    final settings = getIt<AppSettings>();
-    final push = getIt.isRegistered<PushController>()
-        ? getIt<PushController>()
-        : null;
+    final settings = getIt<SettingsBloc>();
+    final push = getIt.isRegistered<PushBloc>() ? getIt<PushBloc>() : null;
     final overview =
-        context.watch<HomeCubit>().state.data ?? HomeOverview.marketing;
-    final overlay =
-        _heroBehindStatusBar || context.theme.brightness == Brightness.dark
+        context.select((HomeBloc bloc) => bloc.state.data) ??
+        HomeOverview.marketing;
+    final overlay = !_scrolled || context.theme.brightness == Brightness.dark
         ? SystemUiOverlayStyle.light
         : SystemUiOverlayStyle.dark;
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -378,9 +377,15 @@ class _HomeViewState extends State<_HomeView> {
               constraints: const BoxConstraints(maxWidth: 600),
               child: RefreshIndicator(
                 onRefresh: () async {
+                  final bloc = context.read<HomeBloc>();
+                  final refreshed = bloc.stream
+                      .where((state) => state is! HomeLoading)
+                      .take(1)
+                      .drain<void>();
+                  bloc.add(HomeRequested(fresh: true));
                   await Future.wait([
-                    context.read<HomeCubit>().load(fresh: true),
-                    if (getIt<AuthCubit>().state == AuthStatus.authenticated)
+                    refreshed,
+                    if (getIt<AuthBloc>().state == AuthStatus.authenticated)
                       _membership(),
                   ]);
                 },
@@ -400,13 +405,27 @@ class _HomeViewState extends State<_HomeView> {
                       ),
                     },
                     slivers: [
+                      // Reserve the inset in the viewport so ensureVisible,
+                      // keyboard focus and accessibility scroll below it.
+                      PinnedHeaderSliver(
+                        child: SizedBox(
+                          height: MediaQuery.viewPaddingOf(context).top,
+                          child: _scrolled
+                              ? ColoredBox(
+                                  key: const ValueKey(
+                                    'home-status-bar-background',
+                                  ),
+                                  color: context.colors.homeBackground,
+                                )
+                              : null,
+                        ),
+                      ),
                       SliverToBoxAdapter(
-                        child: BlocBuilder<AuthCubit, AuthStatus>(
-                          bloc: getIt<AuthCubit>(),
+                        child: BlocBuilder<AuthBloc, AuthStatus>(
+                          bloc: getIt<AuthBloc>(),
                           builder: (context, authStatus) => HomeHeroSection(
                             authenticated:
                                 authStatus == AuthStatus.authenticated,
-                            key: _heroKey,
                             scrollController: _scroll,
                             overview: overview,
                             onServices: () =>
@@ -417,15 +436,15 @@ class _HomeViewState extends State<_HomeView> {
                                 : _notificationBell(push),
                             onSafetyBox: () =>
                                 _navigate(HomeDestination.safetyBox),
-                            onTheme: () => _changePreference(
-                              () => settings.setThemeMode(
+                            onTheme: () => settings.add(
+                              SettingsThemeChanged(
                                 context.theme.brightness == Brightness.light
                                     ? ThemeMode.dark
                                     : ThemeMode.light,
                               ),
                             ),
-                            onLanguage: () => _changePreference(
-                              () => settings.setLanguage(
+                            onLanguage: () => settings.add(
+                              SettingsLanguageChanged(
                                 settings.language == LanguageEnum.english
                                     ? LanguageEnum.arabic
                                     : LanguageEnum.english,
@@ -437,18 +456,18 @@ class _HomeViewState extends State<_HomeView> {
                       SliverToBoxAdapter(
                         child:
                             BlocBuilder<
-                              CommunityBrowseCubit,
-                              RequestState<CommunityOverview>
+                              CommunityBrowseBloc,
+                              CommunityBrowseState
                             >(
                               builder: (context, community) => HomeContent(
-                                key: ValueKey(getIt<AuthCubit>().revision),
+                                key: ValueKey(getIt<AuthBloc>().revision),
                                 overview: overview,
                                 form: form,
                                 quickAccessKey: _quickAccessKey,
                                 communityVisible: _communityVisible,
                                 communityJoined: _hasJoined(community),
                                 communityLoading:
-                                    community.status == RequestStatus.loading,
+                                    community is CommunityBrowseLoading,
                                 onDismissCommunity: () =>
                                     setState(() => _communityVisible = false),
                                 onNavigate: _navigate,

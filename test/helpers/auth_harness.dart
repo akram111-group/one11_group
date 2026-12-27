@@ -20,7 +20,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
-import 'package:one11_group/core/data/utils/app_settings.dart';
+import 'package:one11_group/features/settings/presentation/blocs/settings/settings_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/core/utils/assets_generated/assets.gen.dart';
 import 'package:one11_group/injection.dart';
@@ -72,8 +72,10 @@ Future<GlobalKey> pumpAuthApp(
     DesignCommunityBrowseFixture(),
   );
   await afterInjection?.call();
-  await getIt<AppSettings>().setLanguage(language);
-  await getIt<AppSettings>().setThemeMode(theme);
+  getIt<SettingsBloc>().add(SettingsLanguageChanged(language));
+  await getIt<SettingsBloc>().stream.first;
+  getIt<SettingsBloc>().add(SettingsThemeChanged(theme));
+  await getIt<SettingsBloc>().stream.first;
   final preview = GlobalKey();
   await tester.pumpWidget(
     RepaintBoundary(
