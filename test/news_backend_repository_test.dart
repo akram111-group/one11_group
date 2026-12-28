@@ -47,6 +47,82 @@ void main() {
     );
   });
   tearDown(() => dio.close(force: true));
+  final mapper = NewsContentModel(Uri.parse('https://example.invalid/api/'));
+
+  test('article text preserves figures without exposing emphasis markup', () {
+    expect(
+      NewsContentModel.paragraphs(
+        '•Received **173** applications.\r\n•  **519** people.',
+      ),
+      ['• Received 173 applications.\n• 519 people.'],
+    );
+  });
+
+  test('country filters follow the feed and exclude unused categories', () {
+    final feed = mapper.catalogue(
+      [
+        newsRow(),
+        {...newsRow(id: 2), 'news_category_id': 2, 'news_category': null},
+        newsRow(id: 3),
+        {...newsRow(id: 4), 'news_category_id': null, 'news_category': null},
+      ],
+      [
+        {'id': 1, 'name': 'Unused'},
+        {'id': 2, 'name': 'Malta'},
+        {'id': 17, 'name': 'Residency'},
+      ],
+    );
+    expect(feed.categories.map((c) => c.id), ['17', '2']);
+    expect(feed.articles, hasLength(4));
+    expect(feed.articles.last.category, isNull);
+    expect(
+      mapper.catalogue([], [
+        {'id': 1, 'name': 'Unused'},
+      ]).categories,
+      isEmpty,
+    );
+  });
+
+  test(
+    'the feed and detail skip repeated publisher and title only at the start',
+    () {
+      final row = {
+        ...newsRow(),
+        'en_content':
+            'Update from 111 Group\r\n\r\nLive headline 1\r\n\r\nStory.\r\n\r\nLive headline 1',
+        'ar_title': 'العنوان',
+        'ar_content':
+            '<p>خبر لكم من 111 غروب</p><p>العنوان</p><p>تفاصيل الخبر.</p>',
+      };
+      final card = mapper.catalogue([row], []).articles.single;
+      final detail = mapper.detail(row, '1');
+      expect(card.summary, 'Story.');
+      expect(card.arabicSummary, 'تفاصيل الخبر.');
+      expect(detail.body(false), ['Story.', 'Live headline 1']);
+      expect(detail.body(true), ['تفاصيل الخبر.']);
+      expect(detail.article.summary, card.summary);
+      expect(detail.article.arabicSummary, card.arabicSummary);
+    },
+  );
+
+  test(
+    'reading time uses displayed words, fallback language and no empty estimate',
+    () {
+      final row = {
+        ...newsRow(),
+        'en_content': List.filled(201, 'word').join(' '),
+      };
+      expect(mapper.detail(row, '1').readingMinutesFor(true), 2);
+      final detail = mapper.detail({...row, 'ar_content': 'خبر'}, '1');
+      expect(detail.readingMinutesFor(true), 1);
+      expect(detail.readingMinutesFor(false), 2);
+      expect(
+        mapper.detail({...row, 'en_content': ''}, '1').readingMinutesFor(false),
+        isNull,
+      );
+    },
+  );
+
   test(
     'public list and categories use actual schema and preserve every returned article',
     () async {

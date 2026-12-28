@@ -60,7 +60,7 @@ creation, application submission or message to another person was performed.
 | Support | New-ticket form, attachment checks, office/history presentation and error handling | Live tickets, ticket details/replies, WhatsApp/social destinations |
 | Calculator | All three steps, estimate state, Back/restart, counters and unsupported estimates | Real calculation/pricing service; current result is one exact Figma example |
 | Visa | Passport/residency/destination search, optional residency, result and Back retention | Live verified requirements and production action destinations |
-| News | Filters, articles, bookmark state, adviser handoff and return navigation | Live editorial content/actions where the real API is required |
+| News | Filters, articles, sharing, adviser handoff and return navigation | Live editorial content/actions where the real API is required |
 | Applications | List/status/owner filters, details, progress and Fees handoff | Assigned forms, documents/uploads and task completion |
 | Payments | List/filtering, paid/due presentation, detail totals and application handoff | Checkout, transfer receipts, payment result states and PDF export |
 | Appointments | Calendar/List, date/month selection, retained state and empty/error paths | Booking, details, joining, cancellation and rescheduling |

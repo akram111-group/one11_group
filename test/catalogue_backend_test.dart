@@ -5,8 +5,10 @@ import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/features/applications/domain/entities/application.dart';
 import 'package:one11_group/features/visa/domain/entities/visa_selection.dart';
+import 'package:one11_group/features/visa/data/repositories/visa_repository_impl.dart';
 import 'package:one11_group/features/visa/domain/entities/visa_requirements.dart';
 import 'package:one11_group/features/visa/domain/repositories/visa_repository.dart';
+import 'package:one11_group/features/visa/presentation/blocs/visa_selection/visa_selection_bloc.dart';
 import 'package:one11_group/features/calculator/domain/repositories/calculator_repository.dart';
 import 'package:one11_group/features/citizenship/domain/repositories/citizenship_repository.dart';
 import 'package:one11_group/features/real_estate/domain/repositories/real_estate_repository.dart';
@@ -41,75 +43,199 @@ void main() {
     {'id': 20, 'name': 'United Kingdom', 'alpha2Code': 'GB'},
     {'id': 222, 'name': 'UAE', 'alpha2Code': 'AE'},
   ];
-  test('Visa sends a complete itinerary to the local adapter only', () async {
-    await signIn();
-    final repo = getIt<VisaRepository>();
-    http.handler = (r) async => json(countries);
-    final options = (await repo.getOptions()).getOrElse(() => fail('options'));
-    expect(options.requiresItinerary, isTrue);
-    final list = options.passports;
-    VisaCheckRequest request([VisaTrip? trip]) => VisaCheckRequest(
-      passport: list.first,
-      destination: list[1],
-      residencyPermit: list.last,
-      trip: trip,
+  test('Visa defaults only the passport and waits for a destination', () async {
+    http.handler = (_) async => json(countries);
+    final bloc = getIt<VisaSelectionBloc>();
+    addTearDown(bloc.close);
+    bloc.add(VisaSelectionRequested());
+    await bloc.stream.firstWhere(
+      (s) => s is VisaSelectionSuccessful || s is VisaSelectionFailure,
     );
-    expect((await repo.getRequirements(request())).isLeft(), isTrue);
-    expect(http.requests, hasLength(1));
-    final year = DateTime.now().year + 1;
-    final trip = VisaTrip(
-      from: 'DXB',
-      to: 'LHR',
-      visit: DateTime(year, 3),
-      days: 7,
-      birth: DateTime(1990),
-      birthCountry: 'AE',
-      expiry: DateTime(year + 5),
-      gender: 'M',
-    );
-    http.handler = (r) async => json({
-      'segmentResults': [
-        {
-          'ruleSetEvaluations': [
-            {'ruleSetName': 'Passport', 'text': '<b>Example</b>'},
-          ],
-        },
-      ],
-    });
-    final response =
-        (await repo.getRequirements(
-              request(trip),
-            )).getOrElse(() => fail('requirements'))
-            as VisaRequirements;
-    expect(
-      response.sections.single.items.single.description.english,
-      'Example',
-    );
-    final call = http.requests.last;
-    expect(call.method, 'POST');
-    expect(call.path, 'timatic/document-check');
-    expect(call.headers['Authorization'], isNull);
-    expect(call.data['passengerDetails']['nationality'], 'IN');
-    expect(call.data['passengerDetails']['birthCountry'], 'AE');
-    expect(call.data['passengerDetails']['residentCountryCode'], 'AE');
-    expect(call.data['clientFeedbackLookup']['travellingTo'], 'GB');
-    expect(
-      call.data['documentDetails'][0]['documentExpiryDate'],
-      '${year + 5}-01-01',
-    );
-    final segment = call.data['itineraryDetails']['segments'][0];
-    expect(segment['departure']['point'], 'DXB');
-    expect(segment['arrival']['point'], 'LHR');
-    expect(segment['durationOfStay']['duration'], 7);
-    http.handler = (r) async =>
-        json({'segmentResults': [], 'clientFeedback': 'No official decision'});
-    expect(
-      (await repo.getRequirements(
-        request(trip),
-      )).getOrElse(() => fail('empty')),
-      isA<VisaRequirementsUnavailable>(),
-    );
+    final initial = bloc.state.data!;
+    expect(initial.selection.passportId, 'AE');
+    expect(initial.selection.destinationId, isNull);
+    expect(initial.selection.residencyId, isNull);
+    expect(initial.request, isNull);
+    bloc.add(VisaCountrySelected(VisaField.destination, 'GB'));
+    await bloc.stream.first;
+    final selected = bloc.state.data!.request!;
+    expect(selected.passport.id, 'AE');
+    expect(selected.destination.id, 'GB');
+    expect(http.requests.single.method, 'GET');
   });
+  test('Visa does not invent UAE when the catalogue omits it', () async {
+    http.handler = (_) async => json(countries.take(2).toList());
+    final options = (await getIt<VisaRepository>().getOptions()).getOrElse(
+      () => fail('options'),
+    );
+    expect(options.initialPassportId, isNull);
+  });
+  test(
+    'Visa builds a general check from passport, permit and destination',
+    () async {
+      await signIn();
+      final repo = getIt<VisaRepository>();
+      http.handler = (r) async => json(countries);
+      final options = (await repo.getOptions()).getOrElse(
+        () => fail('options'),
+      );
+      final list = options.passports;
+      final request = VisaCheckRequest(
+        passport: list.first,
+        destination: list[1],
+        residencyPermit: list.last,
+      );
+      http.handler = (r) async => json({
+        'segmentResults': [
+          {
+            'ruleSetEvaluations': [
+              {'ruleSetName': 'Passport', 'text': '<b>Example</b>'},
+            ],
+          },
+        ],
+      });
+      final response =
+          (await repo.getRequirements(
+                request,
+              )).getOrElse(() => fail('requirements'))
+              as VisaRequirements;
+      expect(
+        response.sections.single.items.single.description.english,
+        'Example',
+      );
+      final call = http.requests.last;
+      expect(call.method, 'POST');
+      expect(call.path, 'timatic/document-check');
+      expect(call.headers['Authorization'], isNull);
+      expect(call.data['passengerDetails']['nationality'], 'IN');
+      expect(call.data['passengerDetails']['birthCountry'], 'IN');
+      expect(call.data['passengerDetails']['residentCountryCode'], 'AE');
+      expect(call.data['clientFeedbackLookup']['travellingTo'], 'GB');
+      final passenger = call.data['passengerDetails'];
+      expect(passenger['birthDate'], '1990-01-01');
+      expect(passenger['gender'], 'M');
+      final document = call.data['documentDetails'][0];
+      expect(document['birthDate'], passenger['birthDate']);
+      final expiry = DateTime.parse(document['documentExpiryDate']);
+      expect(expiry.year, DateTime.now().toUtc().year + 10);
+      final segment = call.data['itineraryDetails']['segments'][0];
+      expect(segment['departure']['point'], 'DXB');
+      expect(segment['arrival']['point'], 'LHR');
+      expect(segment['departure']['dateTime'], matches(RegExp(r'\.\d{3}Z$')));
+      expect(segment['arrival']['dateTime'], segment['departure']['dateTime']);
+      http.handler = (_) async => json({
+        'report': {
+          'visaDecision': {'label': 'Second response'},
+        },
+      });
+      final changed = await repo.getRequirements(
+        VisaCheckRequest(passport: list.last, destination: list.first),
+      );
+      final next =
+          changed.getOrElse(() => fail('second response')) as VisaRequirements;
+      expect(next.title.english, 'Second response');
+      expect(next.sections, isEmpty);
+      expect(
+        http.requests.last.data['passengerDetails']['residentCountryCode'],
+        '',
+      );
+      expect(
+        http
+            .requests
+            .last
+            .data['itineraryDetails']['segments'][0]['departure']['point'],
+        'DXB',
+      );
+      expect(http.requests.last.data['clientFeedbackLookup'], {
+        'passportHolder': 'AE',
+        'travellingTo': 'IN',
+      });
+      expect(http.requests.last.data['passengerDetails']['nationality'], 'AE');
+      expect(
+        http
+            .requests
+            .last
+            .data['itineraryDetails']['segments'][0]['arrival']['point'],
+        'DEL',
+      );
+      expect(segment['durationOfStay']['duration'], 7);
+      http.handler = (r) async => json({
+        'segmentResults': [],
+        'clientFeedback': 'No official decision',
+      });
+      expect(
+        (await repo.getRequirements(request)).getOrElse(() => fail('empty')),
+        isA<VisaRequirementsUnavailable>(),
+      );
+    },
+  );
+  test(
+    'Missing airport mapping never substitutes a different country',
+    () async {
+      final repo = getIt<VisaRepository>();
+      const unknown = VisaCountry(
+        id: 'ZZ',
+        name: 'Unknown',
+        arabicName: 'Unknown',
+        flag: '',
+      );
+      const uae = VisaCountry(
+        id: 'AE',
+        name: 'UAE',
+        arabicName: 'UAE',
+        flag: '',
+      );
+      final result = await repo.getRequirements(
+        const VisaCheckRequest(passport: uae, destination: unknown),
+      );
+      expect(
+        result.getOrElse(() => fail('unavailable')),
+        isA<VisaRequirementsUnavailable>(),
+      );
+      expect(http.requests, isEmpty);
+    },
+  );
+  test(
+    'Visa keeps titled groups in provider order and avoids duplicate segment rules',
+    () {
+      final result =
+          VisaRepositoryImpl.parseReport({
+                'report': {
+                  'sections': [
+                    {
+                      'title': 'Visa requirements',
+                      'items': [
+                        {'title': 'Visa', 'text': 'First rule'},
+                      ],
+                    },
+                    {'title': 'Empty', 'items': []},
+                    {
+                      'title': 'Travel document',
+                      'items': [
+                        {'title': 'Passport', 'description': 'Second rule'},
+                      ],
+                    },
+                  ],
+                },
+                'segmentResults': [
+                  {'ruleSetName': 'Passport', 'text': 'Second rule'},
+                ],
+              })
+              as VisaRequirements;
+      expect(result.sections.map((section) => section.title.english), [
+        'Visa requirements',
+        'Travel document',
+      ]);
+      final rules = result.sections.expand((section) => section.items);
+      expect(rules.map((item) => item.title.english), ['Visa', 'Passport']);
+      expect(rules.map((item) => item.description.english), [
+        'First rule',
+        'Second rule',
+      ]);
+      expect(rules.map((item) => item.id).toSet(), hasLength(2));
+    },
+  );
+
   test(
     'calculator requires ages, serializes relationships and reads costs or rejection',
     () async {

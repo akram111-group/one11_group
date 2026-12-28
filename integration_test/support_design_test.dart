@@ -8,7 +8,8 @@ import 'package:one11_group/features/settings/presentation/blocs/settings/settin
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/features/support/presentation/screens/support_screen.dart';
 import 'package:one11_group/injection.dart';
-import 'fixtures/fixture_app.dart';
+import 'package:one11_group/src/app.dart';
+import 'fixtures/home_reference_fixture.dart';
 import 'fixtures/support_fixture.dart';
 
 void main() {
@@ -16,9 +17,13 @@ void main() {
   testWidgets(
     'Support native form, office, history and isolated ticket submission',
     (tester) async {
-      final session = await startFixtureApp();
-      await session.signIn();
+      await configureInjection('dev');
+      addTearDown(resetInjection);
+      final session = await HomeReferenceFixture.install();
+      addTearDown(session.close);
       final fixture = await SupportFixture.install();
+      runApp(const App());
+      await tester.pumpAndSettle();
       final settings = getIt<SettingsBloc>();
       final language = settings.language;
       final theme = settings.themeMode;
@@ -63,6 +68,9 @@ void main() {
       expect(find.text('My tickets (4)'), findsOneWidget);
       await binding.takeScreenshot('support-$platform-history');
       await tester.pump(const Duration(seconds: 6));
+      expect(find.text('Visit us'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('support-tab-new')));
+      await tester.pumpAndSettle();
       await tester.pumpAndSettle();
       await Scrollable.ensureVisible(
         tester.element(find.text('Visit us')),

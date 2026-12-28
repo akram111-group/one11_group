@@ -8,16 +8,20 @@ import 'package:one11_group/features/settings/presentation/blocs/settings/settin
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/features/suggestion/presentation/widgets/suggestion_sheet.dart';
 import 'package:one11_group/injection.dart';
-import 'fixtures/fixture_app.dart';
-import 'fixtures/suggestion_fixture.dart';
+import 'package:one11_group/src/app.dart';
+import 'fixtures/home_reference_fixture.dart';
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets('Suggestion modal native layout and isolated submission', (
     tester,
   ) async {
-    await startFixtureApp();
-    final fixture = await SuggestionFixture.install();
+    await configureInjection('dev');
+    addTearDown(resetInjection);
+    final fixture = await HomeReferenceFixture.install(authenticated: false);
+    addTearDown(fixture.close);
+    runApp(const App());
+    await tester.pumpAndSettle();
     final settings = getIt<SettingsBloc>();
     final language = settings.language;
     final theme = settings.themeMode;
@@ -75,8 +79,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(send);
     await tester.pumpAndSettle();
-    expect(fixture.sends, 1);
-    expect(fixture.last!.mobile, isNull);
+    final request = fixture.content.requests
+        .where((r) => r.path == 'submit-suggestion')
+        .single;
+    expect(request.data, {
+      'name': 'Designer',
+      'email': 'designer@example.com',
+      'body': 'Please add search filters.',
+    });
+    expect(request.headers.containsKey('Authorization'), isFalse);
     expect(find.byType(SuggestionSheet), findsNothing);
     expect(
       find.text('Thank you. Your suggestion has been sent.'),

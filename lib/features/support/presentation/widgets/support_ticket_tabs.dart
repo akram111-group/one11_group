@@ -20,34 +20,54 @@ class SupportTicketTabs extends StatelessWidget {
       child: Semantics(
         selected: history == value,
         button: true,
-        child: Material(
-          color: history == value
-              ? context.colors.surface
-              : context.colors.blackAlpha0,
-          shape: const StadiumBorder(),
-          elevation: history == value ? 1 : 0,
-          shadowColor: context.colors.ink900Alpha12,
-          surfaceTintColor: context.colors.blackAlpha0,
-          child: InkWell(
-            key: ValueKey(value ? 'support-tab-history' : 'support-tab-new'),
-            customBorder: const StadiumBorder(),
-            onTap: () => onSelected(value),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 40),
-              padding: EdgeInsets.symmetric(
-                horizontal: 8.0.wMin,
-                vertical: 8.0.hMax,
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                style: SupportStyles.text(
-                  context,
-                  AppTypography.supportTab,
-                  color: history == value
-                      ? context.colors.onSurface
-                      : context.colors.accountSupportingText,
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            shape: const StadiumBorder(),
+            color: history == value ? context.colors.surface : null,
+            shadows: !history && !value
+                ? [
+                    BoxShadow(
+                      offset: const Offset(0, 1),
+                      blurRadius: 3,
+                      color: context.colors.ink900Alpha12,
+                    ),
+                    BoxShadow(
+                      spreadRadius: 1,
+                      color: context.colors.ink900Alpha12.withValues(
+                        alpha: .04,
+                      ),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Material(
+            color: context.colors.blackAlpha0,
+            shape: const StadiumBorder(),
+            elevation: 0,
+            surfaceTintColor: context.colors.blackAlpha0,
+            child: InkWell(
+              key: ValueKey(value ? 'support-tab-history' : 'support-tab-new'),
+              customBorder: const StadiumBorder(),
+              splashFactory: NoSplash.splashFactory,
+              highlightColor: Colors.transparent,
+              onTap: () => onSelected(value),
+              child: Container(
+                constraints: BoxConstraints(minHeight: history ? 40 : 36),
+                padding: EdgeInsets.symmetric(
+                  horizontal: 8.0.wMin,
+                  vertical: 8.0.hMax,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: SupportStyles.text(
+                    context,
+                    AppTypography.supportTab,
+                    color: history == value
+                        ? context.colors.onSurface
+                        : SupportStyles.muted(context),
+                  ),
                 ),
               ),
             ),

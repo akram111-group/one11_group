@@ -68,6 +68,7 @@ class SupportBackendFixture implements HttpClientAdapter {
         'name': input['name'],
         'message': input['message'],
         'status': 'open',
+        'created_at': '2026-12-21T09:12:00Z',
         'comment': null,
         'comments': <Object>[],
       };
@@ -79,6 +80,7 @@ class SupportBackendFixture implements HttpClientAdapter {
           'id': 7,
           'contact_us_ticket_id': int.parse(request.path.split('/')[2]),
           'comment': 'We are checking this.',
+          'created_at': '2026-12-21T10:05:00Z',
           'user': {'name': 'Support'},
         },
       ];

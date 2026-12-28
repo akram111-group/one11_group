@@ -76,7 +76,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Visa required'), findsNothing);
-    await tap('visa-result-back');
+    await tap('visa-dialog-close');
     expect(find.text('India'), findsOneWidget);
     await tap('visa-passport');
     await tap('visa-choice-AE');

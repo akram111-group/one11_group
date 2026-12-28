@@ -81,7 +81,7 @@ class SupportContacts extends StatelessWidget {
                                 style: SupportStyles.text(
                                   context,
                                   AppTypography.caption,
-                                  color: context.colors.accountSupportingText,
+                                  color: SupportStyles.muted(context),
                                 ),
                               ),
                             ],
@@ -92,7 +92,7 @@ class SupportContacts extends StatelessWidget {
                           context,
                           rows[i].$5,
                           size: 16,
-                          color: context.colors.accountSupportingText,
+                          color: SupportStyles.muted(context),
                           directional: true,
                         ),
                       ],

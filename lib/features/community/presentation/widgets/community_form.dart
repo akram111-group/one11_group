@@ -158,9 +158,9 @@ class CommunityForm extends StatelessWidget {
                   )
                 : Row(
                     children: [
-                      Expanded(child: later),
+                      Expanded(flex: 188, child: later),
                       SizedBox(width: 8.0.wMin),
-                      Expanded(child: join),
+                      Expanded(flex: 149, child: join),
                     ],
                   ),
           ),

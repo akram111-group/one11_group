@@ -1,6 +1,6 @@
 # Join the community
 
-Source: [Figma 69:30807](https://www.figma.com/design/6P42Tv6IjXyov7F36NPMnS/111-Group-App-UI-Improvement?node-id=69-30807).
+[Updated Figma frame 1106:1221](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/?node-id=1106-1221)
 
 Home's community invitation and Account's Join the community action open this
 modal. Members must sign in first; guests are directed to the existing sign-in
@@ -12,7 +12,7 @@ ProfilePhotoUpload, BaseReactiveTextField and the shared button widgets. It uses
 24-unit horizontal/top insets, a 48-unit members circle with 26-unit icon,
 a 36-unit close circle inside a minimum 48-unit target, 20-unit heading,
 13.5-unit description, a 48-unit avatar, 56-unit selectors and occupation field,
-8-unit field gaps and a 20-unit gap before the actions. The bottom inset aims
+8-unit field gaps and a 20-unit gap before the actions. Later and Join use the 188 to 149 width ratio from the updated design. The bottom inset aims
 for 32 units while preserving the device safe area. The source has no drag
 handle. Sheets scroll with the keyboard and on short viewports; profile content
 and actions stack on narrow screens or enlarged text. Arabic and dark mode use
@@ -53,27 +53,19 @@ test fixtures only. No temporary Figma URL appears at runtime.
 
 | Asset | Figma layer | Original bounds | Slot |
 | --- | --- | --- | --- |
-| members | 69:30741 | 24.2706² | 26 |
-| close | 69:30745 | 14.9358² | 16 |
-| nationality | 69:30767 | 18.6697² | 20 |
-| nationality_chevron | 69:30775 | 14.9358² | 16 |
-| community | 69:30778 | 18.6697² | 20 |
-| community_chevron | 69:30785 | 14.9358² | 16 |
-| occupation | 69:30788 | 18.6697² | 20 |
-| join | 69:30798 | 16.8027² | 18 |
+| members | 1106:1445 | 24.2706² | 26 |
+| close | 1106:1449 | 14.9358² | 16 |
+| nationality | 1106:1467 | 18.6697² | 20 |
+| nationality_chevron | 1106:1474 | 14.9358² | 16 |
+| community | 1106:1478 | 18.6697² | 20 |
+| community_chevron | 1106:1485 | 14.9358² | 16 |
+| occupation | 1106:1489 | 18.6697² | 20 |
+| join | 1106:1497 | 16.8027² | 18 |
 
 ## Verification
 
-The regression suite passes 767 tests. The community suite has 69 checks,
-including 60 layouts across five viewports, English/Arabic, light/dark and
-1×/2×/3× text. Behaviors include guest privacy, Account entry, selectors, required
-selections, optional occupation, failed load/retry, failed join/retry, dismissal,
-duplicate submits, late responses, sign-out, photo handling and keyboard clearance.
-
-Native iPhone 16 Pro / iOS 18.6 checks pass for profile rendering, location
-selection, editing, isolated joining, Arabic/dark and close. Captures:
-output/screenshots/community-ios-{en,ar-dark}.png. The Android dev debug APK
-builds. Android device rendering and production API joining remain unverified.
-
-The explicit preview target integration_test/community_preview.dart uses a sample
-profile and an in-memory repository. It does not create a real membership.
+The iPhone 16 Pro test opens the sheet from Account in English and Arabic.
+It checks the button proportions, profile display, community selection,
+occupation trimming, simulated submission and dismissal. Separate repository
+tests cover multipart uploads, authentication and refresh failures.
+See output/screenshots/community-ios-{en,ar-dark}.png.

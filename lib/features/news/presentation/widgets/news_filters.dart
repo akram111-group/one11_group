@@ -48,6 +48,8 @@ class NewsFilters extends StatelessWidget {
             child: InkWell(
               key: ValueKey('news-filter-${country?.id ?? 'all'}'),
               onTap: () => onSelected(country?.id),
+              splashFactory: NoSplash.splashFactory,
+              highlightColor: Colors.transparent,
               borderRadius: BorderRadius.circular(999.0.r),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 48),

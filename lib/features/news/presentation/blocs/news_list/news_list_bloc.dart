@@ -23,7 +23,7 @@ class NewsListBloc extends HydratedBloc<NewsListEvent, NewsListState> {
 
   final PublicCatalogueCache<NewsCatalogue> _cache;
   @override
-  String get storagePrefix => 'news-list.public.v1.';
+  String get storagePrefix => 'news-list.public.v2.';
   @override
   String get id => _cache.id;
 

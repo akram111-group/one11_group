@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:auto_route/auto_route.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -7,9 +8,9 @@ import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
+import 'package:one11_group/core/presentation/widgets/buttons/base_elevated_button.dart';
 import 'package:one11_group/features/calculator/domain/entities/calculator_applicant.dart';
 import 'package:one11_group/features/calculator/domain/entities/calculator_programme.dart';
-import 'package:one11_group/features/visa/presentation/widgets/visa_trip_dialog.dart';
 import 'package:one11_group/injection.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../integration_test/fixtures/home_backend_fixture.dart';
@@ -60,26 +61,139 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Visa requires itinerary confirmation before any provider call', (
-    tester,
-  ) async {
-    adapter.handler = (r) async => json([
-      {'name': 'India', 'alpha2Code': 'IN'},
-      {'name': 'United Kingdom', 'alpha2Code': 'GB'},
-    ]);
-    await open(tester, VisaRoute());
-    for (final (field, id) in [('passport', 'IN'), ('destination', 'GB')]) {
-      await tap(tester, 'visa-$field');
-      await tap(tester, 'visa-choice-$id');
-    }
-    await tap(tester, 'visa-check');
-    expect(find.byType(VisaTripDialog), findsOneWidget);
-    expect(
-      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
-      isNull,
-    );
-    expect(adapter.requests.where((r) => r.method == 'POST'), isEmpty);
-  });
+  testWidgets(
+    'Visa opens the API result directly and Back keeps both countries',
+    (tester) async {
+      adapter.handler = (r) async => r.method == 'GET'
+          ? json([
+              {'name': 'United Arab Emirates', 'alpha2Code': 'AE'},
+              {'name': 'Angola', 'alpha2Code': 'AO'},
+            ])
+          : json({
+              'segmentResults': [
+                {
+                  'ruleSetEvaluations': [
+                    {
+                      'ruleSetType': {
+                        'code': 'REQVIS',
+                        'name': 'Entry documents',
+                      },
+                      'documentResults': [
+                        {
+                          'regulations': [
+                            {
+                              'name': 'Entry documents',
+                              'texts': [
+                                {
+                                  'content': 'Example returned by the adapter',
+                                  'externalLinks': [
+                                    {'url': 'javascript:alert(1)'},
+                                    {
+                                      'url': 'https://example.org/visa',
+                                      'description': 'Portal',
+                                    },
+                                    {
+                                      'url': 'https://example.org/visa',
+                                      'description': 'Verification',
+                                    },
+                                  ],
+                                },
+                              ],
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            });
+      await open(tester, VisaRoute());
+      await tap(tester, 'visa-destination');
+      await tap(tester, 'visa-choice-AO');
+      expect(adapter.requests.where((r) => r.method == 'POST'), isEmpty);
+      await tap(tester, 'visa-check');
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Example returned by the adapter'), findsOneWidget);
+      expect(find.text('Entry documents'), findsOneWidget);
+      expect(find.text('example.org'), findsOneWidget);
+      expect(find.text('Portal'), findsNothing);
+      expect(find.text('Verification'), findsNothing);
+      final call = adapter.requests.singleWhere((r) => r.method == 'POST');
+      expect(call.path, 'timatic/document-check');
+      expect(call.data['clientFeedbackLookup'], {
+        'passportHolder': 'AE',
+        'travellingTo': 'AO',
+      });
+      final segment = call.data['itineraryDetails']['segments'][0];
+      expect(segment['departure']['point'], 'DXB');
+      expect(segment['arrival']['point'], 'LAD');
+      await tap(tester, 'visa-result-back');
+      expect(find.text('Angola'), findsOneWidget);
+      expect(find.text('United Arab Emirates'), findsOneWidget);
+    },
+  );
+  testWidgets(
+    'An unsupported Visa route returns to the form with both selections intact',
+    (tester) async {
+      adapter.handler = (_) async => json([
+        {'name': 'Aland Islands', 'alpha2Code': 'AX'},
+        {'name': 'American Samoa', 'alpha2Code': 'AS'},
+      ]);
+      await open(tester, VisaRoute());
+      await tap(tester, 'visa-passport');
+      await tap(tester, 'visa-choice-AX');
+      await tap(tester, 'visa-destination');
+      await tap(tester, 'visa-choice-AS');
+      await tap(tester, 'visa-check');
+      expect(find.text('Visa details unavailable'), findsOneWidget);
+      expect(find.byKey(const ValueKey('visa-share')), findsNothing);
+      expect(find.byKey(const ValueKey('visa-help-apply')), findsNothing);
+      expect(find.text('Contact support'), findsOneWidget);
+      final card = tester.getCenter(
+        find.byKey(const ValueKey('visa-results-unavailable')),
+      );
+      expect(card.dy, closeTo(390, 32));
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(find.byKey(const ValueKey('visa-check')), findsOneWidget);
+      expect(getIt<AppRouter>().current.name, VisaRoute.name);
+      await tap(tester, 'visa-dialog-close');
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.text('Aland Islands'), findsOneWidget);
+      expect(find.text('American Samoa'), findsOneWidget);
+      expect(adapter.requests.single.method, 'GET');
+    },
+  );
+  testWidgets(
+    'Visa check loads on the button, ignores double taps and a late result after Back',
+    (tester) async {
+      final pending = Completer<ResponseBody>();
+      adapter.handler = (r) async => r.method == 'POST'
+          ? pending.future
+          : json([
+              {'name': 'United Arab Emirates', 'alpha2Code': 'AE'},
+              {'name': 'Angola', 'alpha2Code': 'AO'},
+            ]);
+      await open(tester, VisaRoute());
+      await tap(tester, 'visa-destination');
+      await tap(tester, 'visa-choice-AO');
+      final button = find.byKey(const ValueKey('visa-check'));
+      await tester.tap(button);
+      await tester.tap(button);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.widget<BaseElevatedButton>(button).loading, isTrue);
+      expect(adapter.requests.where((r) => r.method == 'POST'), hasLength(1));
+      expect(find.byType(Dialog), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('visa-back')));
+      await tester.pumpAndSettle();
+      pending.complete(json({'segmentResults': []}));
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.byKey(const ValueKey('visa-results-scroll')), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets('Household waits for an age and renders the returned quote', (
     tester,
   ) async {

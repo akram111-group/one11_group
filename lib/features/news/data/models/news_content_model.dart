@@ -78,6 +78,10 @@ class NewsContentModel {
       output
           .toString()
           .replaceAll('\u00a0', ' ')
+          // The public feed mixes plain text bullets and Markdown emphasis
+          // into the HTML field. Keep the same plain text for cards and Share.
+          .replaceAllMapped(RegExp(r'\*\*(.+?)\*\*'), (match) => match[1]!)
+          .replaceAll(RegExp(r'^•[ \t]*', multiLine: true), '• ')
           .replaceAll(RegExp(r'[ \t\r\f]+'), ' ')
           .replaceAll(RegExp(r' *\n *'), '\n')
           .split(RegExp(r'\n{2,}'))
@@ -92,6 +96,20 @@ class NewsContentModel {
     return text.runes.length <= 220
         ? text
         : '${String.fromCharCodes(text.runes.take(220))}…';
+  }
+
+  // Public stories often repeat the byline and headline before the first
+  // paragraph. Remove only this prefix, never matching text later in a story.
+  static List<String> _body(Map row, String language) {
+    final parts = paragraphs(_text(row['${language}_content']));
+    if (parts.isEmpty) return parts;
+    final title = _text(row['${language}_title']);
+    final publisher = language == 'ar'
+        ? 'خبر لكم من 111 غروب'
+        : 'Update from 111 Group';
+    var start = parts.first == publisher ? 1 : 0;
+    if (start < parts.length && parts[start] == title) start++;
+    return start == 0 ? parts : parts.sublist(start);
   }
 
   List<NewsCategory> categories(Object? value) {
@@ -162,11 +180,9 @@ class NewsContentModel {
       title: _text(value['en_title'], required: true),
       arabicTitle: _text(value['ar_title']),
       // Only the featured card displays an excerpt. Parse other bodies on open.
-      summary: featured
-          ? _summary(englishBody ?? paragraphs(_text(value['en_content'])))
-          : null,
+      summary: featured ? _summary(englishBody ?? _body(value, 'en')) : null,
       arabicSummary: featured
-          ? _summary(arabicBody ?? paragraphs(_text(value['ar_content'])))
+          ? _summary(arabicBody ?? _body(value, 'ar'))
           : null,
       image:
           directImageUrl(value['thumbnail_url']) ??
@@ -189,18 +205,24 @@ class NewsContentModel {
       }
       articles.add(item);
     }
+    // The categories endpoint is the entire country directory. Offer only
+    // filters with results, in the order their stories appear in the feed.
+    final filters = <String, NewsCategory>{};
     for (final article in articles) {
       if (article.category case final category?) {
-        byId.putIfAbsent(category.id, () => category);
+        filters.putIfAbsent(category.id, () => category);
       }
     }
-    return NewsCatalogue(articles: articles, categories: byId.values.toList());
+    return NewsCatalogue(
+      articles: articles,
+      categories: filters.values.toList(),
+    );
   }
 
   NewsArticleDetail detail(Object? value, String expectedId) {
     if (value is! Map) throw const FormatException('Invalid article');
-    final english = paragraphs(_text(value['en_content']));
-    final arabic = paragraphs(_text(value['ar_content']));
+    final english = _body(value, 'en');
+    final arabic = _body(value, 'ar');
     final item = article(
       value,
       featured: true,

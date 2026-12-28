@@ -8,7 +8,8 @@ import 'package:one11_group/features/settings/presentation/blocs/settings/settin
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/features/community/presentation/widgets/community_sheet.dart';
 import 'package:one11_group/injection.dart';
-import 'fixtures/fixture_app.dart';
+import 'package:one11_group/src/app.dart';
+import 'fixtures/home_reference_fixture.dart';
 import 'fixtures/community_fixture.dart';
 
 void main() {
@@ -16,8 +17,12 @@ void main() {
   testWidgets(
     'Community modal native profile, selection and isolated joining',
     (tester) async {
-      final session = await startFixtureApp();
-      await session.signIn();
+      await configureInjection('dev');
+      addTearDown(resetInjection);
+      final session = await HomeReferenceFixture.install();
+      addTearDown(session.close);
+      runApp(const App());
+      await tester.pumpAndSettle();
       final fixture = await CommunityFixture.install();
       final settings = getIt<SettingsBloc>();
       final language = settings.language;
@@ -32,10 +37,12 @@ void main() {
       await settings.stream.first;
       settings.add(SettingsThemeChanged(ThemeMode.light));
       await settings.stream.first;
-      unawaited(getIt<AppRouter>().push(const HomeRoute()));
+      unawaited(
+        getIt<AppRouter>().push(const HomeRoute(children: [AccountRoute()])),
+      );
       await tester.pumpAndSettle();
       Future<void> open() async {
-        final button = find.byKey(const ValueKey('home-nearby'));
+        final button = find.byKey(const ValueKey('account-row-community'));
         final scroll = tester.state<ScrollableState>(
           find.byType(Scrollable).first,
         );
@@ -59,6 +66,13 @@ void main() {
       final platform = Platform.isIOS ? 'ios' : 'android';
       await binding.takeScreenshot('community-$platform-en');
       expect(find.text('Angel Test'), findsOneWidget);
+      final later = tester.getSize(
+        find.byKey(const ValueKey('community-later')),
+      );
+      final action = tester.getSize(
+        find.byKey(const ValueKey('community-join')),
+      );
+      expect(later.width / action.width, closeTo(188 / 149, 0.02));
       expect(find.text('+971 50 123 4567'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('community-location')));
       await tester.pumpAndSettle();

@@ -82,34 +82,85 @@ void main() {
   }
 
   testWidgets(
-    'backend illustrations are contained above the text panels',
+    'Quick Access shows each cached backend illustration above its panel',
     (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(393, 852);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
       fixture.adapter.handler = (_) async => HomeFixtureAdapter.json({
-        'services': [for (final row in HomeFixtureAdapter.cards) {...row, 'mobile_image': 'https://cdn.example.com/white-illustration.webp'}],
+        'services': [
+          for (final row in HomeFixtureAdapter.cards)
+            {
+              ...row,
+              'mobile_image': 'https://cdn.example.com/${row['id']}.webp',
+              'image': 'https://cdn.example.com/fallback.webp',
+            },
+        ],
       });
-      // Inspect the layout while the mocked CDN images are still loading.
       await open(tester, settleRoute: false);
       final first = find.byKey(const ValueKey('home-service-citizenship'));
       for (var i = 0; i < 20 && first.evaluate().isEmpty; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
       expect(first, findsOneWidget);
-      for (final key in ['citizenship','attestation','realEstate','visa']) {
+      const keys = ['citizenship', 'attestation', 'realEstate', 'visa'];
+      for (final (i, key) in keys.indexed) {
         final card = find.byKey(ValueKey('home-service-$key'));
         final image = find.descendant(of: card, matching: find.byType(Image));
         expect(tester.widget<Image>(image).fit, BoxFit.contain);
         final provider = tester.widget<Image>(image).image as ResizeImage;
         expect(provider.policy, ResizeImagePolicy.fit);
         final cached = provider.imageProvider as CachedNetworkImageProvider;
-        expect(cached.url, 'https://cdn.example.com/white-illustration.webp');
+        expect(
+          cached.url,
+          'https://cdn.example.com/${HomeFixtureAdapter.cards[i]['id']}.webp',
+        );
         expect(cached.cacheKey, cached.url);
-        final media = find.descendant(of: card, matching: find.byType(AspectRatio));
-        expect(tester.getRect(media).bottom, lessThanOrEqualTo(tester.getRect(find.byKey(ValueKey('home-service-panel-$key'))).top));
+        final panel = tester.getRect(
+          find.byKey(ValueKey('home-service-panel-$key')),
+        );
+        expect(tester.getRect(image).bottom, lessThanOrEqualTo(panel.top));
       }
-      expect(fixture.adapter.requests.single.queryParameters, {'quick_access': 1, 'limit': 4});
+      expect(fixture.adapter.requests.single.queryParameters, {
+        'quick_access': 1,
+        'limit': 4,
+      });
       expect(find.text('12 programmes'), findsNothing);
       expect(find.text('40+ destinations'), findsNothing);
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'assigned services fall back to image when mobile_image is absent',
+    (tester) async {
+      const url = 'https://cdn.example.com/assigned.webp';
+      fixture.adapter.handler = (_) async => HomeFixtureAdapter.json({
+        'services': [
+          {
+            ...HomeFixtureAdapter.service(111, 'assigned', 'Assigned', 'خدمة'),
+            'image': url,
+          },
+        ],
+      });
+      await open(tester, settleRoute: false);
+      final card = find.byKey(const ValueKey('home-service-api-111'));
+      for (var i = 0; i < 20 && card.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      final image = find.descendant(of: card, matching: find.byType(Image));
+      expect(tester.widget<Image>(image).fit, BoxFit.contain);
+      final provider = tester.widget<Image>(image).image as ResizeImage;
+      expect(provider.policy, ResizeImagePolicy.fit);
+      final cached = provider.imageProvider as CachedNetworkImageProvider;
+      expect(cached.url, url);
+      expect(cached.cacheKey, cached.url);
+      final panel = find.byKey(const ValueKey('home-service-panel-api-111'));
+      expect(
+        tester.getRect(image).bottom,
+        lessThanOrEqualTo(tester.getRect(panel).top),
+      );
     },
   );
 
@@ -122,7 +173,8 @@ void main() {
         findsOneWidget,
       );
       expect(fixture.adapter.requests.single.queryParameters, {
-        'quick_access': 1, 'limit': 4,
+        'quick_access': 1,
+        'limit': 4,
       });
       await query(tester, 'passport');
       expect(find.text('Passport Renewal 100'), findsOneWidget);
@@ -150,25 +202,22 @@ void main() {
     },
   );
 
-  testWidgets(
-    'search failure retries and empty results clear',
-    (tester) async {
-      await open(tester);
-      fixture.adapter.failSearch = true;
-      await query(tester, 'passport');
-      expect(find.byType(BaseErrorWidget), findsOneWidget);
-      fixture.adapter.failSearch = false;
-      final retry = find.text('Try again');
-      await tester.ensureVisible(retry);
-      await tester.tap(retry);
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('home-service-api-100')), findsOneWidget);
-      await query(tester, 'empty');
-      expect(find.text('No matching services found.'), findsOneWidget);
-      expect(find.byKey(const ValueKey('home-service-api-100')), findsNothing);
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('search failure retries and empty results clear', (tester) async {
+    await open(tester);
+    fixture.adapter.failSearch = true;
+    await query(tester, 'passport');
+    expect(find.byType(BaseErrorWidget), findsOneWidget);
+    fixture.adapter.failSearch = false;
+    final retry = find.text('Try again');
+    await tester.ensureVisible(retry);
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('home-service-api-100')), findsOneWidget);
+    await query(tester, 'empty');
+    expect(find.text('No matching services found.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('home-service-api-100')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'pull-to-refresh bypasses cache and preserves loaded Home after failure',

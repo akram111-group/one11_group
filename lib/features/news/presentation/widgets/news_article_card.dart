@@ -37,7 +37,7 @@ class NewsArticleCard extends StatelessWidget {
           article.featured
               ? AppTypography.newsFeaturedMetadata
               : AppTypography.newsMetadata,
-          color: context.colors.accountSupportingText,
+          color: NewsStyles.muted(context),
         ),
       );
       final heading = Text(
@@ -93,7 +93,7 @@ class NewsArticleCard extends StatelessWidget {
                                 style: NewsStyles.text(
                                   context,
                                   AppTypography.newsSummary,
-                                  color: context.colors.accountSupportingText,
+                                  color: NewsStyles.muted(context),
                                 ),
                               ),
                             ],

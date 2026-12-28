@@ -18,9 +18,9 @@ endpoint, not passport-file upload, passport-number/date editing or visa rules.
   until success; failures show a localized/shared error and allow retry.
 - Guest choices are local and issue no profile/nationality requests. Destination
   and residency selections remain local for all users.
-- Saved null/unknown codes do not silently default a signed-in user to UAE.
-  Unsupported codes leave the passport unselected until a supported choice is
-  made. The existing bundled country catalogue is still separate backend work.
+- Guests and signed-in users without a saved nationality start with UAE when
+  the country catalogue includes AE. Loading this default does not save it.
+  An unsupported saved code leaves the field unselected for manual correction.
 - Missing or country-name inputs fail locally. The client accepts two ASCII
   letters; it does not pretend the backend validates a full ISO country list.
 - HTTP 401 uses existing matching-session cleanup. Session revision checks
@@ -30,9 +30,8 @@ endpoint, not passport-file upload, passport-number/date editing or visa rules.
   working selections; there is no global cached authUser/permissions object.
 
 Uses ProfileRemoteDataSource → VisaNationalityRepository → VisaSelectionBloc →
-existing Visa selectors and English/Arabic feedback. Existing guest design
-defaults remain intact. Visa eligibility/rules and country-catalogue APIs remain
-separate integrations; this endpoint does not make those rules live data.
+existing Visa selectors and English/Arabic feedback. The [Visa form](visa_screen.md)
+uses separate APIs for the country catalogue and travel rules.
 
 ## Checks
 

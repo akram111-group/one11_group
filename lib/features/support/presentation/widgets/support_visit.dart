@@ -83,7 +83,7 @@ class SupportVisit extends StatelessWidget {
                         style: SupportStyles.text(
                           context,
                           AppTypography.supportAddress,
-                          color: context.colors.accountSupportingText,
+                          color: SupportStyles.muted(context),
                         ),
                       ),
                       SizedBox(height: 4.0.hMax),
@@ -93,7 +93,7 @@ class SupportVisit extends StatelessWidget {
                             context,
                             a.clock,
                             size: 14,
-                            color: context.colors.accountSupportingText,
+                            color: SupportStyles.muted(context),
                           ),
                           SizedBox(width: 6.0.wMin),
                           Expanded(
@@ -102,7 +102,7 @@ class SupportVisit extends StatelessWidget {
                               style: SupportStyles.text(
                                 context,
                                 AppTypography.supportAddress,
-                                color: context.colors.accountSupportingText,
+                                color: SupportStyles.muted(context),
                               ),
                             ),
                           ),

@@ -54,6 +54,7 @@ dependencies:
   retrofit: 4.4.2
 
   vector_graphics: any
+  country_picker: 2.0.28
 dev_dependencies:
   file: ^7.0.1
   flutter_driver:

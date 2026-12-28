@@ -153,16 +153,21 @@ void main() {
       expect(adapter.requests.length, 1);
     },
   );
-  for (final value in [null, 'ZZ']) {
+  for (final value in [null, '', 'ZZ']) {
     test(
-      'saved code $value does not silently become UAE for signed-in users',
+      'only a missing or blank saved nationality defaults to UAE ($value)',
       () async {
         adapter.saved = value;
         bloc.add(VisaSelectionRequested());
         await bloc.stream.firstWhere(
           (s) => s is VisaSelectionSuccessful || s is VisaSelectionFailure,
         );
-        expect(bloc.state.data!.selection.passportId, isNull);
+        expect(
+          bloc.state.data!.selection.passportId,
+          value == 'ZZ' ? null : 'AE',
+        );
+        expect(adapter.requests.single.method, 'GET');
+        expect(bloc.savedNationality, isFalse);
       },
     );
   }

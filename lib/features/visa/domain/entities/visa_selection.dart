@@ -16,7 +16,6 @@ class VisaCountry {
 
 class VisaOptions {
   VisaOptions({
-    this.requiresItinerary = false,
     required List<VisaCountry> passports,
     required List<VisaCountry> destinations,
     required List<VisaCountry> residencyPermits,
@@ -27,7 +26,6 @@ class VisaOptions {
        residencyPermits = List.unmodifiable(residencyPermits);
   final List<VisaCountry> passports, destinations, residencyPermits;
   final String? initialPassportId, initialDestinationId;
-  final bool requiresItinerary;
   List<VisaCountry> choices(VisaField field) => switch (field) {
     VisaField.passport => passports,
     VisaField.destination => destinations,
@@ -50,38 +48,7 @@ class VisaCheckRequest {
     required this.passport,
     required this.destination,
     this.residencyPermit,
-    this.trip,
   });
   final VisaCountry passport, destination;
   final VisaCountry? residencyPermit;
-  final VisaTrip? trip;
-}
-
-class VisaTrip {
-  const VisaTrip({
-    required this.from,
-    required this.to,
-    required this.visit,
-    required this.days,
-    required this.birth,
-    required this.birthCountry,
-    required this.expiry,
-    required this.gender,
-  });
-  final String from, to, gender, birthCountry;
-  final DateTime visit, birth, expiry;
-  final int days;
-  bool get valid {
-    final airport = RegExp(r'^[A-Z]{3}$');
-    final now = DateTime.now();
-    return RegExp(r'^[A-Z]{2}$').hasMatch(birthCountry) &&
-        airport.hasMatch(from) &&
-        airport.hasMatch(to) &&
-        from != to &&
-        ['M', 'F'].contains(gender) &&
-        days > 0 &&
-        !birth.isAfter(now) &&
-        !visit.isBefore(DateTime(now.year, now.month, now.day)) &&
-        expiry.isAfter(visit);
-  }
 }

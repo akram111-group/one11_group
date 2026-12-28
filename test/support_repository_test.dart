@@ -91,6 +91,25 @@ class _Adapter implements HttpClientAdapter {
 }
 
 void main() {
+  test(
+    'ticket preview uses the newest dated reply and ignores a blank staff note',
+    () {
+      final item = SupportTicketModel.ticket({
+        ...ticket(),
+        'subject': 'Upload issue',
+        'comment': ' ',
+        'comments': [
+          {...comment(), 'created_at': '2026-12-21T10:05:00Z'},
+          {...comment(), 'id': 8, 'created_at': '2026-12-21T09:12:00Z'},
+        ],
+      });
+      expect(item.subject, 'Upload issue');
+      expect(item.latestReply?.id, '7');
+      expect(item.staffNote, isNull);
+      expect(SupportTicketModel.ticket(ticket()).subject, isNull);
+    },
+  );
+
   TestWidgetsFlutterBinding.ensureInitialized();
   late Dio dio;
   late _Adapter adapter;

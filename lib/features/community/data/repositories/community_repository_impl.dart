@@ -29,7 +29,7 @@ class CommunityRepositoryImpl extends BaseRepositoryImpl
   final AuthBloc auth;
   Set<String> _nationalities = {};
   final Map<String, List<CommunityChoice>> _choices = {};
-  int? _setupRevision;
+  int? _setupRevision, _profileId;
   static String _text(Object? value) => value == null
       ? ''
       : value is String
@@ -157,14 +157,18 @@ class CommunityRepositoryImpl extends BaseRepositoryImpl
     }
     _nationalities = nations.map((choice) => choice.id).toSet();
     _setupRevision = revision;
+    _profileId = user['id'] as int;
     final savedCommunity = user['social_community_id']?.toString();
     final code = _text(user['areaCode']).replaceFirst(RegExp(r'^\+'), '');
+    final mobile = _text(user['mobile']).trim();
     return CommunitySetup(
       name: [
         _text(user['name']),
         _text(user['lastName']),
       ].where((part) => part.isNotEmpty).join(' '),
-      mobile: '${code.isEmpty ? '' : '+$code '}${_text(user['mobile'])}',
+      mobile: mobile.isEmpty || code.isEmpty || mobile.startsWith('+')
+          ? mobile
+          : '+$code $mobile',
       avatar: _avatar(user),
       nationalities: nations,
       communities: choices,
@@ -224,7 +228,8 @@ class CommunityRepositoryImpl extends BaseRepositoryImpl
     if (response.data.message?.trim().isNotEmpty != true ||
         user is! Map ||
         user['id'] is! int ||
-        (user['id'] as int) <= 0 ||
+        user['id'] != _profileId ||
+        (id != null && user['social_community_id'] != id) ||
         user['social_community_id'] is! int ||
         (user['social_community_id'] as int) <= 0) {
       throw const FormatException('Invalid join response');
@@ -232,7 +237,8 @@ class CommunityRepositoryImpl extends BaseRepositoryImpl
     if (auth.revision != revision) {
       throw const FormatException('Session changed');
     }
-    await _profile();
+    // A failed profile refresh must not invite a second, already committed join.
+    await request(_profile);
     return unit;
   });
 }

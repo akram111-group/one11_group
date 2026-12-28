@@ -1,11 +1,19 @@
+import 'package:country_picker/country_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' hide TextDirection;
+import '../../../../core/data/utils/api_fields.dart';
 import '../../../../core/presentation/widgets/base_svg_icon.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../domain/entities/news_catalogue.dart';
 
 abstract final class NewsStyles {
+  static Color muted(BuildContext context) =>
+      context.theme.brightness == Brightness.light &&
+          !MediaQuery.highContrastOf(context)
+      ? context.colors.gray500
+      : context.colors.accountSupportingText;
+
   static TextStyle text(
     BuildContext context,
     TextStyle token, {
@@ -28,12 +36,40 @@ abstract final class NewsStyles {
     ].where((s) => s.isNotEmpty).join(' · ');
   }
 
-  static String category(BuildContext context, NewsCategory value) =>
-      value.designCountry != null
-      ? country(context, value.designCountry)
-      : value.label(Directionality.of(context) == TextDirection.rtl);
+  // News returns category names rather than ISO codes. Resolve exact country
+  // names locally, leaving editorial categories such as "Residency" unchanged.
+  static final _countryCodes = <String, String>{
+    for (final c in CountryService().getAll()) c.name: c.countryCode,
+    'US': 'US',
+    'UK': 'GB',
+    'UAE': 'AE',
+    'Saint Kitts and Nevis': 'KN',
+    'Saint Lucia': 'LC',
+    'Saint Vincent and the Grenadines': 'VC',
+    'Sao Tome and Principe': 'ST',
+  };
+  static final _english = CountryLocalizations(const Locale('en'));
+  static final _arabic = CountryLocalizations(const Locale('ar'));
+
+  static String category(BuildContext context, NewsCategory value) {
+    if (value.designCountry != null) {
+      return country(context, value.designCountry);
+    }
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final code = _countryCodes[value.name];
+    if (code == null || (rtl && value.arabicName.isNotEmpty)) {
+      return value.label(rtl);
+    }
+    return (rtl ? _arabic : _english).countryName(countryCode: code) ??
+        value.name;
+  }
+
   static String articleCategory(BuildContext context, NewsArticle article) {
-    if (article.category case final value?) return category(context, value);
+    if (article.category case final value?) {
+      final label = category(context, value);
+      final code = _countryCodes[value.name];
+      return code == null ? label : '${countryFlag(code)} $label';
+    }
     if (article.country == null) return '';
     return '${flag(article.country)} ${country(context, article.country)}';
   }
@@ -59,9 +95,7 @@ abstract final class NewsStyles {
     sourceSize: Size.square(back ? 18.6697 : 14.9358),
     size: size,
     mirrorInRtl: true,
-    color: back
-        ? context.colors.onSurface
-        : context.colors.accountSupportingText,
+    color: back ? context.colors.onSurface : muted(context),
   );
   static SvgGenImage chevron(NewsArticle article) => switch (article.id) {
     'canada-election' => Assets.icons.svg.news.canadaChevron,

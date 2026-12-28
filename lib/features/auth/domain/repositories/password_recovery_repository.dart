@@ -12,5 +12,6 @@ abstract class PasswordRecoveryRepository {
     String password,
     String confirmation,
   );
+  void clearVerification({required bool keepDestination});
   void dispose();
 }

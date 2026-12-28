@@ -65,7 +65,7 @@ class VisaRequirementSectionCard extends StatelessWidget {
                       asset(item.icon),
                       size: 22,
                       color: light
-                          ? context.colors.secondaryText
+                          ? context.colors.warmGray800
                           : context.colors.homeSelectedForeground,
                     ),
                   ),
@@ -75,20 +75,23 @@ class VisaRequirementSectionCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        item.title.label(rtl),
-                        style: VisaStyles.text(
-                          context,
-                          AppTypography.visaRequirementTitle,
+                      if (item.title.label(rtl) !=
+                          section.title.label(rtl)) ...[
+                        Text(
+                          item.title.label(rtl),
+                          style: VisaStyles.text(
+                            context,
+                            AppTypography.visaRequirementTitle,
+                          ),
                         ),
-                      ),
-                      SizedBox(height: 2.0.hMax),
+                        SizedBox(height: 2.0.hMax),
+                      ],
                       Text(
                         item.description.label(rtl),
                         style: VisaStyles.text(
                           context,
                           AppTypography.visaRequirementBody,
-                          color: context.colors.accountSupportingText,
+                          color: VisaStyles.resultMuted(context),
                         ),
                       ),
                       if (item.link case final Uri link)

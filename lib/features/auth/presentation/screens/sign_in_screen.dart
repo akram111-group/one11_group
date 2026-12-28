@@ -19,6 +19,7 @@ import '../auth_destination.dart';
 import '../blocs/biometric_access/biometric_access_bloc.dart';
 import '../blocs/sign_in/sign_in_bloc.dart';
 import '../ui-models/sign_in_input.dart';
+import '../widgets/auth_legal_text.dart';
 import '../widgets/auth_scaffold.dart';
 import '../widgets/biometric_login_feedback.dart';
 import '../widgets/sign_in_form.dart';
@@ -129,6 +130,8 @@ class _SignInViewState extends State<_SignInView> {
       context.router.push(CreateAccountRoute());
     } else if (destination == AuthDestination.forgotPassword) {
       context.router.push(PasswordRecoveryRoute());
+    } else if (destination == AuthDestination.privacy) {
+      openAuthPrivacyPolicy(context);
     } else {
       getIt<NavigationService>().showMessage(
         context.l10n.page_unavailable_message,

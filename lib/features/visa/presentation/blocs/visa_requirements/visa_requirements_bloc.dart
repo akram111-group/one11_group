@@ -26,12 +26,27 @@ class VisaRequirementsBloc
     final request = event.request;
 
     if (isClosed || state is VisaRequirementsLoading) return;
-    emit(VisaRequirementsLoading(state.data));
+    emit(const VisaRequirementsLoading());
     final result = await visaRepository.getRequirements(request);
     if (isClosed || emit.isDone) return;
     result.fold(
-      (failure) => emit(VisaRequirementsFailure(failure, state.data)),
-      (data) => emit(VisaRequirementsSuccessful(data)),
+      (failure) {
+        // Timatic errors can include raw upstream messages and request details.
+        final displayFailure = switch (failure) {
+          ServerFailure(errorCode: ServerErrorCode.serverError) =>
+            ServerFailure(
+              errorCode: ServerErrorCode.serviceUnavailable,
+              statusCode: failure.statusCode,
+              retryAfter: failure.retryAfter,
+            ),
+          _ => failure,
+        };
+        emit(VisaRequirementsFailure(request, displayFailure));
+      },
+      (data) => emit(switch (data) {
+        VisaRequirements() => VisaRequirementsSuccessful(request, data),
+        VisaRequirementsUnavailable() => VisaRequirementsEmpty(request),
+      }),
     );
   }
 }

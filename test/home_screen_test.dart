@@ -85,10 +85,7 @@ void main() {
         await Future.wait(
           [
             Assets.icons.png.home.headerLogo,
-            Assets.icons.png.welcome.citizenship,
-            Assets.icons.png.welcome.realEstate,
-            Assets.icons.png.welcome.visas,
-            Assets.icons.png.welcome.advisory,
+            Assets.icons.png.home.skyline,
           ].map((asset) => precacheImage(asset.provider(), context)),
         );
       });
@@ -188,6 +185,54 @@ void main() {
       }
     }
   }
+
+  testWidgets(
+    'Home shows the compact hero, six shortcuts and inset service panels',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(393, 852);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      await open(tester);
+      expect(find.byKey(const ValueKey('home-notifications')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('home-notifications-unread')),
+        findsNothing,
+      );
+      final hero = tester.getRect(find.byType(HomeHeroSection));
+      expect(hero.height, closeTo(348, 8));
+      final shortcuts = [
+        'visa',
+        'calculator',
+        'calendar',
+        'support',
+        'news',
+        'chat',
+      ];
+      final row = shortcuts
+          .map(
+            (slug) =>
+                tester.getRect(find.byKey(ValueKey('home-shortcut-$slug'))),
+          )
+          .toList();
+      for (final tile in row) {
+        expect(tile.top, row.first.top);
+        expect(tile.width, greaterThanOrEqualTo(48));
+      }
+      final card = tester.getRect(
+        find.byKey(const ValueKey('home-service-citizenship')),
+      );
+      final panel = tester.getRect(
+        find.byKey(const ValueKey('home-service-panel-citizenship')),
+      );
+      expect(panel.left - card.left, closeTo(10, .1));
+      expect(panel.top - card.top, closeTo(79, 1));
+      expect(card.bottom - panel.bottom, closeTo(10, .1));
+      await tester.tap(find.byKey(const ValueKey('home-shortcut-chat')));
+      await tester.pumpAndSettle();
+      expect(find.text('Chat is not available yet.'), findsOneWidget);
+    },
+  );
 
   testWidgets('tabs select correctly and preserve Home state', (tester) async {
     await open(tester);
@@ -574,6 +619,7 @@ void main() {
       'home-theme',
       'home-language',
       'home-safety-box',
+      'home-notifications',
       'home-dismiss-community',
     ]) {
       final size = tester.getSize(find.byKey(ValueKey(key)));

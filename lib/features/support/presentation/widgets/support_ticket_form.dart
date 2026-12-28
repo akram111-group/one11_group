@@ -39,8 +39,8 @@ class SupportTicketForm extends StatelessWidget {
         value,
         style: SupportStyles.text(
           context,
-          AppTypography.accountSection,
-          color: context.colors.accountSupportingText,
+          AppTypography.supportTopic.copyWith(fontSize: 12.5),
+          color: SupportStyles.muted(context),
         ),
       ),
     );
@@ -53,7 +53,7 @@ class SupportTicketForm extends StatelessWidget {
           formControl: form.topicControl,
           builder: (context, control, _) => Wrap(
             spacing: 8.0.wMin,
-            runSpacing: 0,
+            runSpacing: 8.0.hMax,
             children: [
               for (final topic in SupportTopic.values)
                 ChoiceChip(
@@ -86,7 +86,11 @@ class SupportTicketForm extends StatelessWidget {
                         ? context.colors.gold500
                         : context.colors.blackAlpha0,
                   ),
-                  materialTapTargetSize: MaterialTapTargetSize.padded,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  pressElevation: 0,
+                  elevation: 0,
+                  shadowColor: context.colors.blackAlpha0,
+                  selectedShadowColor: context.colors.blackAlpha0,
                 ),
             ],
           ),
@@ -106,13 +110,28 @@ class SupportTicketForm extends StatelessWidget {
         ),
         SizedBox(height: 12.0.hMax),
         if (!attachmentsSupported)
-          Text(
-            context.l10n.support_attachments_unavailable,
-            style: SupportStyles.text(
-              context,
-              AppTypography.caption,
-              color: context.colors.accountSupportingText,
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              SupportStyles.icon(
+                context,
+                a.attachment,
+                size: 16,
+                color: SupportStyles.muted(context),
+              ),
+              SizedBox(width: 6.0.wMin),
+              Flexible(
+                child: Text(
+                  context.l10n.support_attachments_unavailable,
+                  textAlign: TextAlign.center,
+                  style: SupportStyles.text(
+                    context,
+                    AppTypography.supportTopic,
+                    color: SupportStyles.muted(context),
+                  ),
+                ),
+              ),
+            ],
           )
         else if (screenshot case final image?) ...[
           Row(
@@ -160,10 +179,10 @@ class SupportTicketForm extends StatelessWidget {
                       context,
                       a.attachment,
                       size: 16,
-                      color: context.colors.accountSupportingText,
+                      color: SupportStyles.muted(context),
                     ),
               style: TextButton.styleFrom(
-                foregroundColor: context.colors.accountSupportingText,
+                foregroundColor: SupportStyles.muted(context),
                 minimumSize: const Size(48, 48),
                 textStyle: SupportStyles.text(
                   context,

@@ -18,6 +18,7 @@ import '../../domain/entities/registration_result.dart';
 import '../auth_destination.dart';
 import '../blocs/create_account/create_account_bloc.dart';
 import '../ui-models/create_account_input.dart';
+import '../widgets/auth_legal_text.dart';
 import '../widgets/auth_scaffold.dart';
 import '../widgets/auth_styles.dart';
 import '../widgets/create_account_form.dart';
@@ -47,6 +48,8 @@ class CreateAccountScreen extends StatelessWidget {
       } else {
         context.router.replace(SignInRoute());
       }
+    } else if (destination == AuthDestination.privacy) {
+      openAuthPrivacyPolicy(context);
     } else {
       getIt<NavigationService>().showMessage(
         context.l10n.page_unavailable_message,

@@ -7,16 +7,15 @@ import 'package:reactive_forms/reactive_forms.dart';
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
-import '../../../../core/presentation/widgets/fields/base_reactive_text_field.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
-import '../../../../core/utils/forms/formatters/latin_digits_input_formatter.dart';
 import '../../../../injection.dart';
 import '../../domain/entities/sign_in_result.dart';
 import '../blocs/verification/verification_bloc.dart';
 import '../ui-models/verification_input.dart';
+import '../widgets/auth_code_field.dart';
 import '../widgets/auth_scaffold.dart';
 import '../widgets/auth_styles.dart';
 
@@ -99,33 +98,9 @@ class VerificationScreen extends StatelessWidget {
                         SizedBox(height: 24.0.hMax),
                         AbsorbPointer(
                           absorbing: busy,
-                          child: BaseReactiveTextField(
+                          child: AuthCodeField(
                             key: const ValueKey('otp-code'),
                             control: form.codeControl,
-                            label: context.l10n.otp_code_label,
-                            textStyle: AuthStyles.text(
-                              context,
-                              AppTypography.input,
-                            ),
-                            decoration: AuthStyles.field(
-                              context,
-                              hint: context.l10n.otp_code_label,
-                            ),
-                            textDirection: TextDirection.ltr,
-                            keyboardType: TextInputType.number,
-                            textInputAction: TextInputAction.done,
-                            autofillHints: const [AutofillHints.oneTimeCode],
-                            autocorrect: false,
-                            enableSuggestions: false,
-                            inputFormatters: [
-                              const LatinDigitsInputFormatter(),
-                              FilteringTextInputFormatter.digitsOnly,
-                              LengthLimitingTextInputFormatter(6),
-                            ],
-                            validationMessages: {
-                              ValidationMessage.pattern: (_) =>
-                                  context.l10n.otp_invalid_message,
-                            },
                             onSubmitted: submit,
                           ),
                         ),

@@ -7,6 +7,7 @@ enum HomeDestination {
   calendar,
   support,
   news,
+  chat,
   suggestion,
   community,
   applications,

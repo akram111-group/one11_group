@@ -254,7 +254,7 @@ class AppColors extends ColorScheme {
 
   // Home surfaces use the existing palette with explicit light/dark separation.
   Color get homeBackground =>
-      brightness == Brightness.light ? gray150 : gray950;
+      brightness == Brightness.light ? gray100 : gray950;
   Color get homeCardSurface =>
       brightness == Brightness.light ? white : warmGray900;
   Color get homeFieldSurface =>

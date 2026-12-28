@@ -26,7 +26,8 @@ final class PasswordRecoveryCodeSent extends PasswordRecoveryState {
 }
 
 final class PasswordRecoveryVerified extends PasswordRecoveryState {
-  const PasswordRecoveryVerified() : super(PasswordRecoveryStep.password);
+  const PasswordRecoveryVerified(SignInVerificationRequired destination)
+    : super(PasswordRecoveryStep.password, destination);
 }
 
 final class PasswordRecoverySuccessful extends PasswordRecoveryState {

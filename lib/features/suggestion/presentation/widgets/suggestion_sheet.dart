@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -35,7 +33,7 @@ class SuggestionSheet extends StatelessWidget {
         24.0.wMin,
         24.0.hMax,
         24.0.wMin,
-        math.max(0, 36.0.hMax - MediaQuery.viewPaddingOf(context).bottom),
+        BaseSheet.rootBottomPadding(context, 36.0.hMax),
       ),
       builder: (_) => BlocProvider(
         create: (_) => getIt<SuggestionBloc>(),
@@ -47,7 +45,7 @@ class SuggestionSheet extends StatelessWidget {
 
   void _send(BuildContext context, SuggestionInputForm form) {
     final bloc = context.read<SuggestionBloc>();
-    if (bloc.state is SuggestionLoading) return;
+    if (form.form.disabled || bloc.state is SuggestionLoading) return;
     for (final control in [
       form.firstNameControl,
       form.emailControl,
@@ -224,6 +222,7 @@ class SuggestionSheet extends StatelessWidget {
                       autocorrect: false,
                       enableSuggestions: false,
                       textDirection: TextDirection.ltr,
+                      useAmbientLayout: true,
                     ),
                     SizedBox(height: 12.0.hMax),
                     BaseReactiveTextField(
@@ -250,6 +249,7 @@ class SuggestionSheet extends StatelessWidget {
                       autocorrect: false,
                       enableSuggestions: false,
                       textDirection: TextDirection.ltr,
+                      useAmbientLayout: true,
                     ),
                     SizedBox(height: 12.0.hMax),
                     BaseReactiveTextField(

@@ -1,14 +1,12 @@
 # Community membership integration
 
-## Figma-based scope decision
+## Mobile scope
 
-The user delegated scope to the mobile Figma design. The Screens page metadata
-and [Join the community modal, 69:30807](https://www.figma.com/design/6P42Tv6IjXyov7F36NPMnS/111-Group-App-UI-Improvement?node-id=69-30807)
-show a client membership form with nationality, community, occupation and photo.
-No community directory, announcements feed or staff/admin management screens
-were found. This integration implements that modal and its required client APIs.
-It does not add the management portal, member directory, notification/read/like
-screens or a new navigation destination without a mobile design.
+The [updated membership form](community_modal.md) opens from Home or Account.
+The prototype links Join to [Chats](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/?node-id=1106-8510).
+Chat remains deferred. A confirmed join closes the sheet and refreshes the
+calling screen. The copy avoids promises about proximity and visible profile
+fields that the API does not establish.
 
 ## Endpoints and payloads
 
@@ -39,8 +37,9 @@ the current community unless retrying a failure. Pending requests block duplicat
 actions. Failed lookups clear incompatible choices and allow retry. HTTP 422
 field errors attach to the matching controls; message-only errors remain visible.
 
-A successful join requires a valid user/membership response, then re-fetches
-profile. The modal closes with localized acknowledgement. When launched from
+The join response must identify the profile that opened the form and the
+selected community. Default joins accept a positive community ID. The app
+then requests the profile again. The modal closes with localized acknowledgement. When launched from
 Account, Account re-fetches its profile too, reflecting a changed photo.
 Closing/Later does not join; private data stays behind the existing auth gate.
 Revision checks reject results after a different login and avoid re-fetching a
@@ -61,11 +60,10 @@ design promise. The mobile join flow does not call or display that directory.
 Join/profile responses also expose sensitive fields in the supplied documentation;
 the client selects only needed fields and does not retain the raw user model.
 
-No live join, profile/photo write or external service was exercised by automated
-checks. If Join succeeds but the required profile re-fetch fails, the UI reports
-a failure and preserves edits; reopening loads the canonical backend state.
-Relative avatar paths resolve using the existing API-base convention and need
-live response/storage validation, just like the profile integration.
+Anonymous checks on Mutant returned 401 for nationality options, communities
+and membership browsing. Automated tests do not join live communities or
+change profiles. A failed profile refresh after a confirmed join does not
+invite resubmission. Session changes still invalidate the result.
 
 ## Checks
 

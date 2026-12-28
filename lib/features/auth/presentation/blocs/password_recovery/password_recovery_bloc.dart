@@ -16,6 +16,7 @@ class PasswordRecoveryBloc
     on<PasswordRecoveryCodeRequested>(_onCodeRequested);
     on<PasswordRecoveryResendRequested>(_onResendRequested);
     on<PasswordRecoveryVerificationRequested>(_onVerificationRequested);
+    on<PasswordRecoveryBackRequested>(_onBackRequested);
     on<PasswordRecoveryChangeRequested>(_onChangeRequested);
   }
 
@@ -76,7 +77,25 @@ class PasswordRecoveryBloc
     if (isClosed || emit.isDone) return;
     result.fold(
       (failure) => emit(PasswordRecoveryFailure(failure, state)),
-      (_) => emit(const PasswordRecoveryVerified()),
+      (_) => emit(PasswordRecoveryVerified(state.destination!)),
+    );
+  }
+
+  void _onBackRequested(
+    PasswordRecoveryBackRequested event,
+    Emitter<PasswordRecoveryState> emit,
+  ) {
+    if (state is PasswordRecoveryLoading ||
+        state is PasswordRecoverySuccessful ||
+        state.step == PasswordRecoveryStep.identity) {
+      return;
+    }
+    final toCode = state.step == PasswordRecoveryStep.password;
+    passwordRecoveryRepository.clearVerification(keepDestination: toCode);
+    emit(
+      toCode
+          ? PasswordRecoveryCodeSent(state.destination!)
+          : const PasswordRecoveryInitial(),
     );
   }
 

@@ -153,27 +153,33 @@ class _HomeViewState extends State<_HomeView> {
     super.dispose();
   }
 
-  Widget _notificationBell(PushBloc push) =>
-      BlocBuilder<NotificationUnreadCountBloc, NotificationUnreadCountState>(
-        bloc: push.unread,
-        buildWhen: (previous, current) =>
-            previous.revision != current.revision ||
-            ((previous.count ?? 0) > 0) != ((current.count ?? 0) > 0),
-        builder: (context, _) => HomeHeaderAction(
-          buttonKey: const ValueKey('home-notifications'),
-          tooltip: context.l10n.account_notifications,
-          icon: Assets.icons.svg.account.notificationsHeader,
-          unread: (push.unreadCount ?? 0) > 0,
-          onTap: () => unawaited(_openNotifications(push)),
-        ),
-      );
+  Widget _notificationBell(PushBloc? push) {
+    Widget bell({required bool unread}) => HomeHeaderAction(
+      buttonKey: const ValueKey('home-notifications'),
+      tooltip: context.l10n.account_notifications,
+      icon: Assets.icons.svg.home.notifications,
+      unread: unread,
+      onTap: () => unawaited(_openNotifications(push)),
+    );
+    if (push == null) return bell(unread: false);
+    return BlocBuilder<
+      NotificationUnreadCountBloc,
+      NotificationUnreadCountState
+    >(
+      bloc: push.unread,
+      buildWhen: (previous, current) =>
+          previous.revision != current.revision ||
+          ((previous.count ?? 0) > 0) != ((current.count ?? 0) > 0),
+      builder: (context, state) => bell(unread: (push.unreadCount ?? 0) > 0),
+    );
+  }
 
-  Future<void> _openNotifications(PushBloc push) async {
+  Future<void> _openNotifications(PushBloc? push) async {
     if (_notificationsOpen) return;
     _notificationsOpen = true;
     FocusManager.instance.primaryFocus?.unfocus();
     try {
-      final auth = push.auth;
+      final auth = push?.auth ?? getIt<AuthBloc>();
       if (auth.state == AuthStatus.unknown) await auth.restore();
       if (!mounted) return;
       if (auth.state != AuthStatus.authenticated) {
@@ -187,6 +193,10 @@ class _HomeViewState extends State<_HomeView> {
         );
       }
       if (!mounted || auth.state != AuthStatus.authenticated) return;
+      if (push == null) {
+        getIt<NavigationService>().showMessage(context.l10n.push_unavailable);
+        return;
+      }
       await NotificationInbox.show(context, push);
     } on Exception {
       if (mounted) {
@@ -325,6 +335,10 @@ class _HomeViewState extends State<_HomeView> {
       unawaited(_openSuggestion());
     } else if (destination == HomeDestination.community) {
       unawaited(_openCommunity());
+    } else if (destination == HomeDestination.chat) {
+      getIt<NavigationService>().showMessage(
+        context.l10n.home_chat_unavailable,
+      );
     } else if (destination == HomeDestination.news) {
       context.router.root.push(const NewsRoute());
     } else if (destination == HomeDestination.support) {
@@ -431,9 +445,7 @@ class _HomeViewState extends State<_HomeView> {
                             onServices: () =>
                                 _navigate(HomeDestination.services),
                             onSignIn: () => _navigate(HomeDestination.signIn),
-                            notificationAction: push == null
-                                ? null
-                                : _notificationBell(push),
+                            notificationAction: _notificationBell(push),
                             onSafetyBox: () =>
                                 _navigate(HomeDestination.safetyBox),
                             onTheme: () => settings.add(

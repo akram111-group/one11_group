@@ -1,10 +1,7 @@
 part of 'visa_requirements_bloc.dart';
 
 sealed class VisaRequirementsState {
-  const VisaRequirementsState([this.data]);
-
-  final VisaRequirementsOutcome? data;
-  Failure? get failure => null;
+  const VisaRequirementsState();
 }
 
 final class VisaRequirementsInitial extends VisaRequirementsState {
@@ -12,16 +9,22 @@ final class VisaRequirementsInitial extends VisaRequirementsState {
 }
 
 final class VisaRequirementsLoading extends VisaRequirementsState {
-  const VisaRequirementsLoading([super.data]);
+  const VisaRequirementsLoading();
 }
 
 final class VisaRequirementsSuccessful extends VisaRequirementsState {
-  const VisaRequirementsSuccessful(VisaRequirementsOutcome super.data);
+  const VisaRequirementsSuccessful(this.request, this.requirements);
+  final VisaCheckRequest request;
+  final VisaRequirements requirements;
+}
+
+final class VisaRequirementsEmpty extends VisaRequirementsState {
+  const VisaRequirementsEmpty(this.request);
+  final VisaCheckRequest request;
 }
 
 final class VisaRequirementsFailure extends VisaRequirementsState {
-  const VisaRequirementsFailure(this.failure, [super.data]);
-
-  @override
+  const VisaRequirementsFailure(this.request, this.failure);
+  final VisaCheckRequest request;
   final Failure failure;
 }

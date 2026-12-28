@@ -59,7 +59,7 @@ class VisaSelectionBloc extends Bloc<VisaSelectionEvent, VisaSelectionState> {
         (options) async {
           final saved = signedIn && nationality != null
               ? await nationality!.load()
-              : Right<Failure, String?>(options.initialPassportId);
+              : const Right<Failure, String?>(null);
           if (auth?.revision != revision) {
             return const Left(
               ServerFailure(errorCode: ServerErrorCode.cancelled),
@@ -76,7 +76,9 @@ class VisaSelectionBloc extends Bloc<VisaSelectionEvent, VisaSelectionState> {
               VisaSelection(
                 passportId: valid(
                   VisaField.passport,
-                  previous?.passportId ?? savedCode,
+                  previous?.passportId ??
+                      savedCode ??
+                      options.initialPassportId,
                 ),
                 destinationId: valid(
                   VisaField.destination,

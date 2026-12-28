@@ -50,7 +50,7 @@ class NewsArticleBody extends StatelessWidget {
                     ),
                   ),
                 ),
-              if (detail.readingMinutes case final minutes?)
+              if (detail.readingMinutesFor(rtl) case final minutes?)
                 Text.rich(
                   TextSpan(
                     children: [
@@ -60,21 +60,17 @@ class NewsArticleBody extends StatelessWidget {
                           asset: Assets.icons.svg.news.readingTime,
                           sourceSize: const Size.square(12.1353),
                           size: 13,
-                          color: context.colors.accountSupportingText,
+                          color: NewsStyles.muted(context),
                         ),
                       ),
                       WidgetSpan(child: SizedBox(width: 4.0.wMin)),
-                      TextSpan(
-                        text: context.l10n.news_reading_time(
-                          minutes.toString(),
-                        ),
-                      ),
+                      TextSpan(text: context.l10n.news_reading_time(minutes)),
                     ],
                   ),
                   style: NewsStyles.text(
                     context,
                     AppTypography.newsReadingTime,
-                    color: context.colors.accountSupportingText,
+                    color: NewsStyles.muted(context),
                   ),
                 ),
             ],
@@ -93,7 +89,7 @@ class NewsArticleBody extends StatelessWidget {
             style: NewsStyles.text(
               context,
               AppTypography.newsArticleMetadata,
-              color: context.colors.accountSupportingText,
+              color: NewsStyles.muted(context),
             ),
           ),
           if (body.isNotEmpty) ...[

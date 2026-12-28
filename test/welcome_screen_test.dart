@@ -42,6 +42,22 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('tapping Welcome opens Sign in and pauses the guest timer', (
+    tester,
+  ) async {
+    await launch(tester);
+    await tester.tap(find.byType(WelcomeBranding));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 4));
+    expect(getIt<AppRouter>().current.name, SignInRoute.name);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(getIt<AppRouter>().current.name, WelcomeRoute.name);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(getIt<AppRouter>().current.name, HomeRoute.name);
+  });
+
   testWidgets(
     'introduction opens Home automatically without keeping Welcome in Back history',
     (tester) async {

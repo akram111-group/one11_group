@@ -145,6 +145,12 @@ class PasswordRecoveryRepositoryImpl extends BaseRepositoryImpl
   });
 
   @override
+  void clearVerification({required bool keepDestination}) {
+    _token = null;
+    if (!keepDestination) _destination = null;
+  }
+
+  @override
   void dispose() {
     _disposed = true;
     _token = null;

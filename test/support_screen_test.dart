@@ -223,41 +223,38 @@ void main() {
     );
   });
   testWidgets(
-    'short ticket sheet hugs its content and keeps controls at the top',
+    'ticket opens full screen and Back goes through history without losing a draft',
     (tester) async {
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(393, 852);
-      addTearDown(() {
-        tester.view.resetDevicePixelRatio();
-        tester.view.resetPhysicalSize();
-      });
       final fixture = await open(tester);
-      unawaited(
-        showModalBottomSheet<void>(
-          context: tester.element(find.byType(SupportScreen)),
-          isScrollControlled: true,
-          useSafeArea: true,
-          builder: (_) =>
-              SupportTicketDetail(reference: fixture.tickets.first.reference),
-        ),
-      );
+      await fill(tester);
+      final tab = find.byKey(const ValueKey('support-tab-history'));
+      await reveal(tester, tab);
+      await tester.tap(tab);
       await tester.pumpAndSettle();
-      final sheet = tester.getRect(
-        find.byKey(const ValueKey('support-ticket-sheet')),
-      );
-      expect(sheet.height, lessThan(852 * .75));
-      final reference = tester.getRect(
-        find.text(fixture.tickets.first.reference),
-      );
-      expect(reference.top - sheet.top, lessThan(100));
+      expect(find.text('Visit us'), findsNothing);
+      expect(find.text('Call us'), findsNothing);
+      expect(find.text('Support tickets'), findsOneWidget);
+      final tile = find.byKey(const ValueKey('support-view-1'));
+      await reveal(tester, tile);
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
       expect(
-        find.byKey(const ValueKey('support-close-ticket')).hitTestable(),
-        findsOneWidget,
+        tester.getSize(find.byKey(const ValueKey('support-ticket-page'))),
+        tester.view.physicalSize / tester.view.devicePixelRatio,
       );
+      expect(find.text('#${fixture.tickets.first.reference}'), findsOneWidget);
+      expect(find.byType(RefreshIndicator), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('support-close-ticket')));
+      await tester.pumpAndSettle();
+      expect(tile, findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('support-back')));
+      await tester.pumpAndSettle();
+      expect(find.text('Call us'), findsOneWidget);
       expect(
-        find.byKey(const ValueKey('support-refresh-ticket')).hitTestable(),
-        findsOneWidget,
+        tester.widget<EditableText>(message()).controller.text,
+        '  Please help me upload my document.  ',
       );
+      expect(fixture.submissions, 0);
     },
   );
   for (final size in [const Size(280, 653), const Size(568, 320)]) {
@@ -312,13 +309,9 @@ void main() {
               theme: theme,
             );
             unawaited(
-              showModalBottomSheet<void>(
-                context: tester.element(find.byType(SupportScreen)),
-                isScrollControlled: true,
-                useSafeArea: true,
-                builder: (_) => SupportTicketDetail(
-                  reference: fixture.tickets.first.reference,
-                ),
+              SupportTicketDetail.open(
+                tester.element(find.byType(SupportScreen)),
+                fixture.tickets.first.reference,
               ),
             );
             await tester.pumpAndSettle();
@@ -339,17 +332,61 @@ void main() {
       }
     }
   }
+  testWidgets(
+    'Arabic history keeps Latin references and English messages readable',
+    (tester) async {
+      final fixture = _ClientSupport()
+        ..tickets = [
+          const SupportTicket(
+            id: '42',
+            reference: 'CT-20261221-ABC123',
+            topic: SupportTopic.application,
+            message: 'Upload failed.',
+            subject: 'Passport upload',
+            createdAt: null,
+            status: SupportTicketStatus.open,
+            comments: [
+              SupportTicketComment(
+                id: '7',
+                message: 'Try again.',
+                author: 'Support',
+              ),
+            ],
+          ),
+        ];
+      await open(tester, fixture: fixture, language: LanguageEnum.arabic);
+      final tab = find.byKey(const ValueKey('support-tab-history'));
+      await reveal(tester, tab);
+      await tester.tap(tab);
+      await tester.pumpAndSettle();
+      expect(find.text('Support: Try again.'), findsOneWidget);
+      expect(find.text('Passport upload'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('support-view-42')));
+      await tester.pumpAndSettle();
+      for (final text in [
+        '#CT-20261221-ABC123',
+        'Upload failed.',
+        'Try again.',
+      ]) {
+        expect(
+          tester.widget<Text>(find.text(text)).textDirection,
+          TextDirection.ltr,
+        );
+      }
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('support-view-42')), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('support-message')), findsOneWidget);
+    },
+  );
   testWidgets('client API does not offer an unsupported screenshot upload', (
     tester,
   ) async {
     await open(tester, fixture: _ClientSupport());
     expect(find.byKey(const ValueKey('support-add-screenshot')), findsNothing);
-    expect(
-      find.text(
-        'Screenshot attachments are not supported yet. Please describe the issue in your message.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Screenshots unavailable'), findsOneWidget);
   });
   testWidgets('blank or oversized message keeps Open ticket disabled', (
     tester,

@@ -18,12 +18,12 @@ class HomeHeroSection extends StatelessWidget {
     required this.onTheme,
     required this.onLanguage,
     required this.onSafetyBox,
-    this.notificationAction,
+    required this.notificationAction,
     this.scrollController,
     this.authenticated = false,
     super.key,
   });
-  final Widget? notificationAction;
+  final Widget notificationAction;
   final HomeOverview overview;
   final bool authenticated;
   final ScrollController? scrollController;
@@ -32,7 +32,6 @@ class HomeHeroSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final assets = Assets.icons.svg.home;
-    final compact = notificationAction != null;
     final action = HomeStyles.text(
       context,
       AppTypography.homeHeroAction,
@@ -62,19 +61,7 @@ class HomeHeroSection extends StatelessWidget {
                   child: _HeroPhoto(scrollController: scrollController),
                 ),
                 Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          context.colors.blackAlpha35,
-                          context.colors.blackAlpha45,
-                          context.colors.blackAlpha60,
-                        ],
-                      ),
-                    ),
-                  ),
+                  child: ColoredBox(color: context.colors.blackAlpha45),
                 ),
               ],
             ),
@@ -87,9 +74,9 @@ class HomeHeroSection extends StatelessWidget {
             Padding(
               padding: EdgeInsetsDirectional.fromSTEB(
                 context.dimens.compactPageInset.w,
+                8.0.hMax,
+                context.dimens.compactPageInset.w - 4,
                 12.0.hMax,
-                context.dimens.compactPageInset.w - (compact ? 4 : 0),
-                16.0.hMax,
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -106,7 +93,6 @@ class HomeHeroSection extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       HomeHeaderAction(
-                        compact: compact,
                         tooltip: context.theme.brightness == Brightness.light
                             ? context.l10n.home_switch_to_dark
                             : context.l10n.home_switch_to_light,
@@ -114,23 +100,19 @@ class HomeHeroSection extends StatelessWidget {
                         onTap: onTheme,
                         buttonKey: const ValueKey('home-theme'),
                       ),
-                      if (!compact) SizedBox(width: 8.0.wMin),
                       HomeHeaderAction(
-                        compact: compact,
                         tooltip: context.l10n.home_safety_box,
                         icon: assets.safetyBox,
                         onTap: onSafetyBox,
                         buttonKey: const ValueKey('home-safety-box'),
                       ),
-                      if (!compact) SizedBox(width: 8.0.wMin),
                       HomeHeaderAction(
-                        compact: compact,
                         tooltip: context.l10n.home_switch_language,
                         icon: assets.language,
                         onTap: onLanguage,
                         buttonKey: const ValueKey('home-language'),
                       ),
-                      if (compact) notificationAction!,
+                      notificationAction,
                     ],
                   ),
                 ],
@@ -139,9 +121,9 @@ class HomeHeroSection extends StatelessWidget {
             Padding(
               padding: EdgeInsetsDirectional.fromSTEB(
                 context.dimens.compactPageInset.w,
-                24.0.hMax,
+                21.0.hMax,
                 context.dimens.compactPageInset.w,
-                16.0.hMax,
+                20.0.hMax,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -166,20 +148,7 @@ class HomeHeroSection extends StatelessWidget {
                       ),
                     ),
                   ),
-                  SizedBox(height: 8.0.hMax),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: 336.0.wMin),
-                    child: Text(
-                      context.l10n.home_intro,
-                      style: HomeStyles.text(
-                        context,
-                        AppTypography.homeDescription,
-                        color: context.colors.whiteAlpha80,
-                      ),
-                    ),
-                  ),
-                  // Padded button targets add four units around their paint.
-                  SizedBox(height: 16.0.hMax),
+                  SizedBox(height: 11.0.hMax),
                   Wrap(
                     spacing: 12.0.wMin,
                     runSpacing: 12.0.hMax,
@@ -236,14 +205,13 @@ class HomeHeaderAction extends StatelessWidget {
     required this.icon,
     required this.onTap,
     required this.buttonKey,
-    this.compact = true,
     this.unread = false,
   });
   final String tooltip;
   final SvgGenImage icon;
   final VoidCallback onTap;
   final Key buttonKey;
-  final bool compact, unread;
+  final bool unread;
 
   @override
   Widget build(BuildContext context) {
@@ -251,7 +219,7 @@ class HomeHeaderAction extends StatelessWidget {
     final symbol = HomeStyles.icon(
       icon,
       size: 21,
-      color: compact ? context.colors.gold500 : context.colors.onSurface,
+      color: context.colors.gold500,
     );
     return ConstrainedBox(
       constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
@@ -260,47 +228,42 @@ class HomeHeaderAction extends StatelessWidget {
         tooltip: tooltip,
         onPressed: onTap,
         style: IconButton.styleFrom(
-          backgroundColor: compact ? Colors.transparent : surface,
-          padding: EdgeInsets.all(compact ? 0 : 9.5.wMin),
+          backgroundColor: Colors.transparent,
+          padding: EdgeInsets.zero,
           shape: const CircleBorder(),
         ),
         // Keep a 48dp hit target around each 40dp circle in the four-action row.
-        icon: !compact
-            ? symbol
-            : Ink(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: surface,
-                ),
-                child: Center(
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      symbol,
-                      if (unread)
-                        PositionedDirectional(
-                          top: -1,
-                          end: -1,
-                          child: Semantics(
-                            label: context.l10n.notifications_unread,
-                            child: Container(
-                              key: const ValueKey('home-notifications-unread'),
-                              width: 9,
-                              height: 9,
-                              decoration: BoxDecoration(
-                                color: context.colors.gold500,
-                                shape: BoxShape.circle,
-                                border: Border.all(color: surface, width: 1.5),
-                              ),
-                            ),
-                          ),
+        icon: Ink(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: surface),
+          child: Center(
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                symbol,
+                if (unread)
+                  PositionedDirectional(
+                    top: -3,
+                    end: -3,
+                    child: Semantics(
+                      label: context.l10n.notifications_unread,
+                      child: Container(
+                        key: const ValueKey('home-notifications-unread'),
+                        width: 9,
+                        height: 9,
+                        decoration: BoxDecoration(
+                          color: context.colors.gold500,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: surface, width: 1.5),
                         ),
-                    ],
+                      ),
+                    ),
                   ),
-                ),
-              ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -342,12 +305,11 @@ class _Statistics extends StatelessWidget {
                           ),
                   ),
                   child: Padding(
-                    // The reference clips three units from the strip's base.
                     padding: EdgeInsets.fromLTRB(
                       4.0.wMin,
                       12.0.hMax,
                       4.0.wMin,
-                      9.0.hMax,
+                      12.0.hMax,
                     ),
                     child: Column(
                       children: [
@@ -388,7 +350,7 @@ class _HeroPhoto extends StatelessWidget {
   final ScrollController? scrollController;
   @override
   Widget build(BuildContext context) {
-    final image = Assets.icons.png.welcome.citizenship.image(
+    final image = Assets.icons.png.home.skyline.image(
       key: const ValueKey('home-hero-photo'),
       fit: BoxFit.cover,
       excludeFromSemantics: true,

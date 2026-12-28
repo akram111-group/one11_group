@@ -11,6 +11,11 @@ abstract final class SupportTicketModel {
     return value;
   }
 
+  static String? _optionalText(Object? value) {
+    if (value == null || (value is String && value.trim().isEmpty)) return null;
+    return _text(value).trim();
+  }
+
   static String id(Object? value) {
     if (value is! int || value <= 0) {
       throw const FormatException('Invalid ticket ID');
@@ -82,7 +87,8 @@ abstract final class SupportTicketModel {
       message: message,
       createdAt: _date(raw['created_at']),
       status: status,
-      staffNote: raw['comment'] == null ? null : _text(raw['comment']),
+      subject: _optionalText(raw['subject']),
+      staffNote: _optionalText(raw['comment']),
       comments: comments(commentData ?? raw['comments'] ?? const [], ticketId),
     );
   }

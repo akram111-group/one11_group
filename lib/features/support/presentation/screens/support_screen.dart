@@ -143,6 +143,14 @@ class _SupportViewState extends State<_SupportView> {
     }
   }
 
+  void _selectHistory(bool value) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (_history != value) setState(() => _history = value);
+    if (value && getIt<AuthBloc>().state == AuthStatus.authenticated) {
+      context.read<SupportTicketsBloc>().add(SupportTicketsRequested());
+    }
+  }
+
   Future<void> _pickScreenshot() async {
     if (_picking ||
         context.read<CreateSupportTicketBloc>().state
@@ -277,97 +285,104 @@ class _SupportViewState extends State<_SupportView> {
         child: BlocBuilder<SupportTicketsBloc, SupportTicketsState>(
           builder: (context, tickets) =>
               BlocBuilder<CreateSupportTicketBloc, CreateSupportTicketState>(
-                builder: (context, submission) => AccountEditorScaffold(
-                  title: context.l10n.support_title,
-                  description: context.l10n.support_description,
-                  headerGap: 16,
-                  descriptionGap: 4,
-                  bodyGap: 24,
-                  footerGap: 0,
-                  bottomGap: 40,
-                  backLabel: context.l10n.support_back,
-                  backButtonKey: const ValueKey('support-back'),
-                  onBack: () => context.router.maybePop(),
-                  body: access is SupportAccessLoading
-                      ? const Center(
-                          child: CircularProgressIndicator.adaptive(),
-                        )
-                      : access is SupportAccessFailure
-                      ? BaseErrorWidget(
-                          key: const ValueKey('support-access-error'),
-                          failure: access.failure,
-                          onRetry: () {
-                            _accessCheck = null;
-                            unawaited(_recheckAccess());
-                          },
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            SupportContacts(onOpen: _openContact),
-                            SizedBox(height: 28.0.hMax),
-                            SupportStyles.heading(
-                              context,
-                              context.l10n.support_tickets,
-                            ),
-                            SizedBox(height: 12.0.hMax),
-                            SupportTicketTabs(
-                              history: _history,
-                              count: tickets.data?.length,
-                              onSelected: (value) {
-                                setState(() => _history = value);
-                                if (value &&
-                                    getIt<AuthBloc>().state ==
-                                        AuthStatus.authenticated) {
-                                  context.read<SupportTicketsBloc>().add(
-                                    SupportTicketsRequested(refresh: true),
-                                  );
-                                }
-                              },
-                            ),
-                            SizedBox(height: 16.0.hMax),
-                            if (_history)
-                              SupportTicketHistory(
-                                authenticated:
-                                    getIt<AuthBloc>().state ==
-                                    AuthStatus.authenticated,
-                                bloc: context.read<SupportTicketsBloc>(),
-                                onSignIn: () {
-                                  _signIn();
-                                },
-                              )
-                            else
-                              SupportTicketForm(
-                                form: form,
-                                attachmentsSupported: context
-                                    .read<CreateSupportTicketBloc>()
-                                    .supportsAttachments,
-                                busy:
-                                    _submitting ||
-                                    submission is CreateSupportTicketLoading,
-                                picking: _picking,
-                                screenshot: _screenshot,
-                                onPick: _pickScreenshot,
-                                onRemove: () =>
-                                    setState(() => _screenshot = null),
-                                onSubmit: () => _submit(form),
-                                onTopicChanged: () => setState(() {}),
-                                error:
-                                    _attachmentError ??
-                                    (submission is CreateSupportTicketFailure
-                                        ? _submissionError(
-                                            context,
-                                            submission.failure,
-                                          )
-                                        : _attempted &&
-                                              form.topicControl.value == null
-                                        ? context.l10n.support_required
-                                        : null),
+                builder: (context, submission) => PopScope(
+                  canPop: !_history,
+                  onPopInvokedWithResult: (popped, _) {
+                    if (!popped && _history) _selectHistory(false);
+                  },
+                  child: AccountEditorScaffold(
+                    key: ValueKey(_history),
+                    title: _history
+                        ? context.l10n.support_tickets
+                        : context.l10n.support_title,
+                    description: context.l10n.support_description,
+                    headerGap: _history ? 24 : 16,
+                    descriptionGap: _history ? 8 : 4,
+                    bodyGap: _history ? 21 : 24,
+                    footerGap: 0,
+                    bottomGap: 40,
+                    backLabel: context.l10n.support_back,
+                    backButtonKey: const ValueKey('support-back'),
+                    onBack: _history
+                        ? () => _selectHistory(false)
+                        : () => context.router.maybePop(),
+                    body: access is SupportAccessLoading
+                        ? const Center(
+                            child: CircularProgressIndicator.adaptive(),
+                          )
+                        : access is SupportAccessFailure
+                        ? BaseErrorWidget(
+                            key: const ValueKey('support-access-error'),
+                            failure: access.failure,
+                            onRetry: () {
+                              _accessCheck = null;
+                              unawaited(_recheckAccess());
+                            },
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (!_history) ...[
+                                SupportContacts(onOpen: _openContact),
+                                SizedBox(height: 28.0.hMax),
+                                SupportStyles.heading(
+                                  context,
+                                  context.l10n.support_tickets,
+                                ),
+                                SizedBox(height: 12.0.hMax),
+                              ],
+                              SupportTicketTabs(
+                                history: _history,
+                                count: tickets.data?.length,
+                                onSelected: _selectHistory,
                               ),
-                            SizedBox(height: 28.0.hMax),
-                            SupportVisit(onOpen: _openContact),
-                          ],
-                        ),
+                              SizedBox(
+                                height: _history ? 11.0.hMax : 16.0.hMax,
+                              ),
+                              if (_history)
+                                SupportTicketHistory(
+                                  authenticated:
+                                      getIt<AuthBloc>().state ==
+                                      AuthStatus.authenticated,
+                                  bloc: context.read<SupportTicketsBloc>(),
+                                  onSignIn: () {
+                                    _signIn();
+                                  },
+                                )
+                              else ...[
+                                SupportTicketForm(
+                                  form: form,
+                                  attachmentsSupported: context
+                                      .read<CreateSupportTicketBloc>()
+                                      .supportsAttachments,
+                                  busy:
+                                      _submitting ||
+                                      submission is CreateSupportTicketLoading,
+                                  picking: _picking,
+                                  screenshot: _screenshot,
+                                  onPick: _pickScreenshot,
+                                  onRemove: () =>
+                                      setState(() => _screenshot = null),
+                                  onSubmit: () => _submit(form),
+                                  onTopicChanged: () => setState(() {}),
+                                  error:
+                                      _attachmentError ??
+                                      (submission is CreateSupportTicketFailure
+                                          ? _submissionError(
+                                              context,
+                                              submission.failure,
+                                            )
+                                          : _attempted &&
+                                                form.topicControl.value == null
+                                          ? context.l10n.support_required
+                                          : null),
+                                ),
+                                SizedBox(height: 28.0.hMax),
+                                SupportVisit(onOpen: _openContact),
+                              ],
+                            ],
+                          ),
+                  ),
                 ),
               ),
         ),

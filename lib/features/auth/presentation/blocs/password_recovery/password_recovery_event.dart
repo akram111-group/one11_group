@@ -27,3 +27,7 @@ final class PasswordRecoveryChangeRequested extends PasswordRecoveryEvent {
   final String password;
   final String confirmation;
 }
+
+final class PasswordRecoveryBackRequested extends PasswordRecoveryEvent {
+  const PasswordRecoveryBackRequested();
+}

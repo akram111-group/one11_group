@@ -105,6 +105,31 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('Arabic contact fields keep RTL layout and LTR values', (
+    tester,
+  ) async {
+    await open(tester, language: LanguageEnum.arabic);
+    for (final key in ['suggestion-email', 'suggestion-mobile']) {
+      final input = field(key);
+      expect(
+        Directionality.of(
+          tester.element(
+            find.descendant(
+              of: find.byKey(ValueKey(key)),
+              matching: find.byType(InputDecorator),
+            ),
+          ),
+        ),
+        TextDirection.rtl,
+      );
+      expect(
+        tester.widget<EditableText>(input).textDirection,
+        TextDirection.ltr,
+      );
+      expect(tester.widget<EditableText>(input).textAlign, TextAlign.right);
+    }
+  });
+
   for (final size in [
     const Size(280, 653),
     const Size(320, 568),

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -6,6 +8,13 @@ import '../../../utils/ext/build_context_ext.dart';
 import '../../../theme/app_radius.dart';
 
 abstract final class BaseSheet {
+  /// Root sheets already include the device inset, even when the caller is
+  /// inside a tab whose navigation bar has consumed that inset.
+  static double rootBottomPadding(BuildContext context, double target) {
+    final root = Navigator.of(context, rootNavigator: true);
+    return math.max(0, target - MediaQuery.viewPaddingOf(root.context).bottom);
+  }
+
   static Future<T?> show<T>(
     BuildContext context, {
     required WidgetBuilder builder,

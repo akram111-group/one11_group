@@ -12,6 +12,7 @@ import 'package:one11_group/features/news/domain/repositories/news_repository.da
 import 'package:one11_group/features/news/presentation/blocs/news_list/news_list_bloc.dart';
 import 'package:one11_group/features/news/presentation/screens/news_screen.dart';
 import 'package:one11_group/features/news/presentation/widgets/news_filters.dart';
+import 'package:one11_group/features/news/presentation/widgets/news_styles.dart';
 import 'package:one11_group/features/home/presentation/widgets/home_bottom_navigation.dart';
 import 'package:one11_group/injection.dart';
 import '../integration_test/fixtures/news_fixture.dart';
@@ -93,6 +94,39 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(chip);
     await tester.pumpAndSettle();
+  }
+
+  for (final language in LanguageEnum.values) {
+    testWidgets(
+      'live News labels and flags use the selected language $language',
+      (tester) async {
+        await open(tester, language: language);
+        final context = tester.element(find.byType(NewsScreen));
+        const country = NewsCategory(id: '85', name: 'Grenada');
+        const topic = NewsCategory(id: '17', name: 'Residency');
+        final expected = language == LanguageEnum.arabic
+            ? 'غرينادا'
+            : 'Grenada';
+        String label(NewsCategory value) => NewsStyles.articleCategory(
+          context,
+          NewsArticle(
+            id: '426',
+            category: value,
+            publishedAt: DateTime(2026),
+            title: 'Title',
+            arabicTitle: '',
+            image: null,
+          ),
+        );
+        expect(NewsStyles.category(context, country), expected);
+        expect(label(country), '🇬🇩 $expected');
+        expect(label(topic), 'Residency');
+        expect(
+          label(const NewsCategory(id: '99', name: 'UAE')),
+          startsWith('🇦🇪 '),
+        );
+      },
+    );
   }
 
   for (final size in [

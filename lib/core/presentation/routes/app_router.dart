@@ -22,6 +22,7 @@ import '../../../features/calculator/domain/entities/calculator_household.dart';
 import '../../../features/calculator/presentation/screens/calculator_result_screen.dart';
 import '../../../features/visa/presentation/screens/visa_screen.dart';
 import '../../../features/visa/domain/entities/visa_selection.dart';
+import '../../../features/visa/domain/entities/visa_requirements.dart';
 import '../../../features/visa/presentation/screens/visa_requirements_screen.dart';
 import '../../../features/news/presentation/screens/news_screen.dart';
 import '../../../features/news/domain/entities/news_catalogue.dart';
@@ -61,6 +62,20 @@ class AppRouter extends RootStackRouter {
   AppRouter(this._authGuard, this._portalGuard);
   final AuthGuard _authGuard;
   final PortalAccessGuard _portalGuard;
+
+  // Keep the Visa help destination distinct while sharing Support transitions.
+  static Widget _supportTransition(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => FadeTransition(
+    opacity: animation.drive(CurveTween(curve: Curves.easeOut)),
+    child: child,
+  );
+
+  static const visaHelp = PageRouteInfo<void>('VisaHelpRoute');
+
   @override
   List<AutoRoute> get routes => [
     AutoRoute(page: WelcomeRoute.page, initial: true),
@@ -149,14 +164,25 @@ class AppRouter extends RootStackRouter {
       path: '/real-estate/properties/:propertyId',
     ),
     AutoRoute(page: NewsArticleRoute.page, path: '/news/:articleId'),
-    AutoRoute(
+    CustomRoute<void>(
       page: SupportRoute.page,
+      durationInMilliseconds: 200,
+      reverseDurationInMilliseconds: 200,
+      transitionsBuilder: _supportTransition,
       path: '/support',
       guards: [_portalGuard],
     ),
     AutoRoute(page: CalculatorRoute.page, path: '/calculator'),
     AutoRoute(page: VisaRoute.page, path: '/visa'),
     AutoRoute(page: VisaRequirementsRoute.page, path: '/visa/requirements'),
+    CustomRoute<void>(
+      page: PageInfo(visaHelp.routeName, builder: SupportRoute.page.builder),
+      path: '/visa/help',
+      guards: [_portalGuard],
+      durationInMilliseconds: 200,
+      reverseDurationInMilliseconds: 200,
+      transitionsBuilder: _supportTransition,
+    ),
     AutoRoute(page: CalculatorResultRoute.page, path: '/calculator/estimate'),
     AutoRoute(
       page: CalculatorHouseholdRoute.page,

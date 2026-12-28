@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'dart:math' as math;
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/presentation/widgets/base_shimmer_widget.dart';
 import '../../../../core/presentation/widgets/based_custom_network_image_widget.dart';
 import '../../../../core/theme/app_radius.dart';
@@ -34,13 +33,6 @@ extension HomeServicePresentation on HomeServiceType {
     HomeServiceType.attestation => context.l10n.home_start,
     HomeServiceType.realEstate => context.l10n.home_browse,
     HomeServiceType.visa => context.l10n.home_apply,
-  };
-  // Exact source imagery, including the original card-to-photo assignments.
-  AssetGenImage get image => switch (this) {
-    HomeServiceType.citizenship => Assets.icons.png.welcome.citizenship,
-    HomeServiceType.attestation => Assets.icons.png.welcome.realEstate,
-    HomeServiceType.realEstate => Assets.icons.png.welcome.visas,
-    HomeServiceType.visa => Assets.icons.png.welcome.advisory,
   };
   SvgGenImage get arrow => switch (this) {
     HomeServiceType.citizenship => Assets.icons.svg.home.citizenshipArrow,
@@ -76,6 +68,8 @@ double _cardWidth(BuildContext context, double available) {
   return (available - 12.0.wMin) / 2;
 }
 
+double _illustrationHeight(double width) => (width * .463).clamp(72.0, 130.0);
+
 class HomeServiceSkeleton extends StatelessWidget {
   const HomeServiceSkeleton({super.key});
 
@@ -91,36 +85,9 @@ class HomeServiceSkeleton extends StatelessWidget {
             for (var i = 0; i < 4; i++)
               SizedBox(
                 width: width,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SkeletonBlock(
-                      height: width / 1.6,
-                      radius: AppRadius.card.r,
-                    ),
-                    Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 14.0.wMin,
-                        vertical: 14.0.hMax,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SkeletonBlock(height: 16),
-                          SizedBox(height: 8.0.hMax),
-                          const FractionallySizedBox(
-                            widthFactor: .64,
-                            child: SkeletonBlock(height: 12),
-                          ),
-                          SizedBox(height: 16.0.hMax),
-                          SkeletonBlock(
-                            height: 16.0.hMax + 24.0.wMin,
-                            radius: 24,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                child: SkeletonBlock(
+                  height: _illustrationHeight(width) + 148,
+                  radius: AppRadius.r22,
                 ),
               ),
           ],
@@ -158,30 +125,33 @@ class HomeServiceGrid extends StatelessWidget {
       }
 
       double height(HomeService service) {
-        final contentWidth = width - 28.0.wMin - 2;
+        final contentWidth = width - 48.0.wMin;
         final subtitle = service.subtitle(context, overview);
+        final titleStyle = HomeStyles.text(
+          context,
+          AppTypography.homeServiceTitle,
+        );
         final titleHeight = textHeight(
           service.title(context),
-          HomeStyles.text(context, AppTypography.homeServiceTitle),
+          titleStyle,
           contentWidth,
         );
         final subtitleHeight = subtitle.isEmpty
             ? 0
             : 4.0.hMax +
-                  textHeight(
-                    subtitle,
-                    HomeStyles.text(context, AppTypography.caption),
-                    contentWidth,
-                  );
+                  textHeight(subtitle, _subtitleStyle(context), contentWidth);
         final actionHeight = textHeight(
           service.action(context),
           HomeStyles.text(context, AppTypography.tag),
           contentWidth - 48.0.wMin,
         );
-        return width / 1.6 +
-            2 +
+        return _illustrationHeight(width) +
+            10.0.wMin +
             28.0.hMax +
-            titleHeight +
+            math.max(
+              titleHeight,
+              2 * titleStyle.height! * titleStyle.fontSize!,
+            ) +
             subtitleHeight +
             12.0.hMax +
             16.0.hMax +
@@ -206,6 +176,7 @@ class HomeServiceGrid extends StatelessWidget {
                       )],
                     ),
               child: _ServiceCard(
+                illustrationHeight: _illustrationHeight(width),
                 service: services[index],
                 overview: overview,
                 onTap: () => onNavigate(services[index]),
@@ -217,35 +188,56 @@ class HomeServiceGrid extends StatelessWidget {
   );
 }
 
+TextStyle _subtitleStyle(BuildContext context) => HomeStyles.text(
+  context,
+  AppTypography.caption,
+  color: context.theme.brightness == Brightness.light
+      ? context.colors.gray500
+      : context.colors.homeSupportingText,
+).copyWith(fontSize: 11.5);
+
 class _ServiceCard extends StatelessWidget {
   const _ServiceCard({
+    required this.illustrationHeight,
     required this.service,
     required this.overview,
     required this.onTap,
   });
+  final double illustrationHeight;
   final HomeService service;
   final HomeOverview overview;
   final VoidCallback onTap;
+
   Widget _image(BuildContext context) {
-    Widget fallback() => Center(
-      child: Icon(
-        Icons.business_center_outlined,
-        color: context.colors.homeSupportingText,
-      ),
+    final fallback = Icon(
+      Icons.business_center_outlined,
+      color: context.colors.homeSupportingText,
     );
-    if (service.image == null) return fallback();
-    return BaseNetworkImage(
-      url: service.image.toString(),
-      thumbnail: true,
-      fit: BoxFit.contain,
-      errorBuilder: (_) => fallback(),
+    final image = service.image;
+    return SizedBox(
+      height: illustrationHeight,
+      child: Padding(
+        padding: const EdgeInsets.all(6),
+        child: image == null
+            ? Center(child: fallback)
+            : BaseNetworkImage(
+                url: image.toString(),
+                thumbnail: true,
+                fit: BoxFit.contain,
+                errorBuilder: (_) => Center(child: fallback),
+              ),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final subtitle = service.subtitle(context, overview);
+    final colors = context.colors;
+    final radius = BorderRadius.circular(AppRadius.r22);
     return Semantics(
+      key: ValueKey('home-service-${service.key}'),
+      onTap: onTap,
       button: true,
       label: [
         service.title(context),
@@ -253,103 +245,107 @@ class _ServiceCard extends StatelessWidget {
         service.action(context),
       ].where((s) => s.isNotEmpty).join(', '),
       excludeSemantics: true,
-      child: Material(
-        color: context.colors.homeCardSurface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.card.r),
-          side: BorderSide(color: context.colors.homeOutline),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          boxShadow: [
+            BoxShadow(
+              color: colors.ink900Alpha35,
+              offset: const Offset(0, 10),
+              blurRadius: 28,
+              spreadRadius: -16,
+            ),
+          ],
         ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: ValueKey('home-service-${service.key}'),
-          onTap: onTap,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AspectRatio(
-                aspectRatio: 1.6,
-                child: Padding(
-                  padding: EdgeInsets.all(12.0.wMin),
-                  child: _image(context),
-                ),
-              ),
-              Expanded(
-                child: Container(
-                  key: ValueKey('home-service-panel-${service.key}'),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 14.0.wMin,
-                    vertical: 14.0.hMax,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        service.title(context),
-                        style: HomeStyles.text(
-                          context,
-                          AppTypography.homeServiceTitle,
-                        ),
+        child: Material(
+          color: colors.homeCardSurface,
+          borderRadius: radius,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _image(context),
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      10.0.wMin,
+                      0,
+                      10.0.wMin,
+                      10.0.wMin,
+                    ),
+                    child: Padding(
+                      key: ValueKey('home-service-panel-${service.key}'),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 14.0.wMin,
+                        vertical: 14.0.hMax,
                       ),
-                      if (subtitle.isNotEmpty) ...[
-                        SizedBox(height: 4.0.hMax),
-                        Text(
-                          subtitle,
-                          style: HomeStyles.text(
-                            context,
-                            AppTypography.caption,
-                            color: context.colors.homeSupportingText,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            service.title(context),
+                            style: HomeStyles.text(
+                              context,
+                              AppTypography.homeServiceTitle,
+                            ),
                           ),
-                        ),
-                      ],
-                      const Spacer(),
-                      SizedBox(height: 12.0.hMax),
-                      Container(
-                        padding: EdgeInsetsDirectional.fromSTEB(
-                          14.0.wMin,
-                          8.0.hMax,
-                          6.0.wMin,
-                          8.0.hMax,
-                        ),
-                        decoration: ShapeDecoration(
-                          color: context.colors.homeSecondaryAction,
-                          shape: const StadiumBorder(),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                service.action(context),
-                                style: HomeStyles.text(
-                                  context,
-                                  AppTypography.tag,
-                                  color: context.colors.onSurface,
-                                ),
-                              ),
-                            ),
-                            SizedBox(width: 4.0.wMin),
-                            Container(
-                              width: 24.0.wMin,
-                              height: 24.0.wMin,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: context.colors.gold500,
-                                shape: BoxShape.circle,
-                              ),
-                              child: HomeStyles.icon(
-                                service.arrow,
-                                size: 13,
-                                directional: true,
-                                color: context.colors.brown950,
-                              ),
-                            ),
+                          if (subtitle.isNotEmpty) ...[
+                            SizedBox(height: 4.0.hMax),
+                            Text(subtitle, style: _subtitleStyle(context)),
                           ],
-                        ),
+                          const Spacer(),
+                          SizedBox(height: 12.0.hMax),
+                          Container(
+                            padding: EdgeInsetsDirectional.fromSTEB(
+                              14.0.wMin,
+                              8.0.hMax,
+                              6.0.wMin,
+                              8.0.hMax,
+                            ),
+                            decoration: ShapeDecoration(
+                              color: colors.gold500,
+                              shape: const StadiumBorder(),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    service.action(context),
+                                    style: HomeStyles.text(
+                                      context,
+                                      AppTypography.tag,
+                                      color: colors.brown950,
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(width: 4.0.wMin),
+                                Container(
+                                  width: 24.0.wMin,
+                                  height: 24.0.wMin,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: colors.warmGray800,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: HomeStyles.icon(
+                                    service.arrow,
+                                    size: 13,
+                                    directional: true,
+                                    color: colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

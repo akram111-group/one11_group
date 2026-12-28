@@ -27,6 +27,8 @@ class Adapter implements HttpClientAdapter {
   int status = 200;
   Object? failureBody;
   String nationality = 'United Arab Emirates';
+  String mobile = '0501234567';
+  int joinedUser = 101, joinedCommunity = 3;
   Completer<void>? pendingJoin;
   @override
   Future<ResponseBody> fetch(
@@ -41,7 +43,7 @@ class Adapter implements HttpClientAdapter {
         'id': 101,
         'name': 'Member',
         'lastName': 'Client',
-        'mobile': '0501234567',
+        'mobile': mobile,
         'areaCode': '971',
         'nationality': nationality,
         'social_community_id': 3,
@@ -77,7 +79,7 @@ class Adapter implements HttpClientAdapter {
             ];
     } else if (o.path.endsWith('join')) {
       if (pendingJoin != null) await pendingJoin!.future;
-      data = {'id': 101, 'social_community_id': 3};
+      data = {'id': joinedUser, 'social_community_id': joinedCommunity};
     } else {
       throw StateError('Unexpected request');
     }
@@ -179,6 +181,39 @@ void main() {
       expect(setup.occupation, 'Designer');
     },
   );
+  test(
+    'profile without a mobile does not display a bare country code',
+    () async {
+      adapter.mobile = '';
+      final setup = (await repository.getSetup()).getOrElse(
+        () => fail('setup'),
+      );
+      expect(setup.mobile, isEmpty);
+    },
+  );
+  const membership = CommunityMembershipInput(
+    nationalityId: 'United Arab Emirates',
+    communityId: '3',
+  );
+  test('profile refresh errors do not undo a confirmed join', () async {
+    await repository.getSetup();
+    adapter.requests.clear();
+    adapter.failingPath = 'profile';
+    adapter.status = 503;
+    expect((await repository.join(membership)).isRight(), isTrue);
+    expect(adapter.requests.map((r) => r.path), [
+      'user-community/join',
+      'profile',
+    ]);
+  });
+  test('rejects acknowledgements for another member or community', () async {
+    await repository.getSetup();
+    adapter.joinedCommunity = 4;
+    expect((await repository.join(membership)).isLeft(), isTrue);
+    adapter.joinedCommunity = 3;
+    adapter.joinedUser = 102;
+    expect((await repository.join(membership)).isLeft(), isTrue);
+  });
   for (final community in ['3', '__default__']) {
     test(
       'join $community sends exact multipart fields and refreshes profile',

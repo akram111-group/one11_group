@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:intl/intl.dart';
-
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../../core/presentation/widgets/base_empty_widget.dart';
 import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/presentation/widgets/base_shimmer_widget.dart';
@@ -11,9 +10,12 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
+import '../../../../core/utils/locale_utils.dart';
+import '../../../../injection.dart';
 import '../../domain/entities/support_ticket.dart';
 import '../blocs/support_tickets/support_tickets_bloc.dart';
 import 'support_styles.dart';
+import 'support_ticket_badge.dart';
 import 'support_ticket_detail.dart';
 
 class SupportTicketHistory extends StatelessWidget {
@@ -56,97 +58,143 @@ class SupportTicketHistory extends StatelessWidget {
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (final ticket in tickets) ...[
-                        DecoratedBox(
-                          key: ValueKey('support-ticket-${ticket.id}'),
-                          decoration: BoxDecoration(
-                            color: context.colors.accountCardSurface,
-                            borderRadius: BorderRadius.circular(
-                              AppRadius.field.r,
-                            ),
-                          ),
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 16.0.wMin,
-                              vertical: 16.0.hMax,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Text(
-                                  ticket.topic == null
-                                      ? ticket.reference
-                                      : '${ticket.reference} · ${SupportStyles.topic(context, ticket.topic!)}',
-                                  style: SupportStyles.text(
-                                    context,
-                                    AppTypography.supportRowTitle,
-                                  ),
-                                ),
-                                SizedBox(height: 4.0.hMax),
-                                if (ticket.createdAt != null)
-                                  Text(
-                                    DateFormat.yMMMd(
-                                      Localizations.localeOf(
-                                        context,
-                                      ).toString(),
-                                    ).format(ticket.createdAt!.toLocal()),
-                                    style: SupportStyles.text(
-                                      context,
-                                      AppTypography.caption,
-                                      color:
-                                          context.colors.accountSupportingText,
-                                    ),
-                                  ),
-                                SizedBox(height: 8.0.hMax),
-                                Text(
-                                  ticket.message,
-                                  style: SupportStyles.text(
-                                    context,
-                                    AppTypography.supportMessage,
-                                  ),
-                                ),
-                                SizedBox(height: 8.0.hMax),
-                                Text(
-                                  switch (ticket.status) {
-                                    SupportTicketStatus.open =>
-                                      context.l10n.support_status_open,
-                                    SupportTicketStatus.inProgress =>
-                                      context.l10n.support_status_progress,
-                                    SupportTicketStatus.resolved =>
-                                      context.l10n.support_status_resolved,
-                                  },
-                                  style: SupportStyles.text(
-                                    context,
-                                    AppTypography.supportTopic,
-                                  ),
-                                ),
-                                TextButton(
-                                  key: ValueKey('support-view-${ticket.id}'),
-                                  onPressed: () async {
-                                    await showModalBottomSheet<void>(
-                                      context: context,
-                                      isScrollControlled: true,
-                                      useSafeArea: true,
-                                      builder: (_) => SupportTicketDetail(
-                                        reference: ticket.reference,
-                                      ),
-                                    );
-                                    if (context.mounted) {
-                                      bloc.add(
-                                        SupportTicketsRequested(refresh: true),
-                                      );
-                                    }
-                                  },
-                                  child: Text(context.l10n.support_view_ticket),
-                                ),
-                              ],
-                            ),
+                      for (final ticket in tickets)
+                        Padding(
+                          padding: EdgeInsets.only(bottom: 11.0.hMax),
+                          child: _TicketCard(
+                            key: ValueKey('support-ticket-${ticket.id}'),
+                            ticket: ticket,
+                            onOpen: () async {
+                              final auth = getIt<AuthBloc>();
+                              final revision = auth.revision;
+                              await SupportTicketDetail.open(
+                                context,
+                                ticket.reference,
+                              );
+                              if (context.mounted &&
+                                  auth.state == AuthStatus.authenticated &&
+                                  auth.revision == revision) {
+                                bloc.add(SupportTicketsRequested());
+                              }
+                            },
                           ),
                         ),
-                        SizedBox(height: 8.0.hMax),
-                      ],
                     ],
                   );
           },
         );
+}
+
+class _TicketCard extends StatelessWidget {
+  const _TicketCard({required this.ticket, required this.onOpen, super.key});
+  final SupportTicket ticket;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final latest = ticket.latestReply;
+    final date = latest?.createdAt ?? ticket.createdAt;
+    final preview = latest?.message ?? ticket.staffNote;
+    final author = latest?.author ?? context.l10n.support_reply_author;
+    final title = ticket.subject ?? ticket.message;
+    final reference = [
+      Directionality.of(context) == TextDirection.rtl
+          ? '\u2066#${ticket.reference}\u2069'
+          : '#${ticket.reference}',
+      if (date != null) SupportStyles.date(context, date),
+    ].join(' · ');
+    final text = SupportStyles.text(
+      context,
+      AppTypography.supportMessage.copyWith(fontSize: 13),
+      color: colors.secondaryText,
+    );
+    return Material(
+      color: colors.accountCardSurface,
+      borderRadius: BorderRadius.circular(AppRadius.r18.r),
+      clipBehavior: Clip.antiAlias,
+      child: Semantics(
+        button: true,
+        hint: context.l10n.support_view_ticket,
+        child: InkWell(
+          key: ValueKey('support-view-${ticket.id}'),
+          onTap: onOpen,
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: 16.0.wMin,
+              vertical: 15.0.hMax,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  alignment: ticket.topic == null
+                      ? WrapAlignment.end
+                      : WrapAlignment.spaceBetween,
+                  runSpacing: 6,
+                  spacing: 8,
+                  children: [
+                    if (ticket.topic case final topic?)
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 10.0.wMin,
+                          vertical: 3.0.hMax,
+                        ),
+                        decoration: ShapeDecoration(
+                          shape: const StadiumBorder(),
+                          color: colors.surface,
+                        ),
+                        child: Text(
+                          SupportStyles.topic(context, topic),
+                          style: SupportStyles.text(
+                            context,
+                            AppTypography.caption.copyWith(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ),
+                    SupportTicketBadge(status: ticket.status),
+                  ],
+                ),
+                SizedBox(height: 6.0.hMax),
+                Text(
+                  title,
+                  textDirection: LocaleUtils.estimateTextDirection(title),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: SupportStyles.text(
+                    context,
+                    AppTypography.supportRowTitle,
+                  ),
+                ),
+                if (preview != null) ...[
+                  SizedBox(height: 6.0.hMax),
+                  Text(
+                    '$author: $preview',
+                    textDirection: LocaleUtils.estimateTextDirection(
+                      '$author: $preview',
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text,
+                  ),
+                ],
+                SizedBox(height: 6.0.hMax),
+                Text(
+                  reference,
+                  style: SupportStyles.text(
+                    context,
+                    AppTypography.caption.copyWith(fontSize: 12),
+                    color: SupportStyles.muted(context),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

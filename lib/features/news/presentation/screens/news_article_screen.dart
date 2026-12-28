@@ -8,12 +8,10 @@ import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/utils/app_share_utils.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
-import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../injection.dart';
 import '../../domain/entities/news_article_detail.dart';
 import '../../domain/entities/news_catalogue.dart';
 import '../blocs/news_details/news_details_bloc.dart';
-import '../blocs/news_bookmark/news_bookmark_bloc.dart';
 import '../widgets/news_article_body.dart';
 import '../widgets/news_article_hero.dart';
 import '../widgets/news_styles.dart';
@@ -28,22 +26,14 @@ class NewsArticleScreen extends StatelessWidget {
   final String articleId;
   final NewsArticle? previewNews;
   @override
-  Widget build(BuildContext context) => MultiBlocProvider(
-    providers: [
-      BlocProvider(
-        create: (_) => getIt<NewsDetailsBloc>()
-          ..add(
-            NewsDetailsFetchRequested(
-              articleId: articleId,
-              previewNews: previewNews,
-            ),
-          ),
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) => getIt<NewsDetailsBloc>()
+      ..add(
+        NewsDetailsFetchRequested(
+          articleId: articleId,
+          previewNews: previewNews,
+        ),
       ),
-      BlocProvider(
-        create: (_) =>
-            getIt<NewsBookmarkBloc>()..add(NewsBookmarkRequested(articleId)),
-      ),
-    ],
     child: _NewsArticleView(articleId: articleId),
   );
 }
@@ -122,184 +112,153 @@ class _NewsArticleViewState extends State<_NewsArticleView> {
   @override
   Widget build(
     BuildContext context,
-  ) => BlocListener<NewsBookmarkBloc, NewsBookmarkState>(
-    listenWhen: (_, state) => state is NewsBookmarkFailure,
-    listener: (context, state) => getIt<NavigationService>().showMessage(
-      (state as NewsBookmarkFailure).failure.localizedMessage(context),
-    ),
-    child: BlocBuilder<NewsDetailsBloc, NewsDetailsState>(
-      builder: (context, state) {
-        final detail = state is NewsDetailsSuccessful ? state.news : null;
-        final preview = state.visibleNews;
-        final heroArticle =
-            detail?.article ??
-            (state is NewsDetailsLoading && preview?.id == widget.articleId
-                ? preview
-                : null);
-        final light = context.theme.brightness == Brightness.light;
-        final heroBehindStatusBar =
-            heroArticle != null &&
-            _heroVisible &&
-            MediaQuery.sizeOf(context).width <= 480;
-        final lightIcons = heroBehindStatusBar || !light;
-        return AnnotatedRegion<SystemUiOverlayStyle>(
-          value:
-              (lightIcons
-                      ? SystemUiOverlayStyle.light
-                      : SystemUiOverlayStyle.dark)
-                  .copyWith(
-                    statusBarColor: context.colors.blackAlpha0,
-                    systemNavigationBarColor: context.colors.surface,
-                    systemNavigationBarIconBrightness: light
-                        ? Brightness.dark
-                        : Brightness.light,
-                    systemNavigationBarContrastEnforced: false,
-                  ),
-          child: Scaffold(
-            key: const ValueKey('news-article-screen'),
-            backgroundColor: context.colors.surface,
-            body: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 480),
-                child: heroArticle == null
-                    ? SafeArea(
-                        child: Column(
-                          children: [
-                            Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: NewsArticleAction(
-                                key: const ValueKey('news-article-back'),
-                                asset: Assets.icons.svg.news.articleBack,
-                                label: context.l10n.news_back,
-                                directional: true,
-                                onPressed: () => context.router.maybePop(),
+  ) => BlocBuilder<NewsDetailsBloc, NewsDetailsState>(
+    builder: (context, state) {
+      final detail = state is NewsDetailsSuccessful ? state.news : null;
+      final preview = state.visibleNews;
+      final heroArticle =
+          detail?.article ??
+          (state is NewsDetailsLoading && preview?.id == widget.articleId
+              ? preview
+              : null);
+      final light = context.theme.brightness == Brightness.light;
+      final heroBehindStatusBar =
+          heroArticle != null &&
+          _heroVisible &&
+          MediaQuery.sizeOf(context).width <= 480;
+      final lightIcons = heroBehindStatusBar || !light;
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value:
+            (lightIcons
+                    ? SystemUiOverlayStyle.light
+                    : SystemUiOverlayStyle.dark)
+                .copyWith(
+                  statusBarColor: context.colors.blackAlpha0,
+                  systemNavigationBarColor: context.colors.surface,
+                  systemNavigationBarIconBrightness: light
+                      ? Brightness.dark
+                      : Brightness.light,
+                  systemNavigationBarContrastEnforced: false,
+                ),
+        child: Scaffold(
+          key: const ValueKey('news-article-screen'),
+          backgroundColor: context.colors.surface,
+          body: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: heroArticle == null
+                  ? SafeArea(
+                      child: Column(
+                        children: [
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: NewsArticleAction(
+                              key: const ValueKey('news-article-back'),
+                              asset: Assets.icons.svg.news.articleBack,
+                              label: context.l10n.news_back,
+                              directional: true,
+                              onPressed: () => context.router.maybePop(),
+                            ),
+                          ),
+                          if (preview != null)
+                            Padding(
+                              padding: const EdgeInsets.all(20),
+                              child: Text(
+                                preview.localizedTitle(
+                                  Directionality.of(context) ==
+                                      TextDirection.rtl,
+                                ),
+                                style: context.theme.textTheme.titleLarge,
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                            if (preview != null)
-                              Padding(
-                                padding: const EdgeInsets.all(20),
-                                child: Text(
-                                  preview.localizedTitle(
-                                    Directionality.of(context) ==
-                                        TextDirection.rtl,
+                          Expanded(
+                            child:
+                                state is NewsDetailsFailure ||
+                                    state is NewsDetailsEmpty
+                                ? ErrorScrollView(
+                                    error: BaseErrorWidget(
+                                      failure: state is NewsDetailsFailure
+                                          ? state.failure
+                                          : null,
+                                      onRetry: () =>
+                                          context.read<NewsDetailsBloc>().add(
+                                            NewsDetailsFetchRequested(
+                                              articleId: widget.articleId,
+                                              previewNews: preview,
+                                            ),
+                                          ),
+                                    ),
+                                  )
+                                : const Center(
+                                    child: CircularProgressIndicator.adaptive(),
                                   ),
-                                  style: context.theme.textTheme.titleLarge,
-                                  maxLines: 3,
-                                  overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    )
+                  : SafeArea(
+                      top: false,
+                      child: NotificationListener<ScrollMetricsNotification>(
+                        onNotification: (_) {
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (mounted) _updateBars();
+                          });
+                          return false;
+                        },
+                        child: CustomScrollView(
+                          key: const ValueKey('news-article-scroll'),
+                          controller: _scroll,
+                          slivers: [
+                            SliverToBoxAdapter(
+                              child: NewsArticleHero(
+                                key: _heroKey,
+                                article: heroArticle,
+                                onBack: () => context.router.maybePop(),
+                                onShare: detail == null || _sharing
+                                    ? null
+                                    : (anchor) => _share(anchor, detail),
+                              ),
+                            ),
+                            if (detail == null)
+                              SliverToBoxAdapter(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(20),
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        heroArticle.localizedTitle(
+                                          Directionality.of(context) ==
+                                              TextDirection.rtl,
+                                        ),
+                                        style:
+                                            context.theme.textTheme.titleLarge,
+                                      ),
+                                      const SizedBox(height: 24),
+                                      const CircularProgressIndicator.adaptive(),
+                                    ],
+                                  ),
+                                ),
+                              )
+                            else
+                              SliverToBoxAdapter(
+                                child: NewsArticleBody(
+                                  detail: detail,
+                                  onAdvisor: _openingAdvisor
+                                      ? null
+                                      : () => _advisor(detail),
                                 ),
                               ),
-                            Expanded(
-                              child:
-                                  state is NewsDetailsFailure ||
-                                      state is NewsDetailsEmpty
-                                  ? ErrorScrollView(
-                                      error: BaseErrorWidget(
-                                        failure: state is NewsDetailsFailure
-                                            ? state.failure
-                                            : null,
-                                        onRetry: () =>
-                                            context.read<NewsDetailsBloc>().add(
-                                              NewsDetailsFetchRequested(
-                                                articleId: widget.articleId,
-                                                previewNews: preview,
-                                              ),
-                                            ),
-                                      ),
-                                    )
-                                  : const Center(
-                                      child:
-                                          CircularProgressIndicator.adaptive(),
-                                    ),
-                            ),
                           ],
                         ),
-                      )
-                    : SafeArea(
-                        top: false,
-                        child: NotificationListener<ScrollMetricsNotification>(
-                          onNotification: (_) {
-                            WidgetsBinding.instance.addPostFrameCallback((_) {
-                              if (mounted) _updateBars();
-                            });
-                            return false;
-                          },
-                          child: CustomScrollView(
-                            key: const ValueKey('news-article-scroll'),
-                            controller: _scroll,
-                            slivers: [
-                              SliverToBoxAdapter(
-                                child:
-                                    BlocBuilder<
-                                      NewsBookmarkBloc,
-                                      NewsBookmarkState
-                                    >(
-                                      builder: (context, bookmark) =>
-                                          NewsArticleHero(
-                                            key: _heroKey,
-                                            article: heroArticle,
-                                            onBack: () =>
-                                                context.router.maybePop(),
-                                            saved: bookmark.saved ?? false,
-                                            onSave:
-                                                detail == null ||
-                                                    bookmark
-                                                        is NewsBookmarkLoading
-                                                ? null
-                                                : () => context
-                                                      .read<NewsBookmarkBloc>()
-                                                      .add(
-                                                        NewsBookmarkToggleRequested(
-                                                          widget.articleId,
-                                                        ),
-                                                      ),
-                                            onShare: detail == null || _sharing
-                                                ? null
-                                                : (anchor) =>
-                                                      _share(anchor, detail),
-                                          ),
-                                    ),
-                              ),
-                              if (detail == null)
-                                SliverToBoxAdapter(
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(20),
-                                    child: Column(
-                                      children: [
-                                        Text(
-                                          heroArticle.localizedTitle(
-                                            Directionality.of(context) ==
-                                                TextDirection.rtl,
-                                          ),
-                                          style: context
-                                              .theme
-                                              .textTheme
-                                              .titleLarge,
-                                        ),
-                                        const SizedBox(height: 24),
-                                        const CircularProgressIndicator.adaptive(),
-                                      ],
-                                    ),
-                                  ),
-                                )
-                              else
-                                SliverToBoxAdapter(
-                                  child: NewsArticleBody(
-                                    detail: detail,
-                                    onAdvisor: _openingAdvisor
-                                        ? null
-                                        : () => _advisor(detail),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
                       ),
-              ),
+                    ),
             ),
           ),
-        );
-      },
-    ),
+        ),
+      );
+    },
   );
 }

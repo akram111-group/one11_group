@@ -23,6 +23,7 @@ class SupportTicket {
     required this.message,
     required this.createdAt,
     required this.status,
+    this.subject,
     this.staffNote,
     this.comments = const [],
   });
@@ -30,8 +31,20 @@ class SupportTicket {
   final SupportTopic? topic;
   final DateTime? createdAt;
   final SupportTicketStatus status;
-  final String? staffNote;
+  final String? subject, staffNote;
   final List<SupportTicketComment> comments;
+
+  // Comment order can differ between the list and the detail endpoint.
+  SupportTicketComment? get latestReply {
+    SupportTicketComment? latest;
+    for (final comment in comments) {
+      final lastDate = latest?.createdAt;
+      if (lastDate == null || comment.createdAt?.isAfter(lastDate) == true) {
+        latest = comment;
+      }
+    }
+    return latest;
+  }
 }
 
 class SupportTicketComment {

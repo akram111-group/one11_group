@@ -1,7 +1,7 @@
 # Client support ticket integration
 
 Implemented from the supplied collection sections 12.08, 12.09 and 99.25,
-the retained workflow W14, and Figma Support frame `70:31214`.
+the retained workflow W14, and the [updated Support frames](support_screen.md).
 See [retained API references](api_reference/README.md).
 
 ## Connected endpoints
@@ -46,14 +46,12 @@ and does not open the picker or discard a selected file silently. Repository
 calls supplying a screenshot are rejected before HTTP. Existing explicit visual
 fixtures can still show the original Figma screenshot control.
 
-History cards offer View ticket. The read-only bottom sheet fetches the selected
-ticket by number, verifies the returned number, then fetches its comments by the
-returned numeric ID. It shows status, available timestamps, the optional staff
-note and staff replies, with retry/refresh and close controls. Missing timestamps
-stay absent rather than using the current date. No client reply box is added:
-posting comments requires Owner/Accounts according to the detailed endpoint,
-although the workflow summary only says "reply". This detail sheet extends the
-existing Support styles; no dedicated Figma detail frame was supplied.
+Tapping a history card opens a full-screen conversation by ticket number.
+The comments request uses the verified numeric ID. Staff notes and replies
+remain read-only. Postman restricts comment creation to Owner or Accounts.
+Missing dates and subjects stay absent. Without a subject, a card previews
+the message. The API has no documented unread flag, so there is no synthetic
+new-reply indicator. The backend status labels remain authoritative.
 
 Only documented statuses `open`, `in progress`, `resolved` are mapped. The W14
 summary's "closed" is not silently treated as a valid API status.
@@ -109,18 +107,12 @@ real tickets; the later authorized live test is recorded below.
 The fixture checks do not establish mail delivery, emailed ticket-monitor HTTPS
 app opening, attachment support or client reply support.
 
-## Ticket detail layout refinement
+## Updated Support verification
 
-The detail sheet now sizes to short content and caps long content at 90% of the
-available height. Header controls stay above the scrollable body; bottom safe
-areas are respected. A status badge, message card and staff reply cards replace
-the vertically centered text block. Missing dates remain absent. English/Arabic
-helper copy describes updates without exposing backend implementation details.
-
-The focused support suite passed **122 checks**, including the short-sheet height
-regression and long-ticket layouts at 280×653 and 568×320, both languages/themes
-and 3× text. Static analysis is clean. These focused checks supplement the earlier
-full regression; the full suite was not rerun for this layout-only refinement.
+An anonymous GET on the Mutant development tickets endpoint returned HTTP 401.
+Simulator tests used local responses for authenticated create, history, detail
+and replies in English and Arabic. No further live ticket was submitted.
+The earlier live acceptance below refers to the previous UI.
 
 ## Authorized live acceptance — 21 December 2026
 

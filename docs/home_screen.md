@@ -4,22 +4,21 @@
 
 Production uses `GET services?quick_access=1&limit=4` and debounced paginated
 `GET services?search=...&limit=10&page=...`. Guests stay public; unlocked signed-in
-sessions may attach a bearer token for assigned services. The latest user choice
-uses backend illustrations contained above the card text. API names have Arabic
-fallback. Missing images show a placeholder. The hero retains the original static
+sessions may attach a bearer token for assigned services. The API supplies the
+service list, order, localized names and images. Quick Access and search use
+`mobile_image` first, then `image`. Each illustration fits above the text.
+Missing or failed images use a neutral placeholder.
+The hero retains the original static
 12 programmes, 40+ countries and 15 years of experience pending confirmation.
 Hero Sign in is guest-only. Join/Open community uses authenticated
 membership data and opens the join form or community browser. Calendar/Support
 use the backend's screen-role lists. See [backend_home.md](backend_home.md).
 
-Older baseline notes below describe the original design and bundled assets;
-the latest backend reference and image choice supersede static-photo assumptions.
+## Current design
 
-## Current design refinements
-
-The user's subsequent design notes supersede the original frame for navigation,
-hero spacing, shortcut treatment, surfaces and shadows. This version deliberately
-goes beyond a literal Figma reproduction:
+[Home frame 1106:6668](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/?node-id=1106-6668)
+defines the hero, shortcuts and Quick Access cards. The app retains inline
+search, the membership banner below the grid and the existing bottom navigation.
 
 - The floating bar follows Home `46:10215` and Applications `65:28469`.
   Services stays in the center with its 44-unit gold circle, 32-unit icon and
@@ -30,16 +29,13 @@ goes beyond a literal Figma reproduction:
   at least 28 units from the bottom, respecting the device safe area.
   A 1-unit translucent border and soft shadow sit over the scrolling page.
   Text enlargement can increase the measured height across all tabs together.
-- Header-to-headline spacing drops from 64 to 24 responsive units; the hero
-  remains content-driven so larger text can grow naturally.
-- Five shortcuts share one neutral 56-unit tile style, 28-unit monochrome icons
-  and eight-unit label spacing. Decorative shapes and alternating gold tiles
-  have been removed.
-- Home-specific semantic colors separate page, card and field surfaces without
-  changing auth colors. Supporting text has stronger contrast; service subtitles
-  are larger. Card shadows are removed, and secondary actions/community surfaces
-  are neutral or softly tinted. Gold primarily emphasizes the main action and
-  selection rather than large competing blocks.
+- The skyline hero contains the headline and actions, followed by the statistics
+  strip. The notification bell shows a dot only for an actual unread count.
+  The inbox requires a signed-in session and the push integration.
+- Six shortcuts alternate gold and charcoal tiles. The row wraps at small widths
+  and larger text sizes. Chat shows a localized availability notice for now.
+- Each Quick Access card has an inset panel with a gold action button. Cards
+  grow with the text and switch to one column on narrow screens or at large text sizes.
 - A subtle 14% photo parallax, platform-appropriate scroll physics and transient
   scrollbar refine scrolling. Reduced-motion settings keep the photo static and
   use immediate Home reselect scrolling.

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -56,7 +54,7 @@ class CommunitySheet extends StatefulWidget {
         24.0.wMin,
         24.0.hMax,
         24.0.wMin,
-        math.max(0, 32.0.hMax - MediaQuery.viewPaddingOf(context).bottom),
+        BaseSheet.rootBottomPadding(context, 32.0.hMax),
       ),
       builder: (_) => BlocProvider(
         create: (_) => getIt<CommunityBloc>()..add(CommunityRequested()),
@@ -105,7 +103,9 @@ class _CommunitySheetState extends State<CommunitySheet> {
 
   Future<void> _join(CommunityInputForm form, CommunitySetup setup) async {
     final bloc = context.read<CommunityBloc>();
-    if (_picking || bloc.state is CommunityLoading) return;
+    if (_picking || form.form.disabled || bloc.state is CommunityLoading) {
+      return;
+    }
     setState(() => _attempted = true);
     form.occupationControl.updateValue(form.occupationControl.value?.trim());
     form.form.markAllAsTouched();
@@ -239,27 +239,14 @@ class _CommunitySheetState extends State<CommunitySheet> {
           builder: (context, state) {
             final setup = state.data?.setup;
             if (setup == null) {
-              return BlocBuilder<CommunityBloc, CommunityState>(
-                bloc: context.read<CommunityBloc>(),
-                builder: (context, state) {
-                  if (state is CommunityInitial) return const SizedBox.shrink();
-                  if (state is CommunityLoading) {
-                    return const Center(
-                      child: CircularProgressIndicator.adaptive(),
-                    );
-                  }
-                  if (state is CommunityFailure) {
-                    return BaseErrorWidget(
-                      failure: state.failure,
-                      onRetry: () => context.read<CommunityBloc>().add(
-                        CommunityRequested(),
-                      ),
-                    );
-                  }
-
-                  return const SizedBox.shrink();
-                },
-              );
+              if (state is CommunityFailure) {
+                return BaseErrorWidget(
+                  failure: state.failure,
+                  onRetry: () =>
+                      context.read<CommunityBloc>().add(CommunityRequested()),
+                );
+              }
+              return const Center(child: CircularProgressIndicator.adaptive());
             }
             return CommunityInputFormBuilder(
               model: CommunityInput(
