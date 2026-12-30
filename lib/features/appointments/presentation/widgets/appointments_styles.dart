@@ -11,9 +11,12 @@ abstract final class AppointmentsStyles {
     return label.isEmpty ? context.l10n.appointments_generic : label;
   }
 
-  static String status(BuildContext context, Appointment event) {
+  static String status(BuildContext context, Appointment event) =>
+      statusLabel(context, event.status);
+
+  static String statusLabel(BuildContext context, String status) {
     final l = context.l10n;
-    return switch (event.status.toLowerCase()) {
+    return switch (status.toLowerCase()) {
       'pending' => l.appointments_pending,
       'confirmed' => l.appointments_confirmed,
       'cancelled' || 'canceled' => l.appointments_cancelled,
@@ -22,7 +25,7 @@ abstract final class AppointmentsStyles {
       'approved' => l.appointments_approved,
       'rejected' => l.appointments_rejected,
       'rescheduled' => l.appointments_rescheduled,
-      _ => event.status,
+      _ => status,
     };
   }
 
@@ -53,7 +56,7 @@ abstract final class AppointmentsStyles {
           : 14.9358,
     ),
     size: size,
-    color: color ?? context.colors.accountSupportingText,
+    color: color ?? context.colors.portalSupportingText,
     mirrorInRtl: directional,
   );
   static String locale(BuildContext context) =>

@@ -162,7 +162,7 @@ class _PaymentsViewState extends State<_PaymentsView> {
                       context.l10n.payments_title,
                       style: PaymentsStyles.text(
                         context,
-                        AppTypography.newsTitle,
+                        AppTypography.portalTitle,
                       ),
                     ),
                     SizedBox(height: 4.0.hMax),
@@ -170,7 +170,7 @@ class _PaymentsViewState extends State<_PaymentsView> {
                       context.l10n.payments_description,
                       style: PaymentsStyles.text(
                         context,
-                        AppTypography.newsDescription,
+                        AppTypography.portalDescription,
                         color: context.colors.secondaryText,
                       ),
                     ),

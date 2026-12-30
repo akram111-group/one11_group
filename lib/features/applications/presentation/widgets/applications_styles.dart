@@ -30,8 +30,6 @@ abstract final class ApplicationsStyles {
           context.l10n.applications_action_needed,
         ApplicationStatus.submitted => context.l10n.applications_submitted,
         ApplicationStatus.completed => context.l10n.applications_completed,
-        ApplicationStatus.approved => context.l10n.app_status_approved,
-        ApplicationStatus.review => context.l10n.app_status_review,
         ApplicationStatus.rejected => context.l10n.app_status_rejected,
         ApplicationStatus.unknown => context.l10n.app_status_unknown,
       };
@@ -60,7 +58,7 @@ abstract final class ApplicationsStyles {
           : 14.002,
     ),
     size: size,
-    color: color ?? context.colors.accountSupportingText,
+    color: color ?? context.colors.portalSupportingText,
     mirrorInRtl: directional,
   );
   static List<SvgGenImage> icons(ApplicationRecord item) {

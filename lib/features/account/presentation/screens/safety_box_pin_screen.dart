@@ -22,14 +22,23 @@ import 'account_security_screen.dart';
 class SafetyBoxPinScreen extends StatelessWidget {
   const SafetyBoxPinScreen({super.key});
   @override
+  Widget build(BuildContext context) => const SafetyBoxPinEditor();
+}
+
+class SafetyBoxPinEditor extends StatelessWidget {
+  const SafetyBoxPinEditor({this.onCreated, super.key});
+  final VoidCallback? onCreated;
+
+  @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) => getIt<SafetyBoxPinBloc>(),
-    child: const _PinView(),
+    child: _PinView(onCreated: onCreated),
   );
 }
 
 class _PinView extends StatefulWidget {
-  const _PinView();
+  const _PinView({this.onCreated});
+  final VoidCallback? onCreated;
   @override
   State<_PinView> createState() => _PinViewState();
 }
@@ -85,6 +94,10 @@ class _PinViewState extends State<_PinView> {
         } else if (state is SafetyBoxPinSuccessful) {
           _pin.clear();
           _confirmation.clear();
+          if (widget.onCreated case final onCreated?) {
+            onCreated();
+            return;
+          }
           final router = context.router.root;
           final afterReset = router.stack.any(
             (route) =>

@@ -459,6 +459,7 @@ void main() {
       final box = SaveBoxRepositoryImpl(
         SaveBoxRemoteDataSource(dio, config),
         auth,
+        dio,
       );
       addTearDown(box.lock);
       final before = requests.length;

@@ -65,7 +65,7 @@ abstract final class PaymentsStyles {
           : 12.1353,
     ),
     size: size,
-    color: color ?? context.colors.accountSupportingText,
+    color: color ?? context.colors.portalSupportingText,
     mirrorInRtl: directional,
   );
   static SvgGenImage statusIcon(Invoice item, {bool detail = false}) {

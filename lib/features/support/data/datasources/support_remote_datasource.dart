@@ -1,47 +1,82 @@
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 import 'package:retrofit/retrofit.dart';
-import '../../../../core/data/models/base_response.dart';
 import '../../../../core/data/utils/configuration.dart';
 import '../../../../core/data/utils/network/interceptor/auth_interceptor.dart';
 
 part 'support_remote_datasource.g.dart';
 
-@lazySingleton
-@RestApi(baseUrl: '')
 abstract class SupportRemoteDataSource {
+  Future<HttpResponse<dynamic>> tickets(
+    int page,
+    int perPage,
+    Map<String, dynamic> session,
+  );
+  Future<HttpResponse<dynamic>> submitTicket(
+    Map<String, dynamic> fields,
+    Map<String, dynamic> session,
+  );
+  Future<HttpResponse<dynamic>> submitTicketWithScreenshot(
+    FormData formData,
+    Map<String, dynamic> session,
+  );
+  Future<HttpResponse<dynamic>> ticket(String id, Map<String, dynamic> session);
+  Future<HttpResponse<dynamic>> screenshot(
+    String id,
+    Map<String, dynamic> session,
+  );
+}
+
+@LazySingleton(as: SupportRemoteDataSource)
+@RestApi(baseUrl: '')
+abstract class SupportRemoteDataSourceImpl implements SupportRemoteDataSource {
   @factoryMethod
-  factory SupportRemoteDataSource(Dio dio, Configuration configuration) =>
-      _SupportRemoteDataSource(
+  factory SupportRemoteDataSourceImpl(Dio dio, Configuration configuration) =>
+      _SupportRemoteDataSourceImpl(
         dio,
         baseUrl: configuration.baseUrl,
         errorLogger: null,
       );
 
-  @GET('contact-us/tickets')
+  @override
+  @GET('mobile/support/tickets')
   @Extra({AuthInterceptor.requiresAuth: true})
-  Future<HttpResponse<BaseResponse<dynamic>>> tickets(
+  Future<HttpResponse<dynamic>> tickets(
+    @Query('page') int page,
+    @Query('per_page') int perPage,
     @Extras() Map<String, dynamic> session,
   );
 
-  @POST('contact-us/tickets')
+  @override
+  @POST('mobile/support/tickets')
   @Extra({AuthInterceptor.requiresAuth: true})
-  Future<HttpResponse<BaseResponse<dynamic>>> create(
+  Future<HttpResponse<dynamic>> submitTicket(
     @Body() Map<String, dynamic> fields,
     @Extras() Map<String, dynamic> session,
   );
 
-  // Detail route binds ticket_number, while comments binds the numeric ID.
-  @GET('contact-us/tickets/{number}')
+  @override
+  @MultiPart()
+  @POST('mobile/support/tickets')
   @Extra({AuthInterceptor.requiresAuth: true})
-  Future<HttpResponse<BaseResponse<dynamic>>> ticket(
-    @Path('number') String number,
+  Future<HttpResponse<dynamic>> submitTicketWithScreenshot(
+    @Body() FormData formData,
     @Extras() Map<String, dynamic> session,
   );
 
-  @GET('contact-us/tickets/{id}/comments')
+  @override
+  @GET('mobile/support/tickets/{id}')
   @Extra({AuthInterceptor.requiresAuth: true})
-  Future<HttpResponse<BaseResponse<dynamic>>> comments(
+  Future<HttpResponse<dynamic>> ticket(
+    @Path('id') String id,
+    @Extras() Map<String, dynamic> session,
+  );
+
+  @override
+  @GET('mobile/support/tickets/{id}/screenshot')
+  @DioResponseType(ResponseType.stream)
+  @Extra({AuthInterceptor.requiresAuth: true})
+  Future<HttpResponse<dynamic>> screenshot(
     @Path('id') String id,
     @Extras() Map<String, dynamic> session,
   );

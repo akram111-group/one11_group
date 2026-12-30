@@ -20,6 +20,7 @@ import 'package:one11_group/features/suggestion/domain/repositories/suggestion_r
 import 'package:one11_group/injection.dart';
 import 'biometric_fixture.dart';
 import 'community_fixture.dart';
+import 'cms_fixture.dart';
 import 'content_backend_fixture.dart';
 import 'home_backend_fixture.dart';
 
@@ -41,6 +42,7 @@ class HomeReferenceFixture {
     Set<String> roles = const {'Client'},
     Set<int> joinedIds = const {},
   }) async {
+    await CmsFixture().install();
     final session = await BiometricFixtureSession.install();
     session.account.overview = AccountOverview(
       userId: 101,

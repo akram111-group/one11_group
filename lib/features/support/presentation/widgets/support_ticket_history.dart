@@ -8,6 +8,7 @@ import '../../../../core/presentation/widgets/base_shimmer_widget.dart';
 import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/typography_tokens.dart';
+import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../../../core/utils/locale_utils.dart';
@@ -79,6 +80,23 @@ class SupportTicketHistory extends StatelessWidget {
                             },
                           ),
                         ),
+                      if (state is SupportTicketsLoadingMore)
+                        const Center(
+                          child: CircularProgressIndicator.adaptive(),
+                        )
+                      else if (state is SupportTicketsMoreFailure)
+                        BaseErrorWidget(
+                          failure: state.failure,
+                          onRetry: () =>
+                              bloc.add(SupportTicketsMoreRequested()),
+                        )
+                      else if (state.page?.hasMore == true)
+                        BaseElevatedButton.outline(
+                          key: const ValueKey('support-load-more'),
+                          label: context.l10n.home_load_more,
+                          onPressed: () =>
+                              bloc.add(SupportTicketsMoreRequested()),
+                        ),
                     ],
                   );
           },
@@ -96,12 +114,14 @@ class _TicketCard extends StatelessWidget {
     final latest = ticket.latestReply;
     final date = latest?.createdAt ?? ticket.createdAt;
     final preview = latest?.message ?? ticket.staffNote;
-    final author = latest?.author ?? context.l10n.support_reply_author;
+    final author = latest?.mine == true
+        ? context.l10n.support_you
+        : latest?.author ?? context.l10n.support_reply_author;
     final title = ticket.subject ?? ticket.message;
     final reference = [
       Directionality.of(context) == TextDirection.rtl
-          ? '\u2066#${ticket.reference}\u2069'
-          : '#${ticket.reference}',
+          ? '\u2066#${ticket.displayReference}\u2069'
+          : '#${ticket.displayReference}',
       if (date != null) SupportStyles.date(context, date),
     ].join(' · ');
     final text = SupportStyles.text(
@@ -182,13 +202,51 @@ class _TicketCard extends StatelessWidget {
                   ),
                 ],
                 SizedBox(height: 6.0.hMax),
-                Text(
-                  reference,
-                  style: SupportStyles.text(
-                    context,
-                    AppTypography.caption.copyWith(fontSize: 12),
-                    color: SupportStyles.muted(context),
-                  ),
+                Wrap(
+                  key: ValueKey('support-ticket-meta-${ticket.id}'),
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    Text(
+                      reference,
+                      style: SupportStyles.text(
+                        context,
+                        AppTypography.caption.copyWith(fontSize: 12),
+                        color: SupportStyles.muted(context),
+                      ),
+                    ),
+                    if (ticket.hasNewReply)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SupportStyles.icon(
+                            context,
+                            Assets.icons.svg.support.newReply,
+                            size: 7.5,
+                            color: colors.gold500,
+                          ),
+                          SizedBox(width: 5.0.wMin),
+                          Flexible(
+                            child: Text(
+                              context.l10n.support_new_reply,
+                              style: SupportStyles.text(
+                                context,
+                                AppTypography.caption.copyWith(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                color:
+                                    context.theme.brightness == Brightness.light
+                                    ? SupportStyles.replyGold
+                                    : colors.gold500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
                 ),
               ],
             ),

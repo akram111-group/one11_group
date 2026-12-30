@@ -176,8 +176,12 @@ and regenerate:
 flutter analyze
 flutter test
 flutter build apk --debug --flavor dev
-flutter build ios --simulator --debug --flavor dev --no-codesign
+flutter build ios --simulator --debug --flavor dev
 ```
+
+Keep simulator signing enabled when testing sign-in. An unsigned simulator
+build can fail to read or save the login session in Keychain with error
+`-34018`. Rebuild with the command above and install over the existing dev app.
 
 Keep Dart's package language constraint aligned with the reference's 3.12 baseline:
 the current reference generator stack emits `final` parameters rejected in Dart

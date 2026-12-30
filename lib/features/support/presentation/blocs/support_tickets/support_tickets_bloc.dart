@@ -14,6 +14,7 @@ class SupportTicketsBloc
   SupportTicketsBloc({required this.supportRepository})
     : super(const SupportTicketsInitial()) {
     on<SupportTicketsRequested>(_onRequested);
+    on<SupportTicketsMoreRequested>(_onMore);
     on<SupportTicketsReset>(_onReset);
   }
 
@@ -28,16 +29,48 @@ class SupportTicketsBloc
 
     if (isClosed || state is SupportTicketsLoading && !refresh) return;
     final requestRevision = ++_requestRevision;
-    emit(SupportTicketsLoading(state.data));
+    emit(SupportTicketsLoading(state.page));
     final result = await supportRepository.getTickets();
     if (isClosed || emit.isDone || requestRevision != _requestRevision) return;
     result.fold(
-      (failure) => emit(SupportTicketsFailure(failure, state.data)),
-      (data) => emit(
-        data.isEmpty
-            ? const SupportTicketsEmpty()
-            : SupportTicketsSuccessful(data),
-      ),
+      (failure) => emit(SupportTicketsFailure(failure, state.page)),
+      (data) => emit(SupportTicketsSuccessful(data)),
+    );
+  }
+
+  Future<void> _onMore(
+    SupportTicketsMoreRequested event,
+    Emitter<SupportTicketsState> emit,
+  ) async {
+    final previous = state.page;
+    if (previous == null ||
+        !previous.hasMore ||
+        state is! SupportTicketsSuccessful ||
+        state is SupportTicketsLoadingMore) {
+      return;
+    }
+    final revision = ++_requestRevision;
+    emit(SupportTicketsLoadingMore(previous));
+    final result = await supportRepository.getTickets(page: previous.page + 1);
+    if (emit.isDone || revision != _requestRevision) return;
+    result.fold(
+      (failure) => emit(SupportTicketsMoreFailure(previous, failure)),
+      (next) {
+        final indexed = {
+          for (final ticket in [...previous.tickets, ...next.tickets])
+            ticket.id: ticket,
+        };
+        emit(
+          SupportTicketsSuccessful(
+            SupportTicketPage(
+              tickets: indexed.values.toList(),
+              page: next.page,
+              lastPage: next.lastPage,
+              total: next.total,
+            ),
+          ),
+        );
+      },
     );
   }
 

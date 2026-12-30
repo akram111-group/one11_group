@@ -65,7 +65,7 @@ class ApplicationBadge extends StatelessWidget {
                 detail
                     ? Assets.icons.svg.applications.detailStatus
                     : Assets.icons.svg.applications.cbiStatus,
-              ApplicationStatus.actionNeeded =>
+              ApplicationStatus.actionNeeded || ApplicationStatus.rejected =>
                 Assets.icons.svg.applications.visaStatus,
               ApplicationStatus.submitted =>
                 Assets.icons.svg.applications.residencyStatus,
@@ -94,11 +94,12 @@ class ApplicationBadge extends StatelessWidget {
 }
 
 class ApplicationPanel extends StatelessWidget {
-  const ApplicationPanel({required this.child, super.key});
+  const ApplicationPanel({required this.child, this.padding, super.key});
+  final EdgeInsetsGeometry? padding;
   final Widget child;
   @override
   Widget build(BuildContext context) => Container(
-    padding: EdgeInsets.all(16.0.wMin),
+    padding: padding ?? EdgeInsets.all(16.0.wMin),
     decoration: BoxDecoration(
       color: context.colors.accountCardSurface,
       borderRadius: BorderRadius.circular(22.0.wMin),
@@ -126,7 +127,7 @@ class ApplicationFacts extends StatelessWidget {
       (
         detail ? a.detailApplicant : icons[1],
         context.l10n.applications_applicant,
-        item.owner.label(rtl),
+        item.applicantLabel(rtl),
       ),
       (
         detail ? a.detailSubmitted : icons[2],
@@ -170,7 +171,7 @@ class ApplicationFacts extends StatelessWidget {
                         style: ApplicationsStyles.text(
                           context,
                           AppTypography.applicationsFactLabel,
-                          color: context.colors.accountSupportingText,
+                          color: context.colors.portalSupportingText,
                         ),
                       ),
                     ),
@@ -246,7 +247,8 @@ class ApplicationOutlineButton extends StatelessWidget {
           ),
           SizedBox(width: 12.0.wMin),
         ],
-        Expanded(
+        Flexible(
+          fit: trailing ? FlexFit.tight : FlexFit.loose,
           child: Text(
             label,
             textAlign: trailing ? TextAlign.start : TextAlign.center,

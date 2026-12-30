@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:auto_route/auto_route.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:one11_group/features/applications/presentation/blocs/application_details/application_details_bloc.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
@@ -19,6 +21,8 @@ import 'package:one11_group/features/applications/domain/entities/application.da
 import 'package:one11_group/features/applications/domain/entities/application_intake.dart';
 import 'package:one11_group/features/applications/domain/repositories/applications_repository.dart';
 import 'package:one11_group/features/services/domain/entities/service_detail.dart';
+import 'package:one11_group/features/applications/presentation/screens/application_answer_screen.dart';
+import 'package:one11_group/features/applications/presentation/widgets/application_actions.dart';
 import 'package:one11_group/injection.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:one11_group/features/appointments/data/services/appointments_clock.dart';
@@ -35,7 +39,8 @@ class _Picker implements ApplicationFilePicker {
   MediaPickerUtils get picker => throw UnimplementedError();
   ApplicationFile? saved;
   @override
-  Future<ApplicationFile?> pick() async => ApplicationFile('test.pdf', _pdf);
+  Future<ApplicationFile?> pick({int maxBytes = ApplicationFile.limit}) async =>
+      ApplicationFile('test.pdf', _pdf);
   @override
   Future<bool> save(ApplicationFile file) async {
     saved = file;
@@ -79,6 +84,7 @@ Map<String, dynamic> _stage(int id, int n) => {
       'whitepage_id': id,
       'id': id * 2,
       'stage_element_status': id == 3 ? 'pending' : 'approved',
+      'stage_element_answer': id == 3 ? 0 : 1,
     },
   ],
 };
@@ -171,6 +177,8 @@ void main() {
             'name': 'Service',
             'intro': 'Overview',
           });
+        case 'service-form/upload-limits':
+          return json({'max_upload_size_bytes': 25 * 1024 * 1024});
         case 'program-calculator/nationality':
           return json([
             {'name': 'Canada', 'nationality': 'Canadian'},
@@ -217,7 +225,7 @@ void main() {
   test(
     'timeline orders submitted stages and excludes unrelated, hidden, and financial records',
     () {
-      final list = applicationProgress({
+      final list = releasedApplicationPages({
         'data': {
           'id': 41,
           'whitepages': [
@@ -229,12 +237,12 @@ void main() {
             {..._stage(8, 7), 'deleted_at': '2026-01-01'},
           ],
         },
-      }, 41);
+      }, 41).toStages();
       expect(list.map((s) => s.number), [1, 2]);
       expect(list.first.state, ApplicationStageState.completed);
       expect(list.last.tasks.single.acceptsFile, isTrue);
       expect(
-        () => applicationProgress({
+        () => releasedApplicationPages({
           'data': {'id': 55, 'whitepages': stages},
         }, 41),
         throwsFormatException,
@@ -388,6 +396,882 @@ void main() {
       {..._stage(3, 1), 'white_page_questions': questions},
     ];
   }
+
+  test(
+    'ordinary answers complete a stage but files require both answer and approval',
+    () {
+      ApplicationStageState progress(String type, int answer, String status) {
+        withQuestions([
+          {
+            ..._question,
+            'type': type,
+            'stage_element_answer': answer,
+            'stage_element_status': status,
+          },
+        ]);
+        return releasedApplicationPages({
+          'data': {'id': 41, 'whitepages': stages},
+        }, 41).toStages().single.state;
+      }
+
+      expect(progress('input', 1, 'pending'), ApplicationStageState.completed);
+      expect(
+        progress('uploadfile', 1, 'pending'),
+        ApplicationStageState.released,
+      );
+      expect(progress('form', 0, 'approved'), ApplicationStageState.released);
+      expect(
+        progress('uploadfile', 1, 'approved'),
+        ApplicationStageState.completed,
+      );
+      expect(progress('input', 1, 'unapprove'), ApplicationStageState.released);
+    },
+  );
+
+  Future<ApplicationRecord> detail() async =>
+      (await getIt<ApplicationsRepository>().getApplication(
+        '41',
+      )).getOrElse(() => fail('Missing detail'));
+
+  void family({bool available = true}) {
+    final handler = api.handler!;
+    api.handler = (r) async {
+      if (r.path == 'applications/41') {
+        final primary = {
+          ..._app,
+          'app_type': 'family',
+          'isMainApp': 1,
+          'fname': 'Parent',
+          'appointments': [
+            {
+              'id': 55,
+              'application_id': 41,
+              'date': '2031-01-03',
+              'time': '11:30:00',
+              'status': 'confirmed',
+            },
+            {
+              'id': 56,
+              'application_id': 42,
+              'date': '2031-01-03',
+              'time': '16:00:00',
+            },
+            {'id': 57, 'date': '2031-02-31', 'time': '12:00:00'},
+          ],
+        };
+        final child = {
+          ...primary,
+          'id': 42,
+          'isMainApp': 0,
+          'fname': 'Child',
+          'app_sub_id': 'DEV-41-B',
+          'appointments': [],
+          'application_documents': [
+            {..._doc, 'application_id': 42},
+            _doc,
+          ],
+        };
+        return json({
+          'data': [
+            primary,
+            if (available) child,
+            {...child, 'id': 43, 'app_main_id': 'OTHER'},
+          ],
+        });
+      }
+      if (r.path == 'whitepages/42') {
+        return json({
+          'data': {'id': 42, 'whitepages': []},
+        });
+      }
+      return handler(r);
+    };
+  }
+
+  test(
+    'family access requires the linked main record on every read and transfer',
+    () async {
+      await prepare();
+      family();
+      final repo = getIt<ApplicationsRepository>();
+      final app = await detail();
+      expect(app.members.map((m) => m.id), ['41', '42']);
+      expect(app.visits.single.start, DateTime.utc(2031, 1, 3, 11, 30));
+      expect((await repo.getApplication('42')).isLeft(), isTrue);
+      expect(
+        (await repo.getApplication('43', familyRoot: '41')).isLeft(),
+        isTrue,
+      );
+      final member = (await repo.getApplication(
+        '42',
+        familyRoot: '41',
+      )).getOrElse(() => fail('missing child'));
+      expect(member.documents.single.familyRoot, '41');
+      final files = getIt<ApplicationFiles>();
+      expect(
+        (await files.download('42', member.documents.single)).isRight(),
+        isTrue,
+      );
+      family(available: false);
+      expect(
+        (await files.upload(
+          '42',
+          ApplicationFile('test.pdf', _pdf),
+          document: member.documents.single,
+        )).isLeft(),
+        isTrue,
+      );
+      expect(writes(), isEmpty);
+      expect(api.requests.any((r) => r.path == 'whitepages/43'), isFalse);
+    },
+  );
+
+  test(
+    'exports use only the signed API download URL, without credentials',
+    () async {
+      await prepare();
+      final files = getIt<ApplicationFiles>();
+      const path =
+          '/api/export/file/download?expires=1900000000&signature=test&file=exports%2Fapplications%2F1%2Ftest.pdf';
+      var url = 'https://unrelated.invalid$path';
+      post = (r) async {
+        expect(r.path, 'applications/41/export');
+        expect(r.data, {'format': 'pdf'});
+        return json({
+          'data': {'download_url': url, 'count': 1},
+        });
+      };
+      final previous = api.handler!;
+      var reads = 0;
+      api.handler = (r) async {
+        if (r.path.startsWith('export/file/download')) {
+          reads++;
+          expect(r.headers['Authorization'], isNull);
+          expect(r.uri.query, Uri.parse(path).query);
+          return ResponseBody.fromBytes(_pdf, 200);
+        }
+        return previous(r);
+      };
+      expect(
+        (await files.exportReport('41', ApplicationExport.pdf)).isLeft(),
+        isTrue,
+      );
+      expect(reads, 0);
+      url = path;
+      final report = (await files.exportReport(
+        '41',
+        ApplicationExport.pdf,
+      )).getOrElse(() => fail('No report'));
+      expect(report.bytes, _pdf);
+      expect(report.name, 'application-41.pdf');
+      expect(reads, 1);
+    },
+  );
+
+  test('request deletion only once and skip a pending request', () async {
+    await prepare();
+    final files = getIt<ApplicationFiles>();
+    final pending = {..._app, 'request_deletion_at': '2031-02-03T10:00:00Z'};
+    post = (r) async {
+      expect(r.path, 'applications-deletion-requests/41/request-deletion');
+      return json({'data': pending});
+    };
+    expect((await files.requestDeletion('41')).isRight(), isTrue);
+    final previous = api.handler!;
+    api.handler = (r) async =>
+        r.path == 'applications/41' ? json({'data': pending}) : previous(r);
+    expect((await files.requestDeletion('41')).isLeft(), isTrue);
+    expect(writes().single.method, 'POST');
+  });
+
+  test(
+    'rejected transfer, delivery and tracking are scoped to fresh document state',
+    () async {
+      await prepare();
+      final files = getIt<ApplicationFiles>();
+      documents = [
+        {..._doc, 'iswetransfer': 1},
+      ];
+      final doc = (await detail()).documents.single;
+      expect(
+        (await files.replaceLink(
+          '41',
+          doc,
+          'https://invalid.example/file',
+        )).isLeft(),
+        isTrue,
+      );
+      expect(
+        (await files.replaceLink('41', doc, 'https://we.tl/test')).isRight(),
+        isTrue,
+      );
+      expect(Map.fromEntries((writes().single.data as FormData).fields), {
+        'document': 'https://we.tl/test',
+      });
+      documents = [
+        {..._doc, 'status': 'request original'},
+      ];
+      final target = DeliveryTarget.document((await detail()).documents.single);
+      expect(
+        (await files.submitDelivery(
+          '41',
+          target,
+          courier: 'DHL',
+          tracking: 'TEST',
+        )).isRight(),
+        isTrue,
+      );
+      expect(Map.fromEntries((writes().last.data as FormData).fields), {
+        'shipment': 'DHL',
+        'tracking_number': 'TEST',
+      });
+      documents = [
+        {
+          ..._doc,
+          'status': 'pending',
+          'shipment': 'DHL',
+          'tracking_number': 'TEST',
+        },
+      ];
+      final sent = DeliveryTarget.document((await detail()).documents.single);
+      expect(
+        (await files.submitDelivery('41', target, courier: 'DHL')).isLeft(),
+        isTrue,
+      );
+      final previous = api.handler!;
+      api.handler = (r) async {
+        if (r.path != 'courier-shipments/tracking') return previous(r);
+        expect(r.queryParameters, {
+          'courier': 'DHL',
+          'tracking_number': 'TEST',
+        });
+        return json({
+          'data': {
+            'supported': true,
+            'tracking_number': 'TEST',
+            'status': 'Delivered',
+          },
+        });
+      };
+      expect(
+        (await files.trackDelivery(
+          '41',
+          sent,
+        )).getOrElse(() => fail('No result')),
+        'Delivered',
+      );
+      expect(writes(), hasLength(2));
+    },
+  );
+
+  test(
+    'original task delivery uses indexed arrays, attachment paths stay scoped',
+    () async {
+      await prepare();
+      final files = getIt<ApplicationFiles>();
+      withQuestions([
+        {
+          ..._question,
+          'type': 'form',
+          'download_file': 'files/example.pdf',
+          'stage_element_status': 'original_required',
+        },
+      ]);
+      final task = (await detail()).stages.single.tasks.single;
+      expect((await files.attachment('41', task)).isRight(), isTrue);
+      final previous = api.handler!;
+      api.handler = (r) async {
+        if (r.method != 'PUT') return previous(r);
+        expect(r.path, 'submit-shipment');
+        expect(r.data, {
+          'shipment': ['Test'],
+          'whitepagequestion_ids': [6],
+        });
+        return json({'message': 'Saved'});
+      };
+      expect(
+        (await files.submitDelivery(
+          '41',
+          DeliveryTarget.task(task),
+          courier: 'Test',
+        )).isRight(),
+        isTrue,
+      );
+      withQuestions([
+        {..._question, 'type': 'form', 'download_file': 'files/../other.pdf'},
+      ]);
+      expect((await files.attachment('41', task)).isLeft(), isTrue);
+      expect(writes(), hasLength(1));
+    },
+  );
+
+  test(
+    'attestation uses published per-file limit and supports primary link',
+    () async {
+      await prepare();
+      final intake = getIt<ApplicationIntakeRepository>();
+      final options = (await intake.load(
+        PublicService.attestation,
+      )).getOrElse(() => fail('load'));
+      expect(intake.fileLimit, 25 * 1024 * 1024);
+      final draft = ApplicationDraft(
+        options: options,
+        first: 'Test',
+        last: 'User',
+        nationality: 'Canadian',
+        residence: 'Canada',
+        attestationType: 'Government',
+        package: 'SinglePackage',
+        transferLink: 'https://we.tl/example',
+      );
+      expect(
+        (await intake.submit(draft, [
+          ApplicationFile('test.pdf', _pdf),
+        ])).isLeft(),
+        isTrue,
+      );
+      expect((await intake.submit(draft, [])).isRight(), isTrue);
+      final form = writes().single.data as FormData;
+      expect(form.files, isEmpty);
+      expect(
+        Map.fromEntries(form.fields)['wetransfer'],
+        'https://we.tl/example',
+      );
+    },
+  );
+
+  test(
+    'select task rejects missing choices and accepts an offered answer',
+    () async {
+      await prepare();
+      withQuestions([
+        {
+          ..._question,
+          'type': 'select',
+          'en_option1': 'Yes',
+          'ar_option1': 'نعم',
+          'en_option2': 'No',
+        },
+      ]);
+      final task = (await detail()).stages.single.tasks.single;
+      final answers = getIt<ApplicationTaskAnswers>();
+      expect(
+        await answers.submit('41', task, text: 'Removed'),
+        AnswerResult.changed,
+      );
+      post = (_) async =>
+          json({'message': 'Successfully saved your answers!', 'data': null});
+      expect(await answers.submit('41', task, text: 'Yes'), AnswerResult.saved);
+      expect(
+        Map.fromEntries((writes().single.data as FormData).fields)['answer[0]'],
+        'Yes',
+      );
+    },
+  );
+
+  Future<void> action(WidgetTester tester, String label) async {
+    final finder = find.text(label);
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+    'the details card and stages stay read-only even with family, tasks and appointments',
+    (tester) async {
+      family();
+      await open(tester, const HomeRoute(children: [ApplicationsRoute()]));
+      await tap(tester, 'application-41');
+      await action(tester, 'Application details');
+      await action(tester, 'Review 2');
+      expect(key('application-member-41'), findsNothing);
+      expect(key('application-summary'), findsNothing);
+      expect(key('application-stage-1'), findsNothing);
+      expect(find.text('Confirmed'), findsNothing);
+      expect(find.text('Identity proof'), findsNothing);
+      expect(key('task-respond-3-6'), findsNothing);
+      expect(key('application-book'), findsNothing);
+      expect(find.byType(ApplicationOptions), findsNothing);
+      expect(find.byType(ApplicationActionsScope), findsNothing);
+      expect(key('application-documents'), findsOneWidget);
+      expect(key('application-fees'), findsOneWidget);
+      expect(writes(), isEmpty);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'application documents exclude courier and link-management controls',
+    (tester) async {
+      documents = [
+        {
+          ..._doc,
+          'status': 'request original',
+          'shipment': 'DHL',
+          'tracking_number': 'TEST',
+        },
+        {
+          ..._doc,
+          'id': 6,
+          'iswetransfer': 1,
+          'document': 'https://we.tl/private',
+        },
+      ];
+      await open(tester, const HomeRoute(children: [ApplicationsRoute()]));
+      await tap(tester, 'application-41');
+      await tap(tester, 'application-documents');
+      expect(find.byType(ApplicationDeliveryActions), findsNothing);
+      expect(find.textContaining('private'), findsNothing);
+      expect(find.text('Track shipment'), findsNothing);
+      expect(find.text('Send replacement link'), findsNothing);
+      expect(writes(), isEmpty);
+    },
+  );
+
+  late ApplicationDetailsBloc detailsBloc;
+  Future<ApplicationRecord> reloadFixture(WidgetTester tester) async {
+    detailsBloc.add(
+      const ApplicationDetailsFetchRequested(applicationId: '41'),
+    );
+    await tester.pumpAndSettle();
+    return detailsBloc.state.data!;
+  }
+
+  // Exercise the retained components in isolation. Neither production screen
+  // exposes these flows while their mobile designs are pending.
+  Future<void> openComponent(
+    WidgetTester tester, {
+    bool answer = false,
+    bool delivery = false,
+  }) async {
+    await tap(tester, 'application-41');
+    final context = tester.element(key('application-detail-screen'));
+    detailsBloc = context.read<ApplicationDetailsBloc>();
+    final record = detailsBloc.state.data!;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<dynamic>(
+          builder: (_) {
+            if (answer) {
+              return ApplicationAnswerScreen(
+                application: record,
+                task: record.stages.single.tasks.single,
+                answers: getIt<ApplicationTaskAnswers>(),
+              );
+            }
+            return Scaffold(
+              body: SafeArea(
+                child: ApplicationActionsScope(
+                  refresh: () {},
+                  child: SingleChildScrollView(
+                    child: delivery
+                        ? ApplicationDeliveryActions(
+                            item: record,
+                            target: DeliveryTarget.document(
+                              record.documents.single,
+                            ),
+                          )
+                        : ApplicationOptions(item: record, refresh: () {}),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+    'deletion is confirmed, cancellable and refreshes pending state',
+    (tester) async {
+      var pending = false;
+      final previous = api.handler!;
+      final updated = {..._app, 'request_deletion_at': '2031-01-01T12:00:00Z'};
+      api.handler = (r) async => pending && r.path == 'applications/41'
+          ? json({'data': updated})
+          : previous(r);
+      post = (r) async {
+        expect(r.path, 'applications-deletion-requests/41/request-deletion');
+        pending = true;
+        return json({'data': updated});
+      };
+      await open(tester, const HomeRoute(children: [ApplicationsRoute()]));
+      await openComponent(tester);
+      await action(tester, 'Application options');
+      await action(tester, 'Request deletion');
+      expect(writes(), isEmpty);
+      await tester.tap(find.text('Cancel').last);
+      await tester.pumpAndSettle();
+      expect(writes(), isEmpty);
+      await action(tester, 'Request deletion');
+      await tap(tester, 'application-confirm-action');
+      expect(writes().single.method, 'POST');
+      expect(find.text('Deletion requested'), findsWidgets);
+      expect((await reloadFixture(tester)).deletionPending, isTrue);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'booking from a detail fixes the application before review and sends nothing',
+    (tester) async {
+      final previous = api.handler!;
+      api.handler = (r) async {
+        if (r.path == 'applications') {
+          return json({
+            'data': [
+              {
+                'id': 11,
+                'applicationUsers': [
+                  {'user_id': 11, 'application': _app},
+                  {
+                    'user_id': 11,
+                    'application': {..._app, 'id': 49, 'app_main_id': 'OTHER'},
+                  },
+                ],
+              },
+            ],
+          });
+        }
+        return previous(r);
+      };
+      await open(tester, const HomeRoute(children: [ApplicationsRoute()]));
+      await openComponent(tester);
+      await tap(tester, 'application-book');
+      expect(key('booking-form'), findsOneWidget);
+      expect(find.text('DEV-41 · Example'), findsOneWidget);
+      expect(find.textContaining('OTHER'), findsNothing);
+      expect(writes(), isEmpty);
+    },
+  );
+
+  test(
+    'same-number pages share a timeline entry and retain original task IDs',
+    () async {
+      await prepare();
+      stages = [
+        _stage(11, 3),
+        {..._stage(12, 3), 'is_proposal': true},
+        {
+          ..._stage(9, 1),
+          'en_extra_information': '<b>Upload</b>',
+          'ar_extra_information': 'تحميل',
+        },
+        {
+          ..._stage(3, 1),
+          'en_page_title': 'Files',
+          'en_extra_information': 'Check files',
+        },
+        _stage(9, 1),
+        _stage(7, 2),
+        _stage(8, 2),
+      ];
+      final timeline = (await detail()).stages;
+      expect(timeline.map((s) => s.number), [1, 2, 3]);
+      expect(timeline.first.title, 'Review 1 · Files');
+      expect(timeline.first.description, 'Upload\nCheck files');
+      expect(timeline.first.arabicDescription, 'تحميل\nCheck files');
+      expect(timeline.first.tasks.map((t) => t.stageId), [9, 3]);
+      expect(timeline.first.state, ApplicationStageState.released);
+      expect(timeline[1].state, ApplicationStageState.completed);
+      expect(timeline[1].description, isNull);
+      expect(timeline.last.state, ApplicationStageState.released);
+      expect(timeline.last.tasks.single.stageId, 11);
+      expect(writes(), isEmpty);
+    },
+  );
+
+  test(
+    'programme forms resolve separately before grouping a shared stage',
+    () async {
+      await prepare();
+      stages = [
+        {
+          ..._stage(3, 1),
+          'programms_form_id': 8,
+          'white_page_questions': [],
+          'ar_extra_information': 'تفاصيل',
+        },
+        {..._stage(4, 1), 'programms_form_id': 9, 'white_page_questions': []},
+      ];
+      final previous = api.handler!;
+      api.handler = (r) async {
+        if (r.path == 'forms/8/questions/3') {
+          return json({
+            'success': true,
+            'data': [
+              {
+                'id': 91,
+                'question_en': 'Question',
+                'programms_form_id': 8,
+                'question_type': 'text',
+                'answers': [],
+              },
+            ],
+          });
+        }
+        if (r.path == 'forms/9/questions/4') return json({'success': false});
+        return previous(r);
+      };
+      final stage = (await detail()).stages.single;
+      expect(stage.tasks.single.stageId, 3);
+      expect(stage.tasks.single.formId, 8);
+      expect(stage.description, 'تفاصيل');
+      expect(stage.arabicDescription, 'تفاصيل');
+      expect(stage.formUnavailable, isTrue);
+      expect(stage.state, ApplicationStageState.released);
+      expect(
+        api.requests.where((r) => r.path.startsWith('forms/')),
+        hasLength(2),
+      );
+      expect(writes(), isEmpty);
+    },
+  );
+
+  test(
+    'programme form checks released stages, ownership and question ids on read and write',
+    () async {
+      await prepare();
+      stages = [
+        {..._stage(3, 1), 'programms_form_id': 8, 'white_page_questions': []},
+        {..._stage(4, 2), 'is_submitted_to_client': 0, 'programms_form_id': 9},
+      ];
+      final previous = api.handler!;
+      var owner = 41;
+      final submitted = <int>{};
+      api.handler = (r) async {
+        if (r.path == 'forms/8/questions/3') {
+          return json({
+            'success': true,
+            'data': [
+              for (final id in [91, 92, 93])
+                {
+                  'id': id,
+                  'question_en': 'Question $id',
+                  'programms_form_id': 8,
+                  'question_type': id == 91 ? 'text' : 'upload_file',
+                  'answers': [
+                    if (id == 93 || submitted.contains(id))
+                      {
+                        'id': id + 100,
+                        'application_id': owner,
+                        'programms_form_question_id': id,
+                        'whitepage_id': 3,
+                        'answer': 'Example',
+                        'status': id == 93 ? 'required_original' : 'pending',
+                      },
+                  ],
+                },
+            ],
+          });
+        }
+        if (r.path == 'applications/submit-shipment') {
+          expect(r.method, 'PUT');
+          expect(r.data, {
+            'programms_form_answer_ids': [193],
+            'shipment': ['DHL'],
+          });
+          return json({
+            'success': true,
+            'message': 'Shipment info saved successfully.',
+          });
+        }
+        return previous(r);
+      };
+      post = (r) async {
+        expect(r.path, 'programms-forms-answers');
+        final form = r.data as FormData;
+        final fields = Map.fromEntries(form.fields);
+        final id = int.parse(fields['programms_form_question_id']!);
+        expect(fields['programms_form_id'], '8');
+        expect(fields['application_id'], '41');
+        expect(fields['whitepage_id'], '3');
+        if (id == 91) {
+          expect(fields['answer'], 'Test');
+        } else {
+          expect(form.files.single.key, 'answer');
+        }
+        submitted.add(id);
+        return json({
+          'data': {...fields, 'status': 'pending', 'id': id + 100},
+        }, status: 201);
+      };
+      final stage = (await detail()).stages.single;
+      final files = getIt<ApplicationFiles>();
+      expect(stage.tasks, hasLength(3));
+      expect(
+        await getIt<ApplicationTaskAnswers>().submit(
+          '41',
+          stage.tasks.first,
+          text: 'Test',
+        ),
+        AnswerResult.saved,
+      );
+      final file = ApplicationFile('file.pdf', _pdf);
+      expect(
+        (await files.upload('41', file, task: stage.tasks[1])).isRight(),
+        isTrue,
+      );
+      expect(
+        (await files.upload('41', file, task: stage.tasks[1])).isLeft(),
+        isTrue,
+      );
+      expect(
+        (await files.submitDelivery(
+          '41',
+          DeliveryTarget.task(stage.tasks.last),
+          courier: 'DHL',
+        )).isRight(),
+        isTrue,
+      );
+      owner = 42;
+      final changed = (await detail()).stages.single;
+      expect(changed.formUnavailable, isTrue);
+      expect(changed.tasks, isEmpty);
+      expect(
+        (await files.submitDelivery(
+          '41',
+          DeliveryTarget.task(stage.tasks.last),
+          courier: 'DHL',
+        )).isLeft(),
+        isTrue,
+      );
+      expect(writes(), hasLength(3));
+    },
+  );
+
+  test('a broken timeline keeps verified documents available', () async {
+    await prepare();
+    final previous = api.handler!;
+    api.handler = (r) async => r.path == 'whitepages/41'
+        ? json({
+            'data': {'id': 42, 'whitepages': []},
+          })
+        : previous(r);
+    final item = await detail();
+    expect(item.progressUnavailable, isTrue);
+    expect(item.stages, isEmpty);
+    expect(item.documents.single.id, 5);
+  });
+
+  testWidgets(
+    'Arabic choice task reviews and sends the selected localized answer',
+    (tester) async {
+      withQuestions([
+        {
+          ..._question,
+          'type': 'select',
+          'en_option1': 'Yes',
+          'ar_option1': 'نعم',
+          'en_option2': 'No',
+          'ar_option2': 'لا',
+        },
+      ]);
+      post = (_) async =>
+          json({'message': 'Successfully saved your answers!', 'data': null});
+      await open(
+        tester,
+        const HomeRoute(children: [ApplicationsRoute()]),
+        ar: true,
+      );
+      await openComponent(tester, answer: true);
+      await action(tester, 'نعم');
+      await tap(tester, 'task-review');
+      expect(writes(), isEmpty);
+      await tap(tester, 'task-send');
+      expect(
+        Map.fromEntries((writes().single.data as FormData).fields)['answer[0]'],
+        'نعم',
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Arabic delivery requires a courier and explicit confirmation on small screens',
+    (tester) async {
+      documents = [
+        {..._doc, 'status': 'request original'},
+      ];
+      await open(
+        tester,
+        const HomeRoute(children: [ApplicationsRoute()]),
+        ar: true,
+      );
+      await openComponent(tester, delivery: true);
+      await action(tester, 'إدخال بيانات التسليم');
+      await tap(tester, 'application-confirm-action');
+      expect(writes(), isEmpty);
+      await tester.enterText(find.byType(TextFormField).first, 'DHL');
+      await tap(tester, 'application-confirm-action');
+      expect(Map.fromEntries((writes().single.data as FormData).fields), {
+        'shipment': 'DHL',
+      });
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'replacement link is validated and the original transfer URL stays hidden',
+    (tester) async {
+      documents = [
+        {..._doc, 'iswetransfer': 1, 'document': 'https://we.tl/private'},
+      ];
+      await open(tester, const HomeRoute(children: [ApplicationsRoute()]));
+      await openComponent(tester, delivery: true);
+      expect(find.textContaining('private'), findsNothing);
+      await action(tester, 'Send replacement link');
+      await tester.enterText(
+        find.byType(TextFormField).first,
+        'https://example.invalid/attachment',
+      );
+      await tap(tester, 'application-confirm-action');
+      expect(writes(), isEmpty);
+      await tester.enterText(
+        find.byType(TextFormField).first,
+        'https://we.tl/updated',
+      );
+      await tap(tester, 'application-confirm-action');
+      expect(Map.fromEntries((writes().single.data as FormData).fields), {
+        'document': 'https://we.tl/updated',
+      });
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Excel is downloaded through the signed API route into the save picker',
+    (tester) async {
+      post = (r) async {
+        expect(r.data, {'format': 'xlsx'});
+        return json({
+          'data': {
+            'count': 1,
+            'download_url':
+                '/api/export/file/download?expires=1900000000&signature=test&file=exports%2Fapplications%2F1%2Ftest.xlsx',
+          },
+        });
+      };
+      final previous = api.handler!;
+      api.handler = (r) async {
+        if (r.path.startsWith('export/file/download')) {
+          expect(r.headers['Authorization'], isNull);
+          return ResponseBody.fromBytes([80, 75, 3, 4, 0, 0], 200);
+        }
+        return previous(r);
+      };
+      await open(tester, const HomeRoute(children: [ApplicationsRoute()]));
+      await openComponent(tester);
+      await action(tester, 'Application options');
+      await action(tester, 'Save as Excel');
+      expect(picker.saved?.name, 'application-41.xlsx');
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   final input = {
     ..._question,
@@ -619,30 +1503,26 @@ void main() {
     },
   );
 
-  testWidgets(
-    'withdrawn appointment refreshes without submitting or replacing it',
-    (tester) async {
-      withQuestions([appointment]);
-      await open(tester, const HomeRoute(children: [ApplicationsRoute()]));
-      await tap(tester, 'application-41');
-      await tap(tester, 'task-respond-3-6');
-      await tap(tester, 'task-slot-2031-06-02T10:00:00.000Z');
-      await tap(tester, 'task-review');
-      withQuestions([
-        {...appointment, 'optional_time_1': '', 'optional_time_2': ''},
-      ]);
-      await tap(tester, 'task-send');
-      expect(writes(), isEmpty);
-      expect(key('task-respond-3-6'), findsNothing);
-      expect(
-        find.text('No upcoming times available. Pull down to refresh.'),
-        findsOneWidget,
-      );
-    },
-  );
+  testWidgets('a withdrawn appointment blocks the standalone form submission', (
+    tester,
+  ) async {
+    withQuestions([appointment]);
+    await open(tester, const HomeRoute(children: [ApplicationsRoute()]));
+    await openComponent(tester, answer: true);
+    await tap(tester, 'task-slot-2031-06-02T10:00:00.000Z');
+    await tap(tester, 'task-review');
+    withQuestions([
+      {...appointment, 'optional_time_1': '', 'optional_time_2': ''},
+    ]);
+    await tap(tester, 'task-send');
+    expect(writes(), isEmpty);
+    final refreshed = (await reloadFixture(tester)).stages.single.tasks.single;
+    expect(getIt<ApplicationTaskAnswers>().available(refreshed), isEmpty);
+    expect(key('task-send'), findsNothing);
+  });
 
   testWidgets(
-    'text task validates, edits, sends once and refreshes the timeline',
+    'standalone text task validates, edits, sends once and returns an approved answer',
     (tester) async {
       withQuestions([input]);
       post = (_) async {
@@ -656,8 +1536,7 @@ void main() {
         return json(saved);
       };
       await open(tester, const HomeRoute(children: [ApplicationsRoute()]));
-      await tap(tester, 'application-41');
-      await tap(tester, 'task-respond-3-6');
+      await openComponent(tester, answer: true);
       await tester.enterText(key('task-text'), '  ');
       await tap(tester, 'task-review');
       expect(find.text('Enter your answer first.'), findsOneWidget);
@@ -680,9 +1559,11 @@ void main() {
         'date[0]': '',
         'time[0]': '',
       });
-      expect(api.requests.last.path, 'whitepages/41');
-      expect(key('task-respond-3-6'), findsNothing);
-      expect(find.text('Approved'), findsWidgets);
+      expect(
+        (await reloadFixture(tester)).stages.single.tasks.single.review,
+        TaskReview.approved,
+      );
+      expect(key('task-send'), findsNothing);
     },
   );
 
@@ -696,8 +1577,7 @@ void main() {
       },
     }, status: 422);
     await open(tester, const HomeRoute(children: [ApplicationsRoute()]));
-    await tap(tester, 'application-41');
-    await tap(tester, 'task-respond-3-6');
+    await openComponent(tester, answer: true);
     await tester.enterText(key('task-text'), 'Private draft');
     await tap(tester, 'task-review');
     await tap(tester, 'task-send');
@@ -722,8 +1602,7 @@ void main() {
           const HomeRoute(children: [ApplicationsRoute()]),
           ar: ar,
         );
-        await tap(tester, 'application-41');
-        await tap(tester, 'task-respond-3-6');
+        await openComponent(tester, answer: true);
         expect(find.byType(RadioListTile<DateTime>), findsNWidgets(2));
         await tap(tester, 'task-review');
         expect(key('task-send'), findsNothing);
@@ -742,8 +1621,8 @@ void main() {
           'date[0]': '2031-06-03',
           'time[0]': '14:30',
         });
-        expect(key('task-respond-3-6'), findsNothing);
-        expect(api.requests.last.path, 'whitepages/41');
+        expect(key('task-send'), findsNothing);
+        expect(api.requests.last.path, 'submit-answer/3');
         expect(tester.takeException(), isNull);
       },
     );

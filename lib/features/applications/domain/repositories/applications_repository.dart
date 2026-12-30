@@ -4,6 +4,9 @@ import '../entities/application.dart';
 
 abstract class ApplicationsRepository {
   Future<Either<Failure, List<ApplicationRecord>>> getApplications();
-  Future<Either<Failure, ApplicationRecord>> getApplication(String id);
+  Future<Either<Failure, ApplicationRecord>> getApplication(
+    String id, {
+    String? familyRoot,
+  });
   Future<Either<Failure, List<ApplicationFee>>> getFees(String applicationId);
 }

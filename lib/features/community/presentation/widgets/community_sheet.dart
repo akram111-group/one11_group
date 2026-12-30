@@ -221,12 +221,18 @@ class _CommunitySheetState extends State<CommunitySheet> {
           ),
         ),
         SizedBox(height: 6.0.hMax),
-        Text(
-          context.l10n.community_description,
-          style: CommunityStyles.text(
-            context,
-            AppTypography.communityDescription,
-            color: context.colors.secondaryText,
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: 346.0.wMin),
+            child: Text(
+              context.l10n.community_description,
+              style: CommunityStyles.text(
+                context,
+                AppTypography.communityDescription,
+                color: context.colors.secondaryText,
+              ),
+            ),
           ),
         ),
         SizedBox(height: 20.0.hMax),

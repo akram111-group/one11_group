@@ -489,34 +489,39 @@ void main() {
     expect(invalid.state, isA<NewsListSuccessful>());
   });
 
-  test('Calculator restores flags but never the selected programme', () async {
-    adapter.handler = (_) async => json([
-      {
-        'id': 7,
-        'en_country_name': 'Example',
-        'img': r'images\Flags\example.png',
-      },
-    ]);
-    final first = calculator()..add(CalculatorSelectionRequested());
-    await first.stream.firstWhere((s) => s is CalculatorSelectionSuccessful);
-    first.add(CalculatorProgrammeSelected('7'));
-    await first.stream.firstWhere((s) => s.data?.selectedId == '7');
-    await first.close();
-    final restored = calculator();
-    addTearDown(restored.close);
-    expect(restored.state.data!.selectedId, isNull);
-    expect(
-      restored
-          .state
-          .data!
-          .catalogue
-          .programmes
-          .single
-          .image
-          .queryParameters['file'],
-      'images/Flags/example.png',
-    );
-  });
+  test(
+    'Calculator restores flags and the default instead of the user choice',
+    () async {
+      adapter.handler = (_) async => json([
+        {
+          'id': 7,
+          'en_country_name': 'Example',
+          'img': r'images\Flags\example.png',
+        },
+        {
+          'id': 8,
+          'en_country_name': 'Saint Kitts and Nevis',
+          'img': r'images\Flags\default.png',
+        },
+      ]);
+      final first = calculator()..add(CalculatorSelectionRequested());
+      await first.stream.firstWhere((s) => s is CalculatorSelectionSuccessful);
+      expect(first.state.data!.selectedId, '8');
+      first.add(CalculatorProgrammeSelected('7'));
+      await first.stream.firstWhere((s) => s.data?.selectedId == '7');
+      await first.close();
+      final restored = calculator();
+      addTearDown(restored.close);
+      expect(restored.state.data!.selectedId, '8');
+      expect(
+        restored.state.data!.catalogue.programmes
+            .singleWhere((item) => item.id == '7')
+            .image
+            .queryParameters['file'],
+        'images/Flags/example.png',
+      );
+    },
+  );
 
   test(
     'Citizenship restores country cards without long bodies and keeps them on refresh failure',

@@ -29,7 +29,12 @@ class CalculatorApplicantFields extends StatelessWidget {
       scrollable: false,
       builder: (context) => SearchableOptionList<CalculatorNationality>(
         items: data.options.nationalities,
-        searchTerms: (item) => [item.name, item.arabicName, item.id],
+        searchTerms: (item) => [
+          item.name,
+          item.arabicName,
+          item.searchAlias ?? '',
+          item.id,
+        ],
         header: Text(
           context.l10n.calculator_nationality,
           style: CalculatorStyles.text(
@@ -130,7 +135,7 @@ class CalculatorApplicantFields extends StatelessWidget {
                     CalculatorStyles.icon(
                       context,
                       Assets.icons.svg.calculator.nationality,
-                      color: context.colors.accountSupportingText,
+                      color: CalculatorStyles.muted(context),
                     ),
                     SizedBox(width: 12.0.wMin),
                     Expanded(
@@ -142,7 +147,7 @@ class CalculatorApplicantFields extends StatelessWidget {
                             style: CalculatorStyles.text(
                               context,
                               AppTypography.communityChoiceLabel,
-                              color: context.colors.accountSupportingText,
+                              color: CalculatorStyles.muted(context),
                             ),
                           ),
                           Text(
@@ -161,7 +166,7 @@ class CalculatorApplicantFields extends StatelessWidget {
                       child: CalculatorStyles.icon(
                         context,
                         Assets.icons.svg.calculator.nationalityChevron,
-                        color: context.colors.accountSupportingText,
+                        color: CalculatorStyles.muted(context),
                         size: 16,
                       ),
                     ),
@@ -190,7 +195,7 @@ class CalculatorApplicantFields extends StatelessWidget {
                 style: CalculatorStyles.text(
                   context,
                   AppTypography.calculatorAgeLabel,
-                  color: context.colors.accountSupportingText,
+                  color: CalculatorStyles.muted(context),
                 ),
               ),
               SizedBox(height: 12.0.hMax),

@@ -17,9 +17,16 @@ import '../../domain/entities/appointment_request.dart';
 import '../blocs/appointment_booking/appointment_booking_bloc.dart';
 import '../blocs/appointment_booking_options/appointment_booking_options_bloc.dart';
 import '../widgets/appointments_styles.dart';
+import '../widgets/appointment_pickers.dart';
 
 class AppointmentBookingScreen extends StatefulWidget {
-  const AppointmentBookingScreen._(this.selected, this.original, this.revision);
+  const AppointmentBookingScreen._(
+    this.selected,
+    this.original,
+    this.revision,
+    this.applicationId,
+  );
+  final String? applicationId;
   final DateTime selected;
   final Appointment? original;
   final int revision;
@@ -28,6 +35,7 @@ class AppointmentBookingScreen extends StatefulWidget {
     BuildContext context, {
     required DateTime selected,
     Appointment? original,
+    String? applicationId,
   }) {
     final revision = getIt<AuthBloc>().revision;
     return Navigator.of(
@@ -36,8 +44,12 @@ class AppointmentBookingScreen extends StatefulWidget {
     ).push<(DateTime, AppointmentRequestResult)>(
       MaterialPageRoute(
         fullscreenDialog: true,
-        builder: (_) =>
-            AppointmentBookingScreen._(selected, original, revision),
+        builder: (_) => AppointmentBookingScreen._(
+          selected,
+          original,
+          revision,
+          applicationId,
+        ),
       ),
     );
   }
@@ -65,12 +77,12 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
   bool get _active =>
       _auth.state == AuthStatus.authenticated &&
       _auth.revision == widget.revision;
-  DateTime get _now => _clock.now().toUtc().add(AppointmentDates.officeOffset);
+  late final _pickers = AppointmentPickers(_clock);
 
   @override
   void initState() {
     super.initState();
-    if (_selectable(widget.selected)) _day = widget.selected;
+    if (_pickers.selectable(widget.selected)) _day = widget.selected;
     if (_active) _load();
   }
 
@@ -87,47 +99,18 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
     super.dispose();
   }
 
-  bool _selectable(DateTime day) =>
-      day.weekday <= DateTime.friday &&
-      DateTime.utc(day.year, day.month, day.day, 18).isAfter(_now);
-
   Future<void> _datePicker() async {
-    final today = AppointmentDates.day(_now);
-    var first = today;
-    while (!_selectable(first)) {
-      first = first.add(const Duration(days: 1));
-    }
-    final day = await showDatePicker(
-      context: context,
-      currentDate: today,
-      firstDate: first,
-      initialDate: _day != null && _selectable(_day!) ? _day : first,
-      lastDate: DateTime(9999, 12, 31),
-      selectableDayPredicate: _selectable,
-    );
+    final day = await _pickers.date(context, _day);
     if (day != null && mounted && _active) {
       setState(() {
-        _day = AppointmentDates.day(day);
+        _day = day;
         _error = null;
       });
     }
   }
 
   Future<void> _timePicker() async {
-    final now = _now;
-    // Start on the next whole office hour for same-day requests.
-    final hour = _day != null && AppointmentDates.sameDay(_day!, now)
-        ? (now.hour + 1).clamp(10, 18)
-        : 10;
-    final value = await showTimePicker(
-      context: context,
-      initialTime: _time ?? TimeOfDay(hour: hour, minute: 0),
-      helpText: context.l10n.appointments_time,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-        child: child!,
-      ),
-    );
+    final value = await _pickers.time(context, _day, _time);
     if (value != null && mounted && _active) {
       setState(() {
         _time = value;
@@ -269,7 +252,13 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
                             ),
                           );
                         }
-                        final apps = state.data;
+                        final apps = widget.applicationId == null
+                            ? state.data
+                            : state.data
+                                  ?.where(
+                                    (item) => item.id == widget.applicationId,
+                                  )
+                                  .toList();
                         if (apps == null) {
                           return const Center(
                             child: CircularProgressIndicator.adaptive(),

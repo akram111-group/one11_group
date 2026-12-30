@@ -1,13 +1,16 @@
 import 'package:dartz/dartz.dart';
 import 'package:injectable/injectable.dart';
 import 'package:retrofit/retrofit.dart';
-import '../../../../core/data/models/base_response.dart';
+import 'package:dio/dio.dart';
+import '../../../../core/data/utils/api_fields.dart';
+import '../../../../core/data/utils/file_download.dart';
 import '../../../../core/data/repositories/base_repository_impl.dart';
 import '../../../../core/domain/entities/failures.dart';
 import '../../../../core/domain/repositories/portal_access_repository.dart';
 import '../../../../core/data/utils/network/interceptor/auth_interceptor.dart';
 import '../../../account/domain/entities/account_overview.dart';
 import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
+import '../../../../core/utils/files/file_utils.dart';
 import '../../../account/domain/repositories/account_repository.dart';
 import '../../domain/entities/support_ticket.dart';
 import '../../domain/repositories/support_repository.dart';
@@ -22,7 +25,7 @@ class SupportRepositoryImpl extends BaseRepositoryImpl
   final AuthBloc auth;
   final AccountRepository account;
   @override
-  bool get supportsAttachments => false;
+  bool get supportsAttachments => true;
 
   Future<Either<Failure, T>> _scoped<T>(
     Future<Either<Failure, T>> Function(AccountOverview, Map<String, dynamic>)
@@ -44,7 +47,8 @@ class SupportRepositoryImpl extends BaseRepositoryImpl
       result = await owner.fold<Future<Either<Failure, T>>>(
         (failure) async => Left(failure),
         (profile) async {
-          if (!PortalFeature.support.allows(profile.roles)) {
+          if (!PortalFeature.support.allows(profile.roles) ||
+              profile.userId == null) {
             return const Left(
               ServerFailure(errorCode: ServerErrorCode.forbidden),
             );
@@ -72,50 +76,74 @@ class SupportRepositoryImpl extends BaseRepositoryImpl
     );
   }
 
-  Object? _data(
-    HttpResponse<BaseResponse<dynamic>> response, {
-    bool creation = false,
-  }) {
-    if (response.response.statusCode != 200 ||
-        response.data.error != null ||
-        response.data.errorsMessage != null ||
-        (creation && response.data.message?.trim().isNotEmpty != true)) {
+  ApiRow _body(HttpResponse<dynamic> response, {bool creation = false}) {
+    final body = row(response.data);
+    if (response.response.statusCode != (creation ? 201 : 200) ||
+        body['errors'] != null ||
+        body['error'] != null ||
+        body['success'] == false) {
       throw const FormatException('Invalid ticket response');
     }
-    return response.data.data;
+    return body;
   }
 
   @override
-  Future<Either<Failure, List<SupportTicket>>> getTickets() => _scoped(
-    (_, session) => request(() async {
-      final data = _data(await remote.tickets(session));
-      if (data is! List) throw const FormatException('Invalid ticket list');
-      final tickets = data
-          .map((raw) => SupportTicketModel.ticket(raw))
-          .toList();
-      if (tickets.map((t) => t.id).toSet().length != tickets.length ||
-          tickets.map((t) => t.reference).toSet().length != tickets.length) {
-        throw const FormatException('Duplicate tickets');
+  Future<Either<Failure, SupportTicketPage>> getTickets({int page = 1}) =>
+      _scoped(
+        (profile, session) => request(() async {
+          if (page < 1) throw const FormatException('Invalid page');
+          return SupportTicketModel.page(
+            _body(await remote.tickets(page, 20, session)),
+            owner: profile.userId!,
+            requested: page,
+          );
+        }),
+      );
+
+  @override
+  Future<Either<Failure, SupportTicket>> getTicket(String reference) => _scoped(
+    (profile, session) => request(() async {
+      if (!SupportTicketModel.numberPattern.hasMatch(reference)) {
+        throw const FormatException('Invalid ticket ID');
       }
-      return List.unmodifiable(tickets);
+      final ticket = SupportTicketModel.ticket(
+        _body(await remote.ticket(reference, session))['data'],
+        owner: profile.userId!,
+        authorName: profile.name,
+        avatar: profile.avatar,
+      );
+      if (ticket.id != reference) {
+        throw const FormatException('Unexpected ticket');
+      }
+      return ticket;
     }),
   );
 
   @override
-  Future<Either<Failure, SupportTicket>> getTicket(String reference) => _scoped(
+  Future<Either<Failure, SupportScreenshot>> getScreenshot(
+    String id,
+  ) => _scoped(
     (_, session) => request(() async {
-      if (!SupportTicketModel.numberPattern.hasMatch(reference)) {
-        throw const FormatException('Invalid ticket reference');
+      if (!SupportTicketModel.numberPattern.hasMatch(id)) {
+        throw const FormatException('Invalid ticket ID');
       }
-      final data = _data(await remote.ticket(reference, session));
-      final ticket = SupportTicketModel.ticket(data);
-      if (ticket.reference != reference ||
-          session[AuthInterceptor.expectedRevision] != auth.revision) {
-        throw const FormatException('Ticket/session changed');
+      // Use the authenticated same-origin endpoint, never an arbitrary attachment URL.
+      final response = await remote.screenshot(id, session);
+      final binary = apiBody(response);
+      if (binary is! ResponseBody) throw const FormatException('Missing image');
+      final image = SupportScreenshot(
+        name: 'screenshot',
+        bytes: await readBoundedBytes(
+          binary.stream,
+          maxBytes: SupportScreenshot.maxBytes,
+          current: () =>
+              auth.revision == session[AuthInterceptor.expectedRevision],
+        ),
+      );
+      if (image.contentType == null) {
+        throw const FormatException('Invalid screenshot');
       }
-      final comments = _data(await remote.comments(ticket.id, session));
-      if (comments is! List) throw const FormatException('Invalid comments');
-      return SupportTicketModel.ticket(data, commentData: comments);
+      return image;
     }),
   );
 
@@ -124,28 +152,56 @@ class SupportRepositoryImpl extends BaseRepositoryImpl
     SupportTicketInput input, {
     SupportScreenshot? screenshot,
   }) async {
-    if (screenshot != null ||
-        input.message.trim().isEmpty ||
-        input.message.runes.length > SupportTicketInput.maxMessageLength ||
-        input.requestMessage.runes.length > 5000) {
+    final message = input.message.trim();
+    if (message.isEmpty ||
+        message.runes.length > SupportTicketInput.maxMessageLength ||
+        (screenshot != null && screenshot.contentType == null)) {
       return const Left(ServerFailure(errorCode: ServerErrorCode.wrongInput));
     }
     return _scoped(
       (profile, session) => request(() async {
-        final name = profile.name.trim();
-        if (name.isEmpty || name.runes.length > 255) {
-          throw const FormatException('Invalid account name');
-        }
+        final response = screenshot == null
+            ? await remote.submitTicket({
+                'topic': input.topic.wire,
+                'body': message,
+              }, session)
+            : await remote.submitTicketWithScreenshot(
+                _buildTicketFormData(input.topic, message, screenshot),
+                session,
+              );
         return SupportTicketModel.ticket(
-          _data(
-            await remote.create({
-              'name': name,
-              'message': input.requestMessage,
-            }, session),
-            creation: true,
-          ),
+          _body(response, creation: true)['data'],
+          owner: profile.userId!,
         );
       }),
     );
+  }
+
+  FormData _buildTicketFormData(
+    SupportTopic topic,
+    String message,
+    SupportScreenshot screenshot,
+  ) {
+    final formData = FormData();
+    FileUtils.addField(formData, 'topic', topic.wire);
+    FileUtils.addField(formData, 'body', message);
+
+    // Reuse the validated in-memory image, even if the picker cache expires.
+    final mime = DioMediaType.parse(screenshot.contentType!);
+    final name = screenshot.name.trim();
+    final validName =
+        !name.contains(RegExp(r'[/\\"\x00-\x1f\x7f]')) &&
+        MultipartFile.lookupMediaType(name)?.mimeType == mime.mimeType;
+    formData.files.add(
+      MapEntry(
+        'screenshot',
+        MultipartFile.fromBytes(
+          screenshot.bytes,
+          filename: validName ? name : 'screenshot.${mime.subtype}',
+          contentType: mime,
+        ),
+      ),
+    );
+    return formData;
   }
 }

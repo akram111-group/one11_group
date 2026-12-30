@@ -6,7 +6,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:one11_group/features/real_estate/domain/repositories/real_estate_repository.dart';
-import 'package:one11_group/features/real_estate/presentation/blocs/property_bookmarks/property_bookmarks_bloc.dart';
+import 'package:one11_group/features/real_estate/presentation/blocs/property_listing/property_listing_bloc.dart';
+import 'package:one11_group/features/real_estate/domain/entities/property.dart';
 import 'package:one11_group/core/data/models/base_pagination_response.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
 import 'package:one11_group/core/domain/entities/paginated_result.dart';
@@ -34,37 +35,39 @@ final class _LargeFile extends PlatformFile {
       throw StateError('Oversized content must not be read');
 }
 
-class _Bookmarks extends Fake implements PropertyBookmarksRepository {
-  final first = Completer<Either<Failure, Set<String>>>();
-  var calls = 0;
+class _Listings extends Fake implements RealEstateRepository {
+  final first = Completer<Either<Failure, PropertyCatalogue>>();
   @override
-  Future<Either<Failure, Set<String>>> getSaved() =>
-      ++calls == 1 ? first.future : Future.value(const Right({'latest'}));
+  Future<Either<Failure, PropertyCatalogue>> getProperties(String countryId) =>
+      countryId == 'gr'
+      ? first.future
+      : Future.value(const Left(CacheFailure()));
 }
 
 void main() {
-  test('a late bookmarks response cannot replace a newer request', () async {
-    final repository = _Bookmarks();
-    final bloc = PropertyBookmarksBloc(propertyBookmarksRepository: repository);
+  test('a late property response cannot replace the latest result', () async {
+    final repository = _Listings();
+    final bloc = PropertyListingBloc(realEstateRepository: repository);
     addTearDown(bloc.close);
-    bloc.add(PropertyBookmarksRequested());
-    bloc.add(PropertyBookmarksRequested());
+    bloc.add(const PropertyListingFetchRequested(countryId: 'gr'));
+    bloc.add(const PropertyListingFetchRequested(countryId: 'ae'));
     await pumpEventQueue();
-    repository.first.complete(const Right({'stale'}));
+    repository.first.complete(
+      const Left(ServerFailure(errorCode: ServerErrorCode.notFound)),
+    );
     await pumpEventQueue();
-    expect(bloc.state, isA<PropertyBookmarksSuccessful>());
-    expect(bloc.state.data, {'latest'});
+    expect(bloc.state.failure, isA<CacheFailure>());
   });
   test('closing a screen while a request is pending is safe', () async {
-    final repository = _Bookmarks();
-    final bloc = PropertyBookmarksBloc(propertyBookmarksRepository: repository);
+    final repository = _Listings();
+    final bloc = PropertyListingBloc(realEstateRepository: repository);
     final loading = bloc.stream.first;
-    bloc.add(PropertyBookmarksRequested());
+    bloc.add(const PropertyListingFetchRequested(countryId: 'gr'));
     await loading;
     await bloc.close();
-    repository.first.complete(const Right({'done'}));
+    repository.first.complete(const Left(CacheFailure()));
     await pumpEventQueue();
-    expect(bloc.state, isA<PropertyBookmarksLoading>());
+    expect(bloc.state, isA<PropertyListingLoading>());
   });
 
   test(

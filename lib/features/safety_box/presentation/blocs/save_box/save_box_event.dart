@@ -20,3 +20,11 @@ final class SaveBoxDeleteRequested extends SaveBoxEvent {
 final class SaveBoxPinResetRequested extends SaveBoxEvent {}
 
 final class SaveBoxLocked extends SaveBoxEvent {}
+
+enum SaveBoxAction { view, download, share }
+
+final class SaveBoxFileRequested extends SaveBoxEvent {
+  SaveBoxFileRequested(this.id, this.action);
+  final int id;
+  final SaveBoxAction action;
+}

@@ -1,3 +1,4 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/theme/app_radius.dart';
@@ -6,6 +7,7 @@ import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../data/services/support_contact_actions.dart';
+import '../blocs/support_contacts/support_contacts_bloc.dart';
 import 'support_styles.dart';
 
 class SupportContacts extends StatelessWidget {
@@ -13,6 +15,10 @@ class SupportContacts extends StatelessWidget {
   final ValueChanged<SupportContact> onOpen;
   @override
   Widget build(BuildContext context) {
+    final state = context.watch<SupportContactsBloc>().state;
+    final config = state is SupportContactsFailure
+        ? SupportContactConfig()
+        : state.data;
     final a = Assets.icons.svg.support;
     final rows = [
       (
@@ -22,20 +28,22 @@ class SupportContacts extends StatelessWidget {
         a.call,
         a.callChevron,
       ),
-      (
-        SupportContact.whatsapp,
-        context.l10n.support_whatsapp,
-        context.l10n.support_whatsapp_detail,
-        a.whatsapp,
-        a.whatsappChevron,
-      ),
-      (
-        SupportContact.email,
-        context.l10n.support_email,
-        'info@111group.ae',
-        a.email,
-        a.emailChevron,
-      ),
+      if (config?.links.containsKey(SupportContact.whatsapp) == true)
+        (
+          SupportContact.whatsapp,
+          context.l10n.support_whatsapp,
+          context.l10n.support_whatsapp_detail,
+          a.whatsapp,
+          a.whatsappChevron,
+        ),
+      if (config?.email.isNotEmpty == true)
+        (
+          SupportContact.email,
+          context.l10n.support_email,
+          config!.email,
+          a.email,
+          a.emailChevron,
+        ),
     ];
     return Material(
       color: context.colors.accountCardSurface,

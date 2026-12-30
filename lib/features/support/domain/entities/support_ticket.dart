@@ -3,17 +3,28 @@ import 'dart:typed_data';
 enum SupportTopic { technicalIssue, application, payments, account, other }
 
 extension SupportTopicWire on SupportTopic {
-  String get label => switch (this) {
-    SupportTopic.technicalIssue => 'Technical issue',
-    SupportTopic.application => 'My application',
-    SupportTopic.payments => 'Payments',
-    SupportTopic.account => 'Account',
-    SupportTopic.other => 'Other',
+  String get wire => switch (this) {
+    SupportTopic.technicalIssue => 'technical_issue',
+    SupportTopic.application => 'my_application',
+    SupportTopic.payments => 'payments',
+    SupportTopic.account => 'account',
+    SupportTopic.other => 'other',
   };
-  String get messagePrefix => '[Topic: $label]\n';
 }
 
-enum SupportTicketStatus { open, inProgress, resolved }
+class SupportTicketPage {
+  SupportTicketPage({
+    required List<SupportTicket> tickets,
+    required this.page,
+    required this.lastPage,
+    required this.total,
+  }) : tickets = List.unmodifiable(tickets);
+  final List<SupportTicket> tickets;
+  final int page, lastPage, total;
+  bool get hasMore => page < lastPage;
+}
+
+enum SupportTicketStatus { open, inProgress, resolved, closed, answered }
 
 class SupportTicket {
   const SupportTicket({
@@ -23,11 +34,24 @@ class SupportTicket {
     required this.message,
     required this.createdAt,
     required this.status,
+    this.hasScreenshot = false,
+    this.screenshotName,
+    this.screenshotBytes,
+    this.authorName = '',
+    this.avatar,
+    this.hasNewReply = false,
     this.subject,
     this.staffNote,
     this.comments = const [],
   });
   final String id, reference, message;
+  final bool hasScreenshot, hasNewReply;
+  final String? screenshotName;
+  final int? screenshotBytes;
+  final String authorName;
+  final Uri? avatar;
+  String get displayReference =>
+      int.tryParse(reference) != null ? 'T-$reference' : reference;
   final SupportTopic? topic;
   final DateTime? createdAt;
   final SupportTicketStatus status;
@@ -52,10 +76,12 @@ class SupportTicketComment {
     required this.id,
     required this.message,
     this.author,
+    this.mine = false,
     this.createdAt,
   });
   final String id, message;
   final String? author;
+  final bool mine;
   final DateTime? createdAt;
 }
 
@@ -63,9 +89,7 @@ class SupportTicketInput {
   const SupportTicketInput({required this.topic, required this.message});
   final SupportTopic topic;
   final String message;
-  // Reserve room for the UI topic in the API's single message field (max 5000).
-  static const maxMessageLength = 4960;
-  String get requestMessage => '${topic.messagePrefix}${message.trim()}';
+  static const maxMessageLength = 10000;
 }
 
 class SupportScreenshot {
@@ -73,4 +97,14 @@ class SupportScreenshot {
     : bytes = bytes.asUnmodifiableView();
   final String name;
   final Uint8List bytes;
+  static const maxBytes = 5 * 1024 * 1024;
+  String? get contentType {
+    if (bytes.length > maxBytes) return null;
+    return switch (bytes) {
+      [0xff, 0xd8, 0xff, ...] => 'image/jpeg',
+      [137, 80, 78, 71, 13, 10, 26, 10, ...] => 'image/png',
+      [82, 73, 70, 70, _, _, _, _, 87, 69, 66, 80, ...] => 'image/webp',
+      _ => null,
+    };
+  }
 }

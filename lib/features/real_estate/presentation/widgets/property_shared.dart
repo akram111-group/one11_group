@@ -13,21 +13,27 @@ import '../../domain/entities/property.dart';
 import 'property_styles.dart';
 
 class PropertyImage extends StatelessWidget {
-  const PropertyImage({required this.image, this.thumbnail = false, super.key});
+  const PropertyImage({
+    required this.image,
+    this.thumbnail = false,
+    this.fit = BoxFit.cover,
+    super.key,
+  });
   final Uri image;
+  final BoxFit fit;
   final bool thumbnail;
   @override
   Widget build(BuildContext context) => image.scheme == 'asset'
       ? Image.asset(
           image.path,
-          fit: BoxFit.cover,
+          fit: fit,
           width: double.infinity,
           height: double.infinity,
           excludeFromSemantics: true,
         )
       : image.toString().isEmpty
       ? const Center(child: Icon(Icons.image_outlined))
-      : BaseNetworkImage(thumbnail: thumbnail, url: image.toString());
+      : BaseNetworkImage(thumbnail: thumbnail, url: image.toString(), fit: fit);
 }
 
 class PropertyScaffold extends StatelessWidget {
@@ -85,47 +91,34 @@ class PropertyAction extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.white = false,
-    this.selected = false,
     this.size = 20,
-    this.visualSize = 40,
     super.key,
   });
   final String icon, label;
   final VoidCallback? onPressed;
-  final bool white, selected;
-  final double size, visualSize;
+  final bool white;
+  final double size;
   @override
-  Widget build(BuildContext context) => Semantics(
-    toggled: icon.endsWith('save') ? selected : null,
-    child: IconButton(
-      tooltip: label,
-      onPressed: onPressed,
-      padding: EdgeInsets.all(4.0.wMin),
-      constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-      icon: Container(
-        width: visualSize.wMin,
-        height: visualSize.wMin,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: white
-              ? context.colors.white
-              : context.colors.accountCardSurface,
-          border: selected
-              ? Border.all(color: context.colors.gold500, width: 2)
-              : null,
-        ),
-        child: PropertyStyles.icon(
-          context,
-          icon,
-          size: size,
-          directional: icon.endsWith('back'),
-          color: selected
-              ? context.colors.gold500
-              : white
-              ? context.colors.ink900
-              : context.colors.onSurface,
-        ),
+  Widget build(BuildContext context) => IconButton(
+    tooltip: label,
+    onPressed: onPressed,
+    padding: EdgeInsets.all(4.0.wMin),
+    constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+    icon: Container(
+      width: 40.0.wMin,
+      height: 40.0.wMin,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: white ? PropertyStyles.photoShadows(context) : null,
+        color: white ? context.colors.white : context.colors.accountCardSurface,
+      ),
+      child: PropertyStyles.icon(
+        context,
+        icon,
+        size: size,
+        directional: icon.endsWith('back'),
+        color: white ? context.colors.ink900 : context.colors.onSurface,
       ),
     ),
   );
@@ -202,7 +195,7 @@ class PropertyAdvisorCard extends StatelessWidget {
             context,
             'advisor',
             size: 22,
-            color: context.colors.onSurface,
+            color: context.colors.ink900,
           ),
         ),
         SizedBox(width: 12.0.wMin),
@@ -222,7 +215,7 @@ class PropertyAdvisorCard extends StatelessWidget {
                 style: PropertyStyles.text(
                   context,
                   AppTypography.propertyDisclaimer,
-                  color: context.colors.accountSupportingText,
+                  color: PropertyStyles.muted(context),
                 ),
               ),
             ],
@@ -233,7 +226,7 @@ class PropertyAdvisorCard extends StatelessWidget {
           'advisor_chevron',
           size: 16,
           directional: true,
-          color: context.colors.accountSupportingText,
+          color: PropertyStyles.muted(context),
         ),
       ],
     ),

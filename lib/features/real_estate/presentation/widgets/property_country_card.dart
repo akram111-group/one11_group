@@ -16,7 +16,14 @@ class PropertyCountryCard extends StatelessWidget {
   final VoidCallback onPressed;
   @override
   Widget build(BuildContext context) {
-    final prefix = country.id;
+    final prefix = switch (country.id.toLowerCase()) {
+      'ae' || 'uae' => 'uae',
+      'tr' || 'turkiye' => 'turkiye',
+      'it' || 'italy' => 'italy',
+      'es' || 'spain' => 'spain',
+      _ => 'greece',
+    };
+    final count = context.l10n.property_count(country.propertyCount);
     final text = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -26,9 +33,9 @@ class PropertyCountryCard extends StatelessWidget {
         ),
         Text(
           country.currency.isEmpty
-              ? '${context.l10n.property_total_label} · ${PropertyStyles.number(context, country.propertyCount)}'
+              ? count
               : context.l10n.property_country_summary(
-                  PropertyStyles.number(context, country.propertyCount),
+                  count,
                   PropertyStyles.amount(
                     context,
                     country.minimum,
@@ -38,7 +45,7 @@ class PropertyCountryCard extends StatelessWidget {
           style: PropertyStyles.text(
             context,
             AppTypography.propertySupporting,
-            color: context.colors.accountSupportingText,
+            color: PropertyStyles.muted(context),
           ),
         ),
         SizedBox(height: 4.0.hMax),
@@ -61,7 +68,7 @@ class PropertyCountryCard extends StatelessWidget {
                   style: PropertyStyles.text(
                     context,
                     AppTypography.propertyProgramme,
-                    color: context.colors.accentText,
+                    color: context.colors.gold500,
                   ),
                 ),
               ),
@@ -111,20 +118,13 @@ class PropertyCountryCard extends StatelessWidget {
                   SizedBox(width: 14.0.wMin),
                   Expanded(child: text),
                   SizedBox(width: 6.0.wMin),
-                  if (country.id.length == 2)
-                    Icon(
-                      Icons.chevron_right,
-                      size: 18,
-                      color: context.colors.accountSupportingText,
-                    )
-                  else
-                    PropertyStyles.icon(
-                      context,
-                      '${prefix}_chevron',
-                      size: 16,
-                      directional: true,
-                      color: context.colors.accountSupportingText,
-                    ),
+                  PropertyStyles.icon(
+                    context,
+                    '${prefix}_chevron',
+                    size: 16,
+                    directional: true,
+                    color: PropertyStyles.muted(context),
+                  ),
                 ],
               );
             },

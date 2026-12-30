@@ -28,9 +28,9 @@ class AppointmentsList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _group(context, upcoming, past: false),
-        SizedBox(height: 24.0.hMax),
-        _group(context, past, past: true),
+        if (upcoming.isNotEmpty) _group(context, upcoming, past: false),
+        if (upcoming.isNotEmpty && past.isNotEmpty) SizedBox(height: 24.0.hMax),
+        if (past.isNotEmpty) _group(context, past, past: true),
       ],
     );
   }
@@ -53,7 +53,7 @@ class AppointmentsList extends StatelessWidget {
             style: AppointmentsStyles.text(
               context,
               AppTypography.appointmentsDateHeading,
-              color: context.colors.accountSupportingText,
+              color: context.colors.portalSupportingText,
             ),
           ),
         ),
@@ -71,20 +71,6 @@ class AppointmentsList extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (items.isEmpty)
-                Padding(
-                  padding: EdgeInsets.symmetric(vertical: 20.0.hMax),
-                  child: Text(
-                    past
-                        ? context.l10n.appointments_no_past
-                        : context.l10n.appointments_no_upcoming,
-                    style: AppointmentsStyles.text(
-                      context,
-                      AppTypography.appointmentsMetadata,
-                      color: context.colors.accountSupportingText,
-                    ),
-                  ),
-                ),
               for (var index = 0; index < items.length; index++) ...[
                 if (index > 0)
                   Divider(

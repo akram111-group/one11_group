@@ -66,7 +66,12 @@ class _ApplicationAnswerScreenState extends State<ApplicationAnswerScreen> {
       return;
     }
     if (!_appointment && _text.text.trim().isEmpty) {
-      _showReview(false, error: l.task_required);
+      _showReview(
+        false,
+        error: widget.task.responseType == TaskResponseType.select
+            ? l.app_select_option
+            : l.task_required,
+      );
       return;
     }
     if (!send) {
@@ -223,6 +228,27 @@ class _ApplicationAnswerScreenState extends State<ApplicationAnswerScreen> {
                                               style: context.bodyLarge,
                                             ),
                                           ],
+                                  ),
+                                )
+                              else if (widget.task.responseType ==
+                                  TaskResponseType.select)
+                                RadioGroup<String>(
+                                  groupValue: _text.text,
+                                  onChanged: (value) {
+                                    if (value != null) {
+                                      setState(() => _text.text = value);
+                                    }
+                                  },
+                                  child: Column(
+                                    children: [
+                                      for (final choice in widget.task.choices)
+                                        RadioListTile<String>(
+                                          value: rtl ? choice.ar : choice.en,
+                                          title: Text(
+                                            rtl ? choice.ar : choice.en,
+                                          ),
+                                        ),
+                                    ],
                                   ),
                                 )
                               else

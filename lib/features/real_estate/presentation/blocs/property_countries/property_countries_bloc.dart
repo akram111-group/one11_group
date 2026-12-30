@@ -24,17 +24,17 @@ class PropertyCountriesBloc
   final Configuration configuration;
 
   @override
-  String get storagePrefix => 'property-countries.v1.';
+  String get storagePrefix => 'property-countries.v2.';
   @override
   String get id => configuration.baseUrl;
 
   @override
   PropertyCountriesState? fromJson(Map<String, dynamic> json) =>
-      PropertyCountriesSuccessful.fromJson(json);
+      PropertyCountriesSuccessful.fromJson(json, id);
 
   @override
   Map<String, dynamic>? toJson(PropertyCountriesState state) =>
-      state is PropertyCountriesSuccessful ? state.toJson() : null;
+      state is PropertyCountriesSuccessful ? state.toJson(id) : null;
 
   int _requestRevision = 0;
 

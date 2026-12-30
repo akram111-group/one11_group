@@ -211,7 +211,7 @@ class _PaymentDetailState extends State<_PaymentDetail> {
                           style: PaymentsStyles.text(
                             context,
                             AppTypography.paymentsDetailReference,
-                            color: context.colors.accountSupportingText,
+                            color: context.colors.portalSupportingText,
                           ),
                         ),
                         SizedBox(height: 24.0.hMax),
@@ -320,7 +320,7 @@ class _InvoiceApplication extends StatelessWidget {
                     style: PaymentsStyles.text(
                       context,
                       AppTypography.paymentsApplicationCaption,
-                      color: context.colors.accountSupportingText,
+                      color: context.colors.portalSupportingText,
                     ),
                   ),
                   Text(

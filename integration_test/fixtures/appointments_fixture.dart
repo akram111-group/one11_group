@@ -22,6 +22,7 @@ class AppointmentsFixtureClock extends AppointmentsClock {
 
 class AppointmentsFixture implements AppointmentsRepository {
   final content = AppointmentsDesignContent();
+  List<Appointment>? listItems;
   Failure? monthFailure, dayFailure, listFailure;
   int monthCalls = 0, dayCalls = 0, listCalls = 0;
   Future<Either<Failure, AppointmentMonth>> Function(DateTime)? monthHandler;
@@ -55,7 +56,9 @@ class AppointmentsFixture implements AppointmentsRepository {
     bool refresh = false,
   }) async {
     listCalls++;
-    return listFailure == null ? Right(content.all) : Left(listFailure!);
+    return listFailure == null
+        ? Right(listItems ?? content.all)
+        : Left(listFailure!);
   }
 
   @override

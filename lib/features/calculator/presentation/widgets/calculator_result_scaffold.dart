@@ -102,7 +102,7 @@ class CalculatorResultScaffold extends StatelessWidget {
                                   style: CalculatorStyles.text(
                                     context,
                                     AppTypography.calculatorResultHeader,
-                                    color: context.colors.accountSupportingText,
+                                    color: CalculatorStyles.muted(context),
                                   ),
                                 ),
                               ),

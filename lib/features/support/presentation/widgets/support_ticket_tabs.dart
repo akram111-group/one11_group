@@ -63,7 +63,11 @@ class SupportTicketTabs extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: SupportStyles.text(
                     context,
-                    AppTypography.supportTab,
+                    AppTypography.supportTab.copyWith(
+                      fontWeight: history == value
+                          ? FontWeight.w600
+                          : FontWeight.w500,
+                    ),
                     color: history == value
                         ? context.colors.onSurface
                         : SupportStyles.muted(context),

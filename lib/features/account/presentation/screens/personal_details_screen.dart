@@ -10,6 +10,7 @@ import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
 import '../../../../core/theme/typography_tokens.dart';
+import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
@@ -21,7 +22,9 @@ import '../blocs/personal_details/personal_details_bloc.dart';
 import '../ui-models/personal_details_input.dart';
 import '../widgets/account_editor_scaffold.dart';
 import '../widgets/account_styles.dart';
+import '../widgets/delete_account_dialog.dart';
 import '../widgets/personal_details_form.dart';
+import '../widgets/personal_details_styles.dart';
 
 @RoutePage()
 class PersonalDetailsScreen extends StatelessWidget {
@@ -188,13 +191,46 @@ class _PersonalDetailsViewState extends State<_PersonalDetailsView> {
           ),
           builder: (context, form, _) => AccountEditorScaffold(
             onBack: () => context.router.maybePop(),
-            body: PersonalDetailsForm(
-              form: form,
-              details: data,
-              photo: _photo,
-              onPhoto: _pickPhoto,
-              busy: busy,
-              pickingPhoto: _pickingPhoto,
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PersonalDetailsForm(
+                  form: form,
+                  details: data,
+                  photo: _photo,
+                  onPhoto: _pickPhoto,
+                  busy: busy,
+                  pickingPhoto: _pickingPhoto,
+                ),
+                const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  key: const ValueKey('details-delete-account'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(54),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    foregroundColor: context.colors.accountDeletion,
+                    side: BorderSide(
+                      color: context.colors.accountDeletion.withAlpha(0x80),
+                    ),
+                    textStyle: AccountStyles.text(
+                      context,
+                      AppTypography.accountRow,
+                    ).copyWith(fontSize: 14.5, fontWeight: FontWeight.w600),
+                  ),
+                  onPressed: busy || _pickingPhoto
+                      ? null
+                      : () => DeleteAccountDialog.show(context),
+                  icon: PersonalDetailsStyles.icon(
+                    context,
+                    Assets.icons.svg.accountDetails.trash,
+                    size: 18,
+                    color: context.colors.accountDeletion,
+                  ),
+                  label: Text(context.l10n.details_delete),
+                ),
+              ],
             ),
             footer: SizedBox(
               width: double.infinity,

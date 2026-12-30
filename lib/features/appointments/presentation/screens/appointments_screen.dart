@@ -28,6 +28,7 @@ import '../widgets/appointments_list.dart';
 import '../widgets/appointments_styles.dart';
 import '../widgets/appointments_view_tabs.dart';
 import 'appointment_booking_screen.dart';
+import 'appointment_schedule_screen.dart';
 
 @RoutePage()
 class AppointmentsScreen extends StatefulWidget {
@@ -139,6 +140,19 @@ class _AppointmentsViewState extends State<_AppointmentsView>
     _booking = true;
     final calendar = context.read<AppointmentsBloc>();
     try {
+      if (original == null) {
+        final existing = await AppointmentScheduleScreen.open(
+          context,
+          selected: calendar.state.selectedDay,
+          onSubmitted: (day) {
+            if (mounted) {
+              if (widget.listView) _view(false);
+              calendar.add(AppointmentsDayRequested(day));
+            }
+          },
+        );
+        if (!mounted || existing != true) return;
+      }
       final result = await AppointmentBookingScreen.open(
         context,
         selected: calendar.state.selectedDay,
@@ -300,6 +314,20 @@ class _AppointmentsViewState extends State<_AppointmentsView>
                                   ),
                           ),
                         )
+                      else if (widget.listView &&
+                          !widget.guest &&
+                          state.list.data?.isEmpty == true)
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: Padding(
+                            padding: EdgeInsets.only(
+                              bottom: MediaQuery.paddingOf(context).bottom,
+                            ),
+                            child: BaseEmptyWidget(
+                              message: context.l10n.appointments_list_empty,
+                            ),
+                          ),
+                        )
                       else
                         SliverToBoxAdapter(
                           child: Padding(
@@ -372,7 +400,7 @@ class _AppointmentsViewState extends State<_AppointmentsView>
             style: AppointmentsStyles.text(
               context,
               AppTypography.appointmentsDateHeading,
-              color: context.colors.accountSupportingText,
+              color: context.colors.portalSupportingText,
             ),
           ),
         ),

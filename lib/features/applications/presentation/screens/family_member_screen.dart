@@ -87,7 +87,9 @@ class _FamilyMemberState extends State<FamilyMemberScreen> {
     final l = context.l10n;
     setState(() => _busy = true);
     try {
-      final file = await getIt<ApplicationFilePicker>().pick();
+      final file = await getIt<ApplicationFilePicker>().pick(
+        maxBytes: widget.repo.fileLimit,
+      );
       if (!_active || file == null) return;
       final bytes = _files.fold<int>(
         widget.otherBytes + file.bytes.length,
@@ -100,7 +102,7 @@ class _FamilyMemberState extends State<FamilyMemberScreen> {
         _files.add(file);
       }
     } on Exception {
-      _error = l.intake_file_error;
+      _error = l.app_file_limit(widget.repo.fileLimitMb);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -260,7 +262,7 @@ class _FamilyMemberState extends State<FamilyMemberScreen> {
                                 ),
                               if (_link.text.trim().isEmpty) ...[
                                 Text(
-                                  l.intake_file_help,
+                                  l.app_file_limit(widget.repo.fileLimitMb),
                                   style: context.bodySmall,
                                 ),
                                 OutlinedButton.icon(

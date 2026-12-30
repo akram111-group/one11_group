@@ -19,6 +19,7 @@ import 'package:one11_group/features/applications/domain/entities/application.da
 import 'package:one11_group/features/applications/domain/repositories/applications_repository.dart';
 import 'package:one11_group/features/auth/presentation/screens/sign_in_screen.dart';
 import 'package:one11_group/injection.dart';
+import 'package:one11_group/core/presentation/widgets/base_svg_icon.dart';
 import 'helpers/auth_harness.dart';
 
 class RepositorySpy extends DesignApplicationsRepository {
@@ -328,6 +329,142 @@ void main() {
       }
     },
   );
+  testWidgets('Owner stays a compact neutral dropdown with the selected name', (
+    tester,
+  ) async {
+    await open(tester);
+    final owner = find.byKey(const ValueKey('applications-owner'));
+    ButtonStyle ownerStyle() => tester.widget<TextButton>(owner).style!;
+    final initial = ownerStyle().backgroundColor!.resolve({});
+    final inactive = tester
+        .widget<TextButton>(
+          find.descendant(
+            of: find.byKey(const ValueKey('applications-filter-completed')),
+            matching: find.byType(TextButton),
+          ),
+        )
+        .style!;
+    expect(initial, inactive.backgroundColor!.resolve({}));
+    expect(
+      ownerStyle().padding!.resolve({})!.vertical,
+      lessThan(inactive.padding!.resolve({})!.vertical),
+    );
+    expect(
+      ownerStyle().overlayColor!.resolve({WidgetState.pressed}),
+      Colors.transparent,
+    );
+    expect(
+      find.descendant(of: owner, matching: find.text('All')),
+      findsOneWidget,
+    );
+    await tap(tester, 'applications-owner');
+    await tap(tester, 'applications-owner-design-ahmed');
+    expect(ownerStyle().backgroundColor!.resolve({}), initial);
+    expect(
+      find.descendant(of: owner, matching: find.text('Owner')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: owner, matching: find.text('Ahmed Al Mansoori')),
+      findsOneWidget,
+    );
+    await tap(tester, 'applications-owner');
+    await tap(tester, 'applications-owner-all');
+    expect(
+      find.descendant(of: owner, matching: find.text('All')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
+    'only Figma filters are shown, All keeps every backend badge and reopened record',
+    (tester) async {
+      final repo = RepositorySpy()..response = Completer();
+      ApplicationRecord record(ApplicationStatus status) => ApplicationRecord(
+        id: status.name,
+        title: 'Case ${status.name}',
+        arabicTitle: 'طلب',
+        status: status,
+        owner: DesignApplicationsRepository.ahmed,
+        submitted: DateTime.utc(2026),
+        type: 'Individual',
+        arabicType: 'فردي',
+        note: '',
+        arabicNote: '',
+      );
+      const labels = {
+        ApplicationStatus.inProgress: 'In progress',
+        ApplicationStatus.submitted: 'Submitted',
+        ApplicationStatus.completed: 'Completed',
+        ApplicationStatus.rejected: 'Not approved',
+        ApplicationStatus.unknown: 'Status unavailable',
+      };
+      await open(tester, repository: repo);
+      repo.response!.complete(Right(labels.keys.map(record).toList()));
+      await tester.pumpAndSettle();
+      final tabs = find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key as ValueKey<String>).value.startsWith(
+              'applications-filter-',
+            ),
+      );
+      expect(
+        tester.widgetList(tabs).map((w) => (w.key as ValueKey<String>).value),
+        [
+          'applications-filter-all',
+          'applications-filter-inProgress',
+          'applications-filter-actionNeeded',
+          'applications-filter-submitted',
+          'applications-filter-completed',
+        ],
+      );
+      for (final entry in labels.entries) {
+        final card = find.byKey(ValueKey('application-${entry.key.name}'));
+        await reveal(tester, card);
+        expect(
+          find.descendant(of: card, matching: find.text(entry.value)),
+          findsWidgets,
+        );
+      }
+      final scroll = find
+          .descendant(
+            of: find.byKey(const ValueKey('applications-screen')),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      tester.state<ScrollableState>(scroll).position.jumpTo(0);
+      await tester.pumpAndSettle();
+      for (final name in ['inProgress', 'submitted', 'completed']) {
+        await tap(tester, 'applications-filter-$name');
+        expect(find.text('1 application'), findsOneWidget);
+        expect(find.byKey(ValueKey('application-$name')), findsOneWidget);
+      }
+      expect(repo.calls, 1);
+      await tap(tester, 'applications-filter-completed');
+      repo.response = Completer()
+        ..complete(Right([record(ApplicationStatus.inProgress)]));
+      await tester
+          .widget<RefreshIndicator>(
+            find.descendant(
+              of: find.byKey(const ValueKey('applications-screen')),
+              matching: find.byType(RefreshIndicator),
+            ),
+          )
+          .onRefresh();
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('applications-filter-completed')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('application-inProgress')),
+        findsOneWidget,
+      );
+      expect(find.text('1 application'), findsOneWidget);
+    },
+  );
+
   testWidgets('status and owner filters derive counts and preserve selection', (
     tester,
   ) async {
@@ -510,6 +647,21 @@ void main() {
     await tap(tester, 'applications-start');
     expect(find.byKey(const ValueKey('services-screen')), findsOneWidget);
     expect(find.byKey(const ValueKey('home-navigation-bar')), findsOneWidget);
+  });
+  testWidgets('Documents and Fees center the icon and label as a group', (
+    tester,
+  ) async {
+    await open(tester, detail: true);
+    for (final name in ['documents', 'fees']) {
+      final button = find.byKey(ValueKey('application-$name'));
+      final icon = find.descendant(
+        of: button,
+        matching: find.byType(BaseSvgIcon),
+      );
+      final label = find.descendant(of: button, matching: find.byType(Text));
+      final group = tester.getRect(icon).expandToInclude(tester.getRect(label));
+      expect(group.center.dx, closeTo(tester.getCenter(button).dx, 1));
+    }
   });
   testWidgets('detail sign out clears customer data immediately', (
     tester,

@@ -16,7 +16,11 @@ final class CalculatorEstimateLoading extends CalculatorEstimateState {
 }
 
 final class CalculatorEstimateSuccessful extends CalculatorEstimateState {
-  const CalculatorEstimateSuccessful(CalculatorEstimateOutcome super.data);
+  const CalculatorEstimateSuccessful(
+    CalculatorEstimateOutcome super.data, {
+    this.optionIndex = 0,
+  });
+  final int optionIndex;
 }
 
 final class CalculatorEstimateFailure extends CalculatorEstimateState {

@@ -237,6 +237,37 @@ void main() {
   );
 
   test(
+    'calculator selects reference countries by name and code, retaining API IDs',
+    () async {
+      final repo = getIt<CalculatorRepository>();
+      http.handler = (r) async => json(
+        r.path.endsWith('programs')
+            ? [
+                {'id': 5, 'en_country_name': 'Other'},
+                {'id': 9, 'en_country_name': 'Saint Kitts and Nevis'},
+              ]
+            : [
+                {
+                  'id': 81,
+                  'name': 'UAE',
+                  'nationality': 'UAE',
+                  'alpha2Code': 'AE',
+                },
+              ],
+      );
+      final catalogue = (await repo.getCatalogue()).getOrElse(
+        () => fail('catalogue'),
+      );
+      expect(catalogue.defaultId, '9');
+      final options = (await repo.getApplicantOptions(
+        '9',
+      )).getOrElse(() => fail('nationality'));
+      expect(options.initialNationalityId, '81');
+      expect(options.nationalities.single.name, 'United Arab Emirates');
+      expect(options.nationalities.single.searchAlias, 'UAE');
+    },
+  );
+  test(
     'calculator requires ages, serializes relationships and reads costs or rejection',
     () async {
       final repo = getIt<CalculatorRepository>();
@@ -377,6 +408,112 @@ void main() {
       expect((await repo.getProperty('../other')).isLeft(), isTrue);
     },
   );
+  test(
+    'property thumbnails and detail reuse the public file URL for the same photo',
+    () async {
+      const path = 'property_photos/park 6.png';
+      const property = {
+        'id': 7,
+        'slug': 'curve-park',
+        'title_en': 'Curve Park',
+        'country': {'code': 'gr', 'name_en': 'Greece'},
+      };
+      http.handler = (r) async => r.path == 'properties'
+          ? json({
+              'current_page': 1,
+              'last_page': 1,
+              'data': [
+                {
+                  ...property,
+                  'photo': {
+                    'url': path,
+                    'full_url': 'https://bucket.example.invalid/cover.png',
+                  },
+                },
+              ],
+            })
+          : json({
+              'success': true,
+              'data': {
+                ...property,
+                'photos': [
+                  {'url': path, 'full_url': null},
+                ],
+              },
+            });
+      final repo = getIt<RealEstateRepository>();
+      final country = (await repo.getCountries())
+          .getOrElse(() => fail('countries'))
+          .single;
+      expect(country.image.path, '/api/open-file');
+      expect(country.image.queryParameters, {'file': path});
+      final listing = (await repo.getProperties(
+        'gr',
+      )).getOrElse(() => fail('properties'));
+      final detail = (await repo.getProperty(
+        'curve-park',
+      )).getOrElse(() => fail('detail'));
+      expect(listing.properties.single.images.single, country.image);
+      expect(detail.property.images.single, country.image);
+    },
+  );
+  test(
+    'public property cards have one cover, details have a gallery',
+    () async {
+      final repo = getIt<RealEstateRepository>();
+      const photo = {'full_url': 'https://example.com/property.jpg'};
+      const property = {
+        'id': 7,
+        'title_en': 'Example',
+        'country': {'code': 'gr', 'name_en': 'Greece'},
+        'price': '250000.00',
+        'photo': photo,
+      };
+      http.handler = (r) async {
+        if (r.path == 'properties') {
+          return json({
+            'current_page': 1,
+            'last_page': 1,
+            'data': [
+              {...property, 'id': 6, 'slug': 'no-cover', 'photo': null},
+              property,
+            ],
+          });
+        }
+        return json({
+          'success': true,
+          'data': {
+            ...property,
+            'slug': 'example',
+            'price_on_application': '1',
+            'photos': [
+              photo,
+              photo,
+              {'full_url': 'https://example.com/second.jpg'},
+            ],
+          },
+        });
+      };
+      final country = (await repo.getCountries())
+          .getOrElse(() => fail('countries'))
+          .single;
+      expect(country.image.toString(), photo['full_url']);
+      final listing = (await repo.getProperties(
+        'gr',
+      )).getOrElse(() => fail('properties'));
+      final card = listing.properties.last;
+      expect(card.id, '7');
+      expect(card.images, hasLength(1));
+      expect(card.sourcePhotoCount, isNull);
+      final detail = (await repo.getProperty(
+        card.id,
+      )).getOrElse(() => fail('detail'));
+      expect(http.requests.last.path, 'properties/7');
+      expect(detail.property.sourcePhotoCount, 2);
+      expect(detail.property.price, isNull);
+      expect((await repo.getProperty('8')).isLeft(), isTrue);
+    },
+  );
   const record = {
     'id': 91,
     'created_at': '2026-01-04T08:00:00Z',
@@ -455,7 +592,7 @@ void main() {
         () => fail('list'),
       );
       expect(applications.single.reference, 'X123');
-      expect(applications.single.status, ApplicationStatus.approved);
+      expect(applications.single.status, ApplicationStatus.inProgress);
       expect((await repo.getApplication('77')).isLeft(), isTrue);
       expect(http.requests.where((r) => r.path == 'applications/77'), isEmpty);
       final item = (await repo.getApplication(
@@ -464,6 +601,66 @@ void main() {
       expect(item.title, 'Attestation');
       for (final r in http.requests) {
         expect(r.headers['Authorization'], 'Bearer fixture-only');
+      }
+    },
+  );
+  test(
+    'application list and details honor all documented statuses, including reopening',
+    () async {
+      await signIn();
+      final repo = getIt<ApplicationsRepository>();
+      for (final (raw, expected) in [
+        ('pending', ApplicationStatus.submitted),
+        ('approved', ApplicationStatus.inProgress),
+        ('underreview', ApplicationStatus.inProgress),
+        ('inprogress', ApplicationStatus.inProgress),
+        ('completed', ApplicationStatus.completed),
+        ('inprogress', ApplicationStatus.inProgress),
+        ('unapprove', ApplicationStatus.rejected),
+        ('future-value', ApplicationStatus.unknown),
+        (null, ApplicationStatus.unknown),
+      ]) {
+        final application = {
+          ...record,
+          'status': raw,
+          'fname': 'Main',
+          'lname': 'Applicant',
+          'comment': raw == 'unapprove'
+              ? '<b>Rescan passport</b>'
+              : 'Internal comment',
+          // This flag is an internal assignment request, not client action.
+          'is_pending_request': 1,
+        };
+        http.handler = (r) async => switch (r.path) {
+          'profile' => profile('Client'),
+          'applications' => json({
+            'data': [
+              {
+                'id': 61,
+                'applicationUsers': [
+                  {'application': application, 'user_id': 61},
+                ],
+              },
+            ],
+          }),
+          'applications/91' => json({'data': application}),
+          'whitepages/91' => json({
+            'data': {'id': 91, 'whitepages': []},
+          }),
+          _ => fail('Unexpected path'),
+        };
+        final list = (await repo.getApplications()).getOrElse(
+          () => fail('List $raw'),
+        );
+        final detail = (await repo.getApplication(
+          '91',
+        )).getOrElse(() => fail('Detail $raw'));
+        for (final item in [list.single, detail]) {
+          expect(item.status, expected, reason: 'status $raw');
+          expect(item.owner.id, '61');
+          expect(item.applicantLabel(false), 'Main Applicant');
+          expect(item.note, raw == 'unapprove' ? 'Rescan passport' : '');
+        }
       }
     },
   );

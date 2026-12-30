@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +28,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
   tearDown(resetInjection);
+  late GlobalKey preview;
   final resetToken = List.filled(60, 'A').join();
   Future<AccountSecurityFixture> open(
     WidgetTester tester,
@@ -35,7 +39,7 @@ void main() {
     ThemeMode theme = ThemeMode.light,
   }) async {
     late AccountSecurityFixture fixture;
-    await pumpAuthApp(
+    preview = await pumpAuthApp(
       tester,
       route: AccountSecurityRoute(action: action, initialToken: token),
       language: language,
@@ -106,6 +110,36 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('password editor shows labels and submits from one footer', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(393, 852);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await open(tester, AccountSecurityAction.password);
+    expect(find.text('Update your password'), findsOneWidget);
+    expect(find.text('Update'), findsOneWidget);
+    await enter(tester, 'security-old-password', 'OldPass123');
+    await enter(tester, 'security-new-password', 'NewPass123');
+    await tester.tap(field('security-confirm-password'));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('The values must match.'), findsNothing);
+    expect(find.text('The passwords do not match.'), findsNothing);
+    if (const bool.fromEnvironment('SAVE_DETAILS_PREVIEWS')) {
+      await tester.runAsync(() async {
+        final boundary =
+            preview.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary;
+        final image = await boundary.toImage();
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+        final file = File('tmp/personal-details-review/password.png');
+        await file.parent.create(recursive: true);
+        await file.writeAsBytes(bytes!.buffer.asUint8List());
+        image.dispose();
+      });
+    }
+  });
   testWidgets(
     'password change validates, keeps wrong-current-password retryable and submits own credentials',
     (tester) async {

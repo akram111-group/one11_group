@@ -15,6 +15,7 @@ void main() {
     tester,
   ) async {
     final fixture = await startFixtureApp();
+    await tester.pumpAndSettle();
     await fixture.signIn();
     final settings = getIt<SettingsBloc>();
     final language = settings.language, theme = settings.themeMode;
@@ -61,7 +62,7 @@ void main() {
               ),
             ],
           ),
-        ]),
+        ], updateExistingRoutes: false),
       );
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('payments-screen')), findsOneWidget);

@@ -4,9 +4,11 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
+import 'package:one11_group/core/presentation/blocs/bloc_storage.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/core/presentation/widgets/buttons/base_elevated_button.dart';
 import 'package:one11_group/features/calculator/domain/entities/calculator_applicant.dart';
@@ -272,7 +274,129 @@ void main() {
     });
     await open(tester, PropertyDetailRoute(propertyId: 'example'));
     expect(find.text('Sample home'), findsOneWidget);
+    expect(find.text('Greece, Greece'), findsNothing);
+    expect(find.text('Greece'), findsWidgets);
     expect(find.byKey(const ValueKey('property-photos')), findsNothing);
+  });
+  for (final language in [LanguageEnum.english, LanguageEnum.arabic]) {
+    testWidgets(
+      'real estate selects a country without inventory in $language',
+      (tester) async {
+        final arabic = language == LanguageEnum.arabic;
+        adapter.handler = (r) async => json({
+          'current_page': 1,
+          'last_page': 1,
+          'data': [
+            if (r.queryParameters['country'] == null)
+              {
+                'id': 7,
+                'title_en': 'Home',
+                'country': {
+                  'code': 'gr',
+                  'name_en': 'Greece',
+                  'name_ar': 'اليونان',
+                },
+              },
+          ],
+        });
+        HydratedBloc.storage = MemoryBlocStorage();
+        addTearDown(() async {
+          await HydratedBloc.storage.close();
+          HydratedBloc.storage = null;
+        });
+        await open(tester, const RealEstateRoute(), language: language);
+        await tap(tester, 'property-search');
+        final search = find.byKey(const ValueKey('selection-search'));
+        await tester.enterText(search, 'Greece');
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('property-choice-gr')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('property-choice-GR')), findsNothing);
+        await tester.enterText(search, arabic ? 'UAE' : 'الامارات');
+        await tester.pumpAndSettle();
+        expect(
+          adapter.requests.where((r) => r.path == 'properties'),
+          hasLength(1),
+        );
+        await tap(tester, 'property-choice-AE');
+        expect(adapter.requests.last.queryParameters['country'], 'AE');
+        expect(
+          find.textContaining(
+            arabic ? 'الإمارات العربية المتحدة' : 'United Arab Emirates',
+          ),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('property-filter-all')), findsNothing);
+        expect(
+          find.byKey(const ValueKey('property-filters-button')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('property-country-picker')),
+          findsNothing,
+        );
+        expect(find.text('0 properties'), findsNothing);
+        expect(
+          find.byKey(const ValueKey('property-empty-advisor')),
+          findsOneWidget,
+        );
+        await tap(tester, 'property-empty-action');
+        expect(
+          find.byKey(const ValueKey('property-country-picker')),
+          findsOneWidget,
+        );
+        await tester.enterText(search, 'Greece');
+        await tester.pumpAndSettle();
+        await tap(tester, 'property-choice-gr');
+        expect(adapter.requests.last.queryParameters['country'], 'gr');
+        await tap(tester, 'property-back');
+        expect(
+          find.byKey(const ValueKey('property-country-gr')),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets('real estate keeps a missing currency separate from the amount', (
+    tester,
+  ) async {
+    adapter.handler = (r) async => json({
+      'current_page': 1,
+      'last_page': 1,
+      'data': [
+        {
+          'id': 7,
+          'slug': 'example',
+          'title_en': 'Example home',
+          'country': {'code': 'gr', 'name_en': 'Greece'},
+          'price': '250000.00',
+          'property_type': 'AP',
+          'community': {'name_en': 'Athens'},
+        },
+      ],
+    });
+    HydratedBloc.storage = MemoryBlocStorage();
+    addTearDown(() async {
+      await HydratedBloc.storage.close();
+      HydratedBloc.storage = null;
+    });
+    await open(tester, const RealEstateRoute());
+    expect(find.text('1 property'), findsOneWidget);
+    await tap(tester, 'property-country-gr');
+    expect(find.text('1 property'), findsOneWidget);
+    expect(find.text('250,000'), findsOneWidget);
+    expect(find.text('Currency unspecified'), findsOneWidget);
+    expect(find.text('Residency eligible'), findsNothing);
+    await tap(tester, 'property-filter-rent');
+    expect(find.text('0 properties'), findsOneWidget);
+    expect(find.text('No matching properties'), findsOneWidget);
+    expect(find.byKey(const ValueKey('property-empty-advisor')), findsNothing);
+    await tap(tester, 'property-empty-action');
+    expect(find.text('Example home'), findsOneWidget);
   });
   const app = {
     'id': 91,
@@ -304,6 +428,70 @@ void main() {
     }),
     _ => json({}),
   };
+  testWidgets('client status counts and account Owner filter are local', (
+    tester,
+  ) async {
+    const statuses = [
+      'approved',
+      'underreview',
+      'inprogress',
+      'unapprove',
+      'pending',
+      'completed',
+    ];
+    adapter.handler = (r) async => r.path == 'applications'
+        ? json({
+            'data': [
+              {
+                'id': 1,
+                'application_users': [
+                  for (final (index, status) in statuses.indexed)
+                    {
+                      'user_id': 1,
+                      'application': {
+                        ...app,
+                        'id': 91 + index,
+                        'app_sub_id': 'X$index',
+                        'fname': 'Applicant $index',
+                        'status': status,
+                      },
+                    },
+                ],
+              },
+            ],
+          })
+        : applicationResponse(r);
+    await open(
+      tester,
+      const HomeRoute(children: [ApplicationsRoute()]),
+      client: true,
+    );
+    expect(find.text('6 applications'), findsOneWidget);
+    await tap(tester, 'applications-filter-inProgress');
+    expect(find.text('3 applications'), findsOneWidget);
+    expect(find.text('Applicant 0'), findsOneWidget);
+    await tap(tester, 'applications-owner');
+    await tap(tester, 'applications-owner-1');
+    expect(find.text('3 applications'), findsOneWidget);
+    await tap(tester, 'applications-filter-actionNeeded');
+    expect(find.text('0 applications'), findsNothing);
+    expect(find.text('Action summary unavailable'), findsOneWidget);
+    await tap(tester, 'applications-filter-all');
+    expect(find.text('6 applications'), findsOneWidget);
+    expect(
+      adapter.requests.where((r) => r.path == 'applications'),
+      hasLength(1),
+    );
+    expect(
+      adapter.requests.where(
+        (r) =>
+            r.path.startsWith('whitepages/') ||
+            r.path.startsWith('applications/'),
+      ),
+      isEmpty,
+    );
+  });
+
   testWidgets('My Applications displays reference and navigates by API id', (
     tester,
   ) async {

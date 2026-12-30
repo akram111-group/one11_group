@@ -26,4 +26,16 @@ class CalculatorCatalogue {
   }) : programmes = List.unmodifiable(programmes);
   final List<CalculatorProgramme> programmes;
   final String? initialProgrammeId;
+
+  // Use the same default for freshly loaded and hydrated public catalogues.
+  String? get defaultId {
+    if (initialProgrammeId != null) return initialProgrammeId;
+    for (final programme in programmes) {
+      final name = programme.name.trim().toLowerCase();
+      if (name == 'saint kitts and nevis' || name == 'st kitts & nevis') {
+        return programme.id;
+      }
+    }
+    return programmes.firstOrNull?.id;
+  }
 }

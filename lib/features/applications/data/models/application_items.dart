@@ -3,7 +3,10 @@ import '../../domain/entities/application.dart';
 
 bool _enabled(Object? value) => value == true || value == 1 || value == '1';
 
-List<ApplicationDocument> applicationDocuments(ApiRow item) {
+List<ApplicationDocument> applicationDocuments(
+  ApiRow item, {
+  String? familyRoot,
+}) {
   final documents =
       item['application_documents'] ?? item['applicationDocuments'];
   if (documents == null) return const [];
@@ -47,6 +50,10 @@ List<ApplicationDocument> applicationDocuments(ApiRow item) {
         plainText(doc['comment']),
         id: positiveId(doc['id']),
         storagePath: safe ? storage : null,
+        familyRoot: familyRoot,
+        transfer: _enabled(doc['iswetransfer']),
+        shipment: stringField(doc['shipment']),
+        tracking: stringField(doc['tracking_number']?.toString()),
       ),
     );
   }

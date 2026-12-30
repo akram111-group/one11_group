@@ -62,7 +62,10 @@ class FamilyMemberDraft {
         last.isEmpty &&
         birth == null &&
         (files.isNotEmpty
-            ? link.isEmpty && files.every((file) => file.valid)
+            ? link.isEmpty &&
+                  files.every(
+                    (file) => file.validFor(ApplicationFile.maxIntakeBytes),
+                  )
             : validLink(link));
   }
 }

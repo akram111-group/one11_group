@@ -46,18 +46,28 @@ class CalculatorRepositoryImpl extends BaseRepositoryImpl
   ) => request(() async {
     final choices = rows(apiBody(await remote.nationalities()));
     final nationalities = <CalculatorNationality>[];
+    String? initialNationalityId;
     for (final c in choices) {
       final label = stringField(c['nationality'], stringField(c['name']));
       if (label.isEmpty) continue;
+      final id = positiveId(c['id']).toString();
+      final isUae = c['alpha2Code'] == 'AE';
+      if (isUae) initialNationalityId = id;
       nationalities.add(
         CalculatorNationality(
-          positiveId(c['id']).toString(),
-          label,
-          stringField(c['ar_nationality'], label),
+          id,
+          isUae ? 'United Arab Emirates' : label,
+          isUae
+              ? 'الإمارات العربية المتحدة'
+              : stringField(c['ar_nationality'], label),
+          searchAlias: isUae ? label : null,
         ),
       );
     }
-    return CalculatorApplicantOptions(nationalities: nationalities);
+    return CalculatorApplicantOptions(
+      nationalities: nationalities,
+      initialNationalityId: initialNationalityId,
+    );
   });
 
   @override

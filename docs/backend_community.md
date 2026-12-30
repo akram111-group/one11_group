@@ -5,8 +5,9 @@
 The [updated membership form](community_modal.md) opens from Home or Account.
 The prototype links Join to [Chats](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/?node-id=1106-8510).
 Chat remains deferred. A confirmed join closes the sheet and refreshes the
-calling screen. The copy avoids promises about proximity and visible profile
-fields that the API does not establish.
+calling screen. The description follows Figma layer 1106:1454 in English
+and Arabic. “Near you” refers to the selected community. The app does not
+request location permission or send coordinates when joining.
 
 ## Endpoints and payloads
 

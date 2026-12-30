@@ -13,7 +13,7 @@ import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/core/presentation/widgets/buttons/base_elevated_button.dart';
 import 'package:one11_group/core/utils/assets_generated/assets.gen.dart';
 import 'package:one11_group/core/utils/launcher_utils.dart';
-import 'package:one11_group/features/account/data/services/profile_photo_picker.dart';
+import 'package:one11_group/core/utils/media_picker_utils.dart';
 import 'package:one11_group/features/account/domain/entities/profile_photo_upload.dart';
 import 'package:one11_group/features/auth/presentation/screens/sign_in_screen.dart';
 import 'package:one11_group/features/support/domain/entities/support_ticket.dart';
@@ -49,7 +49,7 @@ class _Launcher extends LauncherUtils {
 }
 
 class _ScreenshotPicker extends SupportScreenshotPicker {
-  _ScreenshotPicker(super.picker);
+  _ScreenshotPicker(super.media);
   SupportScreenshot? result;
   Exception? error;
   @override
@@ -404,7 +404,10 @@ void main() {
           .onPressed,
       isNull,
     );
-    await tester.enterText(message(), List.filled(4961, 'x').join());
+    await tester.enterText(
+      message(),
+      List.filled(SupportTicketInput.maxMessageLength + 1, 'x').join(),
+    );
     await tester.pumpAndSettle();
     expect(
       tester
@@ -447,10 +450,7 @@ void main() {
       await tester.tap(detail);
       await tester.pumpAndSettle();
       expect(find.text('We are checking this.'), findsOneWidget);
-      expect(
-        find.text('Support replies and updates appear here.'),
-        findsOneWidget,
-      );
+      expect(find.text('Send a Message'), findsOneWidget);
       expect(find.byType(EditableText).hitTestable(), findsNothing);
       await getIt<AuthBloc>().signOut();
       await tester.pumpAndSettle();
@@ -497,6 +497,55 @@ void main() {
     repo.submitFailure = null;
     await submit(tester);
     expect(repo.submissions, 2);
+  });
+  testWidgets('503 keeps the screenshot and draft when checking My tickets', (
+    tester,
+  ) async {
+    final repo = await open(tester);
+    repo.submitFailure = const ServerFailure(
+      errorCode: ServerErrorCode.serverError,
+      statusCode: 503,
+    );
+    final image = await rootBundle.load(Assets.icons.png.account.avatar.path);
+    final picker = _ScreenshotPicker(getIt<MediaPickerUtils>())
+      ..result = SupportScreenshot(
+        name: 'screen.png',
+        bytes: image.buffer.asUint8List(),
+      );
+    await getIt.unregister<SupportScreenshotPicker>();
+    getIt.registerSingleton<SupportScreenshotPicker>(picker);
+    await fill(tester);
+    for (final key in [
+      'support-add-screenshot',
+      'support-open-ticket',
+      'support-tab-history',
+      'support-tab-new',
+    ]) {
+      final target = find.byKey(ValueKey(key));
+      await reveal(tester, target);
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+    expect(repo.submissions, 1);
+    expect(repo.lastScreenshot?.name, 'screen.png');
+    expect(find.text('screen.png'), findsOneWidget);
+    expect(
+      find.textContaining('We couldn’t confirm the screenshot upload'),
+      findsOneWidget,
+    );
+    expect(
+      tester.widget<EditableText>(message()).controller.text,
+      'Please help me upload my document.',
+    );
+    final remove = find.byKey(const ValueKey('support-remove-screenshot'));
+    await reveal(tester, remove);
+    await tester.tap(remove);
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('We couldn’t confirm the screenshot upload'),
+      findsNothing,
+    );
+    expect(repo.submissions, 1);
   });
   testWidgets('history supports failed load, retry and confirmed empty state', (
     tester,
@@ -564,7 +613,7 @@ void main() {
   });
   testWidgets('screenshot cancel, validation, add and removal', (tester) async {
     final repo = await open(tester);
-    final picker = _ScreenshotPicker(getIt<ProfilePhotoPicker>());
+    final picker = _ScreenshotPicker(getIt<MediaPickerUtils>());
     await getIt.unregister<SupportScreenshotPicker>();
     getIt.registerSingleton<SupportScreenshotPicker>(picker);
     final add = find.byKey(const ValueKey('support-add-screenshot'));
@@ -607,7 +656,7 @@ void main() {
     expect(repo.submissions, 0);
   });
   testWidgets(
-    'contact actions use configured destinations; missing links are explained',
+    'contact actions distinguish direct WhatsApp from the CMS channel',
     (tester) async {
       final launcher = _Launcher();
       await open(tester, launcher: launcher, guest: true);
@@ -617,11 +666,18 @@ void main() {
         await tester.tap(button);
         await tester.pumpAndSettle();
       }
-      expect(launcher.calls, ['tel:+97143851115', 'mailto:info@111group.ae']);
-      expect(
-        find.text('This contact link is not available yet.'),
-        findsOneWidget,
+      final channel = find.byKey(
+        const ValueKey('support-social-whatsappChannel'),
       );
+      await reveal(tester, channel);
+      await tester.tap(channel);
+      await tester.pumpAndSettle();
+      expect(launcher.calls, [
+        'tel:+97143851115',
+        'mailto:info@111group.ae',
+        'https://wa.me/97143851115',
+        'https://whatsapp.com/channel/example',
+      ]);
     },
   );
   testWidgets('keyboard keeps Open ticket reachable', (tester) async {

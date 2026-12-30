@@ -1,10 +1,9 @@
 part of 'support_tickets_bloc.dart';
 
 sealed class SupportTicketsState {
-  const SupportTicketsState([this.data]);
-
-  final List<SupportTicket>? data;
-  Failure? get failure => null;
+  const SupportTicketsState([this.page]);
+  final SupportTicketPage? page;
+  List<SupportTicket>? get data => page?.tickets;
 }
 
 final class SupportTicketsInitial extends SupportTicketsState {
@@ -12,20 +11,23 @@ final class SupportTicketsInitial extends SupportTicketsState {
 }
 
 final class SupportTicketsLoading extends SupportTicketsState {
-  const SupportTicketsLoading([super.data]);
+  const SupportTicketsLoading([super.page]);
 }
 
 final class SupportTicketsSuccessful extends SupportTicketsState {
-  const SupportTicketsSuccessful(List<SupportTicket> super.data);
+  const SupportTicketsSuccessful(SupportTicketPage super.page);
 }
 
-final class SupportTicketsFailure extends SupportTicketsState {
-  const SupportTicketsFailure(this.failure, [super.data]);
+final class SupportTicketsLoadingMore extends SupportTicketsSuccessful {
+  const SupportTicketsLoadingMore(super.page);
+}
 
-  @override
+final class SupportTicketsMoreFailure extends SupportTicketsSuccessful {
+  const SupportTicketsMoreFailure(super.page, this.failure);
   final Failure failure;
 }
 
-final class SupportTicketsEmpty extends SupportTicketsSuccessful {
-  const SupportTicketsEmpty() : super(const []);
+final class SupportTicketsFailure extends SupportTicketsState {
+  const SupportTicketsFailure(this.failure, [super.page]);
+  final Failure failure;
 }

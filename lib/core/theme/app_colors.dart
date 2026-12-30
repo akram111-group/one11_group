@@ -246,10 +246,16 @@ class AppColors extends ColorScheme {
 
   Color get accountCardSurface =>
       brightness == Brightness.light ? gray100 : warmGray800;
+  Color get accountDeletion =>
+      brightness == Brightness.light ? const Color(0xFFE5484D) : error;
+  Color get accountSheetOutline =>
+      brightness == Brightness.light ? const Color(0xFFD9D9DB) : warmGray600;
   Color get accountToggleTrack =>
       brightness == Brightness.light ? gray100 : warmGray700;
   Color get accountSupportingText =>
       brightness == Brightness.light ? gray700 : warmGray200;
+  Color get portalSupportingText =>
+      brightness == Brightness.light ? gray500 : warmGray200;
   Color get accentText => brightness == Brightness.light ? gold900 : gold500;
 
   // Home surfaces use the existing palette with explicit light/dark separation.

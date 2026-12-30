@@ -23,10 +23,14 @@ class AccountEditorScaffold extends StatelessWidget {
     this.bottomGap = 36,
     this.backLabel,
     this.backButtonKey,
+    this.backIcon,
+    this.backInset = 20,
     super.key,
   });
   final String? title, description, backLabel;
   final Key? backButtonKey;
+  final Widget? backIcon;
+  final double backInset;
   final double headerGap, descriptionGap, bodyGap, footerGap, bottomGap;
   final Widget body;
   final Widget? footer;
@@ -69,7 +73,9 @@ class AccountEditorScaffold extends StatelessWidget {
                           ),
                         ),
                         Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 20.0.wMin),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: backInset.wMin,
+                          ),
                           child: Align(
                             alignment: AlignmentDirectional.centerStart,
                             child: IconButton(
@@ -91,12 +97,14 @@ class AccountEditorScaffold extends StatelessWidget {
                                   color: context.colors.accountCardSurface,
                                   shape: BoxShape.circle,
                                 ),
-                                child: PersonalDetailsStyles.icon(
-                                  context,
-                                  Assets.icons.svg.accountDetails.back,
-                                  directional: true,
-                                  color: context.colors.onSurface,
-                                ),
+                                child:
+                                    backIcon ??
+                                    PersonalDetailsStyles.icon(
+                                      context,
+                                      Assets.icons.svg.accountDetails.back,
+                                      directional: true,
+                                      color: context.colors.onSurface,
+                                    ),
                               ),
                             ),
                           ),

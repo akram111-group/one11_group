@@ -149,7 +149,7 @@ class _AppointmentCalendarState extends State<AppointmentCalendar> {
                                   style: AppointmentsStyles.text(
                                     context,
                                     AppTypography.appointmentsWeekday,
-                                    color: context.colors.accountSupportingText,
+                                    color: context.colors.portalSupportingText,
                                   ),
                                 ),
                               ),
@@ -201,7 +201,10 @@ class _AppointmentCalendarState extends State<AppointmentCalendar> {
         : context.l10n.appointments_next_month,
     onPressed: enabled ? () => widget.onMonth(previous ? -1 : 1) : null,
     constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-    padding: EdgeInsets.all(6.0.wMin),
+    padding: EdgeInsets.zero,
+    alignment: previous
+        ? AlignmentDirectional.centerStart
+        : AlignmentDirectional.centerEnd,
     icon: Container(
       width: 36.0.wMin,
       height: 36.0.wMin,

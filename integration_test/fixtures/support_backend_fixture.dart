@@ -44,7 +44,7 @@ class SupportBackendFixture implements HttpClientAdapter {
     await getIt.unregister<SupportRepository>();
     getIt.registerSingleton<SupportRepository>(
       SupportRepositoryImpl(
-        SupportRemoteDataSource(fixture.dio, _Config()),
+        SupportRemoteDataSourceImpl(fixture.dio, _Config()),
         getIt<AuthBloc>(),
         AccountDesignFixture(),
       ),
@@ -59,46 +59,38 @@ class SupportBackendFixture implements HttpClientAdapter {
     Future<void>? cancel,
   ) async {
     requests.add(request);
-    Object data;
-    if (request.method == 'POST') {
+    final creating = request.method == 'POST';
+    final listing = !creating && request.path == 'mobile/support/tickets';
+    if (creating) {
       final input = request.data as Map;
-      final ticket = <String, dynamic>{
+      tickets.add({
         'id': 42 + tickets.length,
-        'ticket_number': 'CT-20261221-ABC${123 + tickets.length}',
-        'name': input['name'],
-        'message': input['message'],
+        'source': 'mobile',
+        'user_id': 101,
+        'topic': input['topic'],
+        'body': input['body'],
         'status': 'open',
         'created_at': '2026-12-21T09:12:00Z',
-        'comment': null,
-        'comments': <Object>[],
-      };
-      tickets.add(ticket);
-      data = ticket;
-    } else if (request.path.endsWith('/comments')) {
-      data = [
-        {
-          'id': 7,
-          'contact_us_ticket_id': int.parse(request.path.split('/')[2]),
-          'comment': 'We are checking this.',
-          'created_at': '2026-12-21T10:05:00Z',
-          'user': {'name': 'Support'},
-        },
-      ];
-    } else if (request.path == 'contact-us/tickets') {
-      data = tickets;
-    } else {
-      data = tickets.singleWhere(
-        (ticket) => ticket['ticket_number'] == request.path.split('/').last,
-      );
+        'has_screenshot': false,
+      });
     }
     return ResponseBody.fromString(
       jsonEncode({
-        'message': request.method == 'POST'
-            ? 'Ticket created successfully.'
-            : '',
-        'data': data,
+        if (listing) ...{
+          'current_page': 1,
+          'last_page': 1,
+          'per_page': 20,
+          'total': tickets.length,
+        },
+        'data': listing
+            ? tickets.reversed.toList()
+            : creating
+            ? tickets.last
+            : tickets.singleWhere(
+                (t) => t['id'].toString() == request.path.split('/').last,
+              ),
       }),
-      200,
+      creating ? 201 : 200,
       headers: {
         Headers.contentTypeHeader: ['application/json'],
       },

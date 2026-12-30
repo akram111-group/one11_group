@@ -78,7 +78,7 @@ class AppointmentItem extends StatelessWidget {
             style: AppointmentsStyles.text(
               context,
               AppTypography.appointmentsMetadata,
-              color: context.colors.accountSupportingText,
+              color: context.colors.portalSupportingText,
             ),
           ),
         ],
@@ -150,7 +150,7 @@ class AppointmentItem extends StatelessWidget {
     final monthStyle = AppointmentsStyles.text(
       context,
       AppTypography.appointmentsBadgeMonth,
-      color: context.colors.accountSupportingText,
+      color: context.colors.portalSupportingText,
     );
     final dayStyle = AppointmentsStyles.text(
       context,

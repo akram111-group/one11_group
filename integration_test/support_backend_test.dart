@@ -48,7 +48,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(
           find.byKey(const ValueKey('support-add-screenshot')),
-          findsNothing,
+          findsOneWidget,
         );
         Future<void> tap(Finder finder) async {
           await tester.ensureVisible(finder);
@@ -78,8 +78,8 @@ void main() {
         await tap(find.byKey(const ValueKey('support-open-ticket')));
         expect(fixture.tickets, hasLength(1));
         expect(fixture.requests.where((r) => r.method == 'POST').single.data, {
-          'name': 'Angel Test',
-          'message': '[Topic: Technical issue]\nUpload fails.',
+          'topic': 'technical_issue',
+          'body': 'Upload fails.',
         });
         await tester.pump(const Duration(seconds: 5));
         await tester.pumpAndSettle();
@@ -87,18 +87,14 @@ void main() {
           'ticket-history-${arabic ? 'ar-dark' : 'en'}',
         );
         await tap(find.byKey(const ValueKey('support-view-42')));
-        expect(find.text('We are checking this.'), findsOneWidget);
+        expect(find.text('Upload fails.'), findsOneWidget);
         expect(
-          fixture.requests.any(
-            (r) => r.path == 'contact-us/tickets/CT-20261221-ABC123',
-          ),
+          fixture.requests.any((r) => r.path == 'mobile/support/tickets/42'),
           isTrue,
         );
         expect(
-          fixture.requests.any(
-            (r) => r.path == 'contact-us/tickets/42/comments',
-          ),
-          isTrue,
+          fixture.requests.any((r) => r.path.endsWith('/comments')),
+          isFalse,
         );
         expect(
           fixture.requests.every(

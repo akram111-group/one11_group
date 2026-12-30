@@ -72,46 +72,34 @@ void main() {
       }
       expect(fixture.requests, 0);
       await fixture.signIn();
-      await open();
-      expect(
-        find.byKey(const ValueKey('safety-box-pin-required')),
-        findsOneWidget,
-      );
-      expect(find.byKey(const ValueKey('safety-box-sign-in')), findsNothing);
-      await binding.takeScreenshot('safety-box-$platform-pin-required');
-      await tester.tap(find.byKey(const ValueKey('safety-box-go-to-account')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('account-screen')), findsOneWidget);
-      await binding.takeScreenshot('safety-box-$platform-account');
-      await tester.tap(find.byKey(const ValueKey('home-nav-home')));
+      Future<void> openVault() async {
+        await tester.tap(find.byKey(const ValueKey('home-safety-box')));
+        await tester.pumpAndSettle();
+        expect(find.byType(SafetyBoxSheet), findsNothing);
+        expect(router.current.name, SaveBoxRoute.name);
+      }
+
+      await openVault();
+      expect(find.byKey(const ValueKey('pin-new')), findsOneWidget);
+      await binding.takeScreenshot('safety-box-$platform-pin-setup');
+      await router.maybePopTop();
       await tester.pumpAndSettle();
       fixture.failure = const ServerFailure(errorCode: ServerErrorCode.timeout);
-      await open();
+      await openVault();
       expect(find.byType(BaseErrorWidget), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('safety-box-pin-required')),
-        findsNothing,
-      );
+      expect(find.byKey(const ValueKey('pin-new')), findsNothing);
       fixture.failure = null;
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('safety-box-pin-required')),
-        findsOneWidget,
-      );
-      await tester.tap(find.byKey(const ValueKey('safety-box-close')));
+      expect(find.byKey(const ValueKey('pin-new')), findsOneWidget);
+      await router.maybePopTop();
       await tester.pumpAndSettle();
       fixture.status = SafetyBoxPinStatus.configured;
-      await open();
-      expect(
-        find.byKey(const ValueKey('safety-box-pin-required')),
-        findsNothing,
-      );
-      expect(
-        find.byKey(const ValueKey('safety-box-go-to-account')),
-        findsNothing,
-      );
-      await tester.tap(find.byKey(const ValueKey('safety-box-close')));
+      await openVault();
+      expect(find.byKey(const ValueKey('save-box-pin')), findsOneWidget);
+      expect(find.byKey(const ValueKey('save-box-upload')), findsNothing);
+      await binding.takeScreenshot('safety-box-$platform-pin-entry');
+      await router.maybePopTop();
       await tester.pumpAndSettle();
       await getIt<AuthBloc>().signOut();
       settings.add(SettingsThemeChanged(ThemeMode.dark));

@@ -79,7 +79,7 @@ abstract final class AppTypography {
     letterSpacing: -.08,
   );
   static const propertyDetailTitle = TextStyle(
-    fontSize: 18,
+    fontSize: 19,
     fontWeight: FontWeight.w700,
     height: 1.375,
     letterSpacing: -.08,
@@ -391,19 +391,19 @@ abstract final class AppTypography {
     letterSpacing: -.08,
   );
 
-  static const appointmentsTitle = TextStyle(
+  static const portalTitle = TextStyle(
     fontSize: 26,
     fontWeight: FontWeight.w700,
     height: 1.25,
     letterSpacing: -0.26,
   );
-  static const appointmentsDescription = TextStyle(
+  static const portalDescription = TextStyle(
     fontSize: 14.5,
     fontWeight: FontWeight.w300,
     height: 1.5,
     letterSpacing: -0.08,
   );
-  static const appointmentsTab = TextStyle(
+  static const portalFilter = TextStyle(
     fontSize: 13.5,
     fontWeight: FontWeight.w600,
     height: 1.5,

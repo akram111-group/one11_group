@@ -160,14 +160,16 @@ void main() {
       expect(spain, findsOneWidget);
       countries.jumpTo(0);
       await tester.pumpAndSettle();
+      await tap(tester, 'property-search');
+      expect(find.byKey(const ValueKey('property-choice-AF')), findsOneWidget);
       await tester.enterText(find.byType(EditableText), 'Athens');
       await tester.pumpAndSettle();
       expect(
-        find.byKey(const ValueKey('property-country-greece')),
+        find.byKey(const ValueKey('property-choice-greece')),
         findsOneWidget,
       );
-      expect(find.byKey(const ValueKey('property-country-uae')), findsNothing);
-      await tap(tester, 'property-country-greece');
+      expect(find.byKey(const ValueKey('property-choice-uae')), findsNothing);
+      await tap(tester, 'property-choice-greece');
       expect(
         find.byType(PropertyCard, skipOffstage: false).evaluate().length,
         lessThan(4),
@@ -209,37 +211,26 @@ void main() {
       expect(await listings(tester), {'curve-park-6', 'acropolis-apartment'});
     },
   );
-  testWidgets(
-    'save state persists and synchronizes between listing and detail',
-    (tester) async {
-      await open(tester, section: 'listing');
-      await tap(tester, 'property-save-curve-park-6');
-      expect(
-        (await getIt<PropertyBookmarksRepository>().getSaved()).getOrElse(
-          () => {},
-        ),
-        contains('curve-park-6'),
-      );
-      await tap(tester, 'property-open-curve-park-6');
-      await tap(tester, 'property-detail-save');
-      await tap(tester, 'property-back');
-      expect(
-        (await getIt<PropertyBookmarksRepository>().getSaved()).getOrElse(
-          () => {},
-        ),
-        isEmpty,
-      );
-    },
-  );
+  testWidgets('listing and detail have no favorite action and retain sharing', (
+    tester,
+  ) async {
+    await open(tester, section: 'listing');
+    expect(
+      find.byKey(const ValueKey('property-save-curve-park-6')),
+      findsNothing,
+    );
+    await tap(tester, 'property-open-curve-park-6');
+    expect(find.byKey(const ValueKey('property-detail-save')), findsNothing);
+    expect(find.byKey(const ValueKey('property-share')), findsOneWidget);
+    await tap(tester, 'property-back');
+    expect(find.byType(PropertyCard), findsWidgets);
+  });
   testWidgets(
     'other countries and properties do not borrow Greek inventory or descriptions',
     (tester) async {
       await open(tester, section: 'listing', id: 'uae');
       expect(find.byType(PropertyCard), findsNothing);
-      expect(
-        find.text('No matching properties are available here yet.'),
-        findsOneWidget,
-      );
+      expect(find.text('No properties available'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.runAsync(resetInjection);
       await open(tester, section: 'detail', id: 'sea-view-villa');
@@ -247,6 +238,53 @@ void main() {
       expect(find.text('About this property'), findsNothing);
     },
   );
+  testWidgets('multiple listing images swipe without navigating until tapped', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      section: 'listing',
+      repository: EstateSpy(_GalleryContent()),
+    );
+    final cover = find.byKey(const ValueKey('property-open-curve-park-6'));
+    await tester.fling(cover, const Offset(-300, 0), 500);
+    await tester.pumpAndSettle();
+    final position = tester
+        .state<ScrollableState>(
+          find.descendant(of: cover, matching: find.byType(Scrollable)),
+        )
+        .position;
+    expect(position.pixels, closeTo(position.viewportDimension, .01));
+    await tester.tap(cover);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('property-hero-photos')), findsOneWidget);
+  });
+
+  testWidgets('Arabic photo order follows the interface direction', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      section: 'detail',
+      repository: EstateSpy(_GalleryContent()),
+      language: LanguageEnum.arabic,
+    );
+    final hero = find.byKey(const ValueKey('property-hero-photos'));
+    final pager = find.descendant(of: hero, matching: find.byType(PageView));
+    await tester.fling(hero, const Offset(300, 0), 500);
+    await tester.pumpAndSettle();
+    expect(tester.widget<PageView>(pager).controller!.page, 1);
+    await tap(tester, 'property-photos');
+    final gallery = find.descendant(
+      of: find.byType(Dialog),
+      matching: find.byType(PageView),
+    );
+    expect(tester.widget<PageView>(gallery).controller!.page, 1);
+    await tester.tap(find.byType(CloseButton));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('gallery opens on the photo selected in the hero', (
     tester,
   ) async {
@@ -267,7 +305,27 @@ void main() {
       find.descendant(of: find.byType(Dialog), matching: find.byType(PageView)),
     );
     expect(page.controller!.page, 1);
+    final gallery = find.byType(Dialog);
+    final fullPhoto = find.descendant(
+      of: gallery,
+      matching: find.byType(Image),
+    );
+    expect(tester.widget<Image>(fullPhoto.first).fit, BoxFit.contain);
+    await tester.fling(
+      find.descendant(of: gallery, matching: find.byType(PageView)),
+      const Offset(-300, 0),
+      500,
+    );
+    await tester.pumpAndSettle();
+    expect(page.controller!.page, 2);
+    expect(find.text('3 / 4'), findsOneWidget);
     await tester.tap(find.byType(CloseButton).first);
+    await tester.pumpAndSettle();
+    expect(find.text('3 / 4'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('property-hero-photos')));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsOneWidget);
+    await tester.tap(find.byType(CloseButton));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
@@ -378,6 +436,7 @@ void main() {
           for (final section in [
             'countries',
             'listing',
+            'empty',
             'detail',
             'gallery',
             'filters',
@@ -397,9 +456,10 @@ void main() {
                   tester,
                   section: section == 'gallery'
                       ? 'detail'
-                      : section == 'filters'
+                      : section == 'filters' || section == 'empty'
                       ? 'listing'
                       : section,
+                  id: section == 'empty' ? 'uae' : null,
                   language: language,
                   theme: theme,
                 );
@@ -413,9 +473,20 @@ void main() {
                   expect(tester.takeException(), isNull);
                   return;
                 }
-                final scroll = position(tester, section);
+                final scroll = position(
+                  tester,
+                  section == 'empty' ? 'listing' : section,
+                );
                 scroll.jumpTo(scroll.maxScrollExtent);
                 await tester.pumpAndSettle();
+                if (section == 'empty') {
+                  expect(
+                    find
+                        .byKey(const ValueKey('property-empty-advisor'))
+                        .hitTestable(),
+                    findsOneWidget,
+                  );
+                }
                 if (section == 'detail') {
                   expect(
                     find

@@ -13,6 +13,8 @@ import '../../../../core/utils/locale_utils.dart';
 import '../../../../injection.dart';
 import '../../domain/entities/support_ticket.dart';
 import '../blocs/support_ticket_details/support_ticket_details_bloc.dart';
+import '../../../account/presentation/widgets/account_avatar.dart';
+import 'support_reply_bar.dart';
 import 'support_styles.dart';
 import 'support_ticket_badge.dart';
 
@@ -82,6 +84,9 @@ class _TicketThread extends StatelessWidget {
     builder: (context, state) {
       final bloc = context.read<SupportTicketDetailsBloc>();
       final ticket = state.data;
+      final inlineComposer =
+          MediaQuery.sizeOf(context).height < 480 ||
+          MediaQuery.textScalerOf(context).scale(14) > 24;
       void reload() => bloc.add(SupportTicketDetailsRequested(reference));
       return Column(
         children: [
@@ -104,18 +109,30 @@ class _TicketThread extends StatelessWidget {
                 child: SingleChildScrollView(
                   key: const ValueKey('support-ticket-detail-scroll'),
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: EdgeInsets.fromLTRB(
-                    24.0.wMin,
-                    17.0.hMax,
-                    24.0.wMin,
-                    32.0.hMax,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          24.0.wMin,
+                          17.0.hMax,
+                          24.0.wMin,
+                          13.0.hMax,
+                        ),
+                        child: SupportTicketDetailsContent(ticket: ticket),
+                      ),
+                      if (inlineComposer) const SupportReplyBar(),
+                    ],
                   ),
-                  child: SupportTicketDetailsContent(ticket: ticket),
                 ),
               ),
               _ => const Center(child: CircularProgressIndicator.adaptive()),
             },
           ),
+          if (!inlineComposer &&
+              ticket != null &&
+              state is! SupportTicketDetailsFailure)
+            const SupportReplyBar(),
         ],
       );
     },
@@ -135,7 +152,7 @@ class _TicketHeader extends StatelessWidget {
     final data = ticket;
     final compact = _compactHeader(context);
     return Padding(
-      padding: EdgeInsetsDirectional.fromSTEB(16.0.wMin, 4, 20.0.wMin, 4),
+      padding: EdgeInsetsDirectional.fromSTEB(16.0.wMin, 0, 20.0.wMin, 0),
       child: Row(
         children: [
           IconButton(
@@ -169,7 +186,7 @@ class _TicketHeader extends StatelessWidget {
                   child: Text(
                     data == null || compact
                         ? context.l10n.support_ticket_details
-                        : '#${data.reference}',
+                        : '#${data.displayReference}',
                     textDirection: data == null || compact
                         ? null
                         : TextDirection.ltr,
@@ -221,7 +238,7 @@ class SupportTicketDetailsContent extends StatelessWidget {
       children: [
         if (compact) ...[
           Text(
-            '#${ticket.reference}',
+            '#${ticket.displayReference}',
             textDirection: TextDirection.ltr,
             style: SupportStyles.text(context, AppTypography.supportRowTitle),
           ),
@@ -261,6 +278,8 @@ class SupportTicketDetailsContent extends StatelessWidget {
           message: ticket.message,
           date: ticket.createdAt,
           mine: true,
+          ticket: ticket,
+          attachment: ticket.hasScreenshot ? _Screenshot(ticket: ticket) : null,
         ),
         if (ticket.staffNote case final note?)
           _MessageCard(
@@ -269,22 +288,14 @@ class SupportTicketDetailsContent extends StatelessWidget {
           ),
         for (final comment in ticket.comments)
           _MessageCard(
-            sender: comment.author ?? context.l10n.support_reply_author,
+            sender: comment.mine
+                ? context.l10n.support_you
+                : comment.author ?? context.l10n.support_reply_author,
+            mine: comment.mine,
+            ticket: ticket,
             message: comment.message,
             date: comment.createdAt,
           ),
-        if (ticket.staffNote == null && ticket.comments.isEmpty)
-          Text(
-            context.l10n.support_no_replies,
-            style: caption,
-            textAlign: TextAlign.center,
-          ),
-        SizedBox(height: 10.0.hMax),
-        Text(
-          context.l10n.support_read_only_replies,
-          style: caption,
-          textAlign: TextAlign.center,
-        ),
       ],
     );
   }
@@ -296,10 +307,14 @@ class _MessageCard extends StatelessWidget {
     required this.message,
     this.date,
     this.mine = false,
+    this.ticket,
+    this.attachment,
   });
   final String sender, message;
   final DateTime? date;
   final bool mine;
+  final SupportTicket? ticket;
+  final Widget? attachment;
 
   @override
   Widget build(BuildContext context) {
@@ -310,9 +325,7 @@ class _MessageCard extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.r16.r),
         color: mine
-            ? (context.theme.brightness == Brightness.light
-                  ? colors.homeSelectedSurface
-                  : colors.gold900)
+            ? SupportStyles.messageBackground(context)
             : colors.accountCardSurface,
       ),
       child: Column(
@@ -327,22 +340,23 @@ class _MessageCard extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  CircleAvatar(
-                    radius: 14.0.wMin,
-                    backgroundColor: mine ? colors.surface : colors.warmGray800,
-                    child: mine
-                        ? Icon(
-                            Icons.person_outline,
-                            size: 17.0.wMin,
-                            color: colors.onSurface,
-                          )
-                        : SupportStyles.icon(
-                            context,
-                            Assets.icons.svg.support.staff,
-                            size: 15,
-                            color: colors.gold500,
-                          ),
-                  ),
+                  if (mine)
+                    AccountAvatar(
+                      name: ticket?.authorName ?? '',
+                      avatar: ticket?.avatar,
+                      size: 28,
+                    )
+                  else
+                    CircleAvatar(
+                      radius: 14.0.wMin,
+                      backgroundColor: colors.warmGray800,
+                      child: SupportStyles.icon(
+                        context,
+                        Assets.icons.svg.support.staff,
+                        size: 15,
+                        color: colors.gold500,
+                      ),
+                    ),
                   SizedBox(width: 8.0.wMin),
                   Flexible(
                     child: Text(
@@ -375,8 +389,113 @@ class _MessageCard extends StatelessWidget {
               AppTypography.supportTab.copyWith(fontWeight: FontWeight.w400),
             ),
           ),
+          if (attachment != null) ...[
+            SizedBox(height: 8.0.hMax),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: attachment,
+            ),
+          ],
         ],
       ),
+    );
+  }
+}
+
+class _Screenshot extends StatelessWidget {
+  const _Screenshot({required this.ticket});
+  final SupportTicket ticket;
+
+  @override
+  Widget build(BuildContext context) {
+    final bloc = context.watch<SupportTicketDetailsBloc>();
+    final state = bloc.state;
+    final image = state is SupportScreenshotLoaded ? state.image : null;
+    final bytes = image?.bytes.length ?? ticket.screenshotBytes;
+    final filename = ticket.screenshotName;
+    final label = [
+      if (filename != null && filename.isNotEmpty)
+        filename
+      else
+        context.l10n.support_view_screenshot,
+      if (bytes != null) '${(bytes / 1024).ceil()} KB',
+    ].join(' · ');
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Material(
+          color: context.colors.surface,
+          borderRadius: BorderRadius.circular(12),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: const ValueKey('support-view-screenshot'),
+            onTap: image != null || state is SupportScreenshotLoading
+                ? null
+                : () => bloc.add(SupportTicketScreenshotRequested()),
+            child: Padding(
+              padding: EdgeInsetsDirectional.fromSTEB(
+                11.0.wMin,
+                9,
+                13.0.wMin,
+                9,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (state is SupportScreenshotLoading)
+                    const SizedBox.square(
+                      dimension: 19,
+                      child: CircularProgressIndicator.adaptive(strokeWidth: 2),
+                    )
+                  else
+                    SupportStyles.icon(
+                      context,
+                      Assets.icons.svg.support.ticketImage,
+                      size: 19,
+                      color: context.theme.brightness == Brightness.light
+                          ? SupportStyles.replyGold
+                          : context.colors.gold500,
+                    ),
+                  SizedBox(width: 9.0.wMin),
+                  Flexible(
+                    child: Text(
+                      label,
+                      textDirection: LocaleUtils.estimateTextDirection(label),
+                      style: SupportStyles.text(
+                        context,
+                        AppTypography.supportTopic.copyWith(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (state is SupportScreenshotFailure)
+          Text(context.l10n.support_screenshot_error),
+        if (image != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: InteractiveViewer(
+                child: Image.memory(
+                  image.bytes,
+                  fit: BoxFit.contain,
+                  cacheWidth: 1200,
+                  semanticLabel: context.l10n.support_view_screenshot,
+                  errorBuilder: (_, _, _) =>
+                      Text(context.l10n.support_screenshot_error),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

@@ -66,6 +66,22 @@ class ApplicationIntakeRepository extends BaseRepositoryImpl {
     );
   }
 
+  int _fileLimit = ApplicationFile.limit;
+  int get fileLimit => _fileLimit;
+  String get fileLimitMb => (_fileLimit / (1024 * 1024)).toStringAsFixed(
+    _fileLimit % (1024 * 1024) == 0 ? 0 : 2,
+  );
+
+  Future<int> _uploadLimit() async {
+    try {
+      final limits = row(await _read('service-form/upload-limits'));
+      final bytes = positiveId(limits['max_upload_size_bytes']);
+      return bytes > attachmentLimit ? attachmentLimit : bytes;
+    } on Exception {
+      return ApplicationFile.limit;
+    }
+  }
+
   Future<Either<Failure, IntakeOptions>> load(PublicService service) =>
       request(() async {
         final applicant = await _profile();
@@ -74,7 +90,12 @@ class ApplicationIntakeRepository extends BaseRepositoryImpl {
           throw const FormatException();
         }
         final id = positiveId(data['id']);
+        final limit = service == PublicService.attestation
+            ? _uploadLimit()
+            : null;
         final countries = rows(await _read('program-calculator/nationality'));
+        if (limit != null) _fileLimit = await limit;
+        if (!current) throw const FormatException();
         final names = <String, String>{};
         for (final c in countries) {
           final name = stringField(c['name']),
@@ -159,7 +180,7 @@ class ApplicationIntakeRepository extends BaseRepositoryImpl {
   /// Non-biometric forms have no idempotency key. Only an explicit 422
   /// validation response allows a repeat submission from this form.
   bool get checkBeforeRetry => _sent;
-  static const attachmentLimit = 30 * 1024 * 1024;
+  static const attachmentLimit = ApplicationFile.maxIntakeBytes;
 
   // A null family means individual intake. A selected but empty family
   // cannot silently become an individual application.
@@ -193,7 +214,10 @@ class ApplicationIntakeRepository extends BaseRepositoryImpl {
         final total =
             files.fold<int>(0, (n, f) => n + f.bytes.length) +
             members.fold<int>(0, (n, m) => n + m.bytes);
-        if (total > attachmentLimit) {
+        if (total > attachmentLimit ||
+            members
+                .expand((member) => member.files)
+                .any((file) => !file.validFor(_fileLimit))) {
           throw const FormatException('Attachment limit');
         }
         final values = <String, String>{
@@ -215,6 +239,7 @@ class ApplicationIntakeRepository extends BaseRepositoryImpl {
           final birth = draft.birth;
           if (birth == null ||
               !adultOn(birth, today) ||
+              draft.transferLink.isNotEmpty ||
               files.isNotEmpty ||
               _destination != draft.destination ||
               _questions == null ||
@@ -232,9 +257,14 @@ class ApplicationIntakeRepository extends BaseRepositoryImpl {
           if (!ApplicationDraft.types.contains(draft.attestationType) ||
               (family == null &&
                   !ApplicationDraft.packages.contains(draft.package)) ||
-              files.isEmpty ||
-              files.any((f) => !f.valid)) {
+              (files.isEmpty
+                  ? !FamilyMemberDraft.validLink(draft.transferLink)
+                  : draft.transferLink.isNotEmpty) ||
+              files.any((f) => !f.validFor(_fileLimit))) {
             throw const FormatException();
+          }
+          if (draft.transferLink.isNotEmpty) {
+            values['wetransfer'] = draft.transferLink;
           }
           values['documentAttestationType'] = draft.attestationType!;
           values['documentAttestationPackage'] = draft.package!;
@@ -257,7 +287,12 @@ class ApplicationIntakeRepository extends BaseRepositoryImpl {
         final body = FormData.fromMap(values);
         void attach(String prefix, List<ApplicationFile> attachments) {
           for (final (index, file) in attachments.indexed) {
-            body.files.add(MapEntry('${prefix}files$index', file.multipart()));
+            body.files.add(
+              MapEntry(
+                '${prefix}files$index',
+                file.multipart(maxBytes: _fileLimit),
+              ),
+            );
           }
         }
 

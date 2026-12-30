@@ -29,10 +29,7 @@ class CalculatorProgrammeCard extends StatelessWidget {
       height: 125.0.hMax,
       color: context.colors.accountCardSurface,
       alignment: Alignment.center,
-      child: Icon(
-        Icons.image_outlined,
-        color: context.colors.accountSupportingText,
-      ),
+      child: Icon(Icons.image_outlined, color: CalculatorStyles.muted(context)),
     );
     return Semantics(
       button: true,
@@ -123,12 +120,18 @@ class CalculatorProgrammeCard extends StatelessWidget {
                                 ),
                               ),
                               SizedBox(height: 2.0.hMax),
-                              Text(
-                                category,
-                                style: CalculatorStyles.text(
-                                  context,
-                                  AppTypography.calculatorProgrammeDescription,
-                                  color: context.colors.accountSupportingText,
+                              Padding(
+                                padding: EdgeInsetsDirectional.only(
+                                  end: 4.0.wMin,
+                                ),
+                                child: Text(
+                                  category,
+                                  style: CalculatorStyles.text(
+                                    context,
+                                    AppTypography
+                                        .calculatorProgrammeDescription,
+                                    color: CalculatorStyles.muted(context),
+                                  ),
                                 ),
                               ),
                               if (price.isNotEmpty) SizedBox(height: 6.0.hMax),

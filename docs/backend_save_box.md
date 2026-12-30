@@ -4,10 +4,13 @@ Sources: supplied `02.03 - Save Box PIN Dialog` and `02.04 - Save Box` collectio
 Uses protected Retrofit endpoints, repositories, Blocs and the existing shared
 PIN field, theme, English/Arabic localization and Home introduction sheet.
 
+The [updated mobile section](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/-Updated--111-Group-App-UI-Improvement-4--Copy-?node-id=1106-5311) covers PIN setup, verification, files and sheets.
+
 ## Flow and contracts
 
-- Home checks PIN presence through authenticated profile data. Missing PIN
-  routes to Account setup. Configured PIN opens the protected Save Box route.
+- Home opens the protected Safety Box screen directly after authentication.
+  Profile data determines whether to show PIN setup or PIN entry. Setup
+  returns to verification without reusing the new PIN or opening any files.
 - The entered four-digit string, preserving leading zeroes, is sent to
   `POST /api/user-files` as `{pin: ...}`. The success response is a bare array.
   HTTP 403 displays the invalid-PIN response and leaves files locked; it does
@@ -49,12 +52,22 @@ client workflow gates do not secure server access. The app sends the user's PIN
 normally and never substitutes a profile hash or exploits alternate endpoints.
 Live unlock acceptance requires confirming correct PIN handling on the backend.
 
-This implements the supplied list/upload/delete and reset-email endpoints.
-File preview/download/share and in-app consumption of the emailed reset link
-are separate flows; no public-download workaround is added here. No file is
-automatically opened inline and filenames are rendered as plain text.
+## File actions
 
-## Verification
+The authenticated file list drives the menu. The app resolves a selected ID
+to its original server path only while the vault is unlocked in that session.
+View, Download and Share request bytes via the documented public
+`GET /api/download-file?file=...` route. Requests omit credentials and refuse
+arbitrary redirects. A valid signed HTTPS storage redirect is supported.
+The PIN and the file list are never persisted by the Bloc. The public route
+still needs server-side access control before release.
+
+View passes recognized PDF, PNG and JPEG bytes to the device viewer.
+Download opens the native save dialog. Share exports a file via the share sheet.
+File size is displayed only when provided. Upload requires explicit confirmation
+after picking a file. PIN reset links are handled by the Account security flow.
+
+## Original verification
 
 HTTP adapter tests exercise generated requests and response shapes, wrong PIN,
 missing auth, public list wrappers being rejected, file size guards, file-ID

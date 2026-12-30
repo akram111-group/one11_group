@@ -1,8 +1,13 @@
+import 'dart:typed_data';
+
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:injectable/injectable.dart';
+
 import '../../../../core/data/repositories/base_repository_impl.dart';
+import '../../../../core/data/utils/file_download.dart';
+import '../../../../core/data/utils/network/interceptor/auth_interceptor.dart';
 import '../../../../core/domain/entities/failures.dart';
 import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../account/domain/entities/safety_box_pin.dart';
@@ -13,13 +18,18 @@ import '../datasources/save_box_remote_datasource.dart';
 @Injectable(as: SaveBoxRepository)
 class SaveBoxRepositoryImpl extends BaseRepositoryImpl
     implements SaveBoxRepository {
-  SaveBoxRepositoryImpl(this.remote, this.auth);
+  SaveBoxRepositoryImpl(this.remote, this.auth, this.dio);
   final SaveBoxRemoteDataSource remote;
   final AuthBloc auth;
+  final Dio dio;
   int? _unlockedRevision;
   int _lockVersion = 0;
-  Set<int> _ids = {};
-  static const maxBytes = 25 * 1024 * 1024;
+  Map<int, SaveBoxFile> _known = {};
+  Map<String, dynamic> get _session => {
+    AuthInterceptor.expectedRevision: auth.revision,
+  };
+
+  static const maxBytes = SaveBoxFile.limit;
   bool get _unlocked =>
       auth.state == AuthStatus.authenticated &&
       auth.revision == _unlockedRevision;
@@ -45,7 +55,14 @@ class SaveBoxRepositoryImpl extends BaseRepositoryImpl
     if (value is! List || (wrapped && body is Map && body['error'] != null)) {
       throw const FormatException('Invalid Save Box response');
     }
-    return List.unmodifiable(value.map(SaveBoxFile.fromJson));
+    final files = List<SaveBoxFile>.unmodifiable(
+      value.map(SaveBoxFile.fromJson),
+    );
+    if (files.map((file) => file.id).toSet().length != files.length ||
+        files.map((file) => file.owner).whereType<int>().toSet().length > 1) {
+      throw const FormatException('Ambiguous file list');
+    }
+    return files;
   }
 
   @override
@@ -53,7 +70,7 @@ class SaveBoxRepositoryImpl extends BaseRepositoryImpl
     lock();
     final version = _lockVersion;
     final responseResult = await _scoped(() async {
-      final response = await remote.open({'pin': pin.value});
+      final response = await remote.open({'pin': pin.value}, _session);
       if (response.response.statusCode != 200) {
         throw const FormatException('Invalid status');
       }
@@ -73,7 +90,7 @@ class SaveBoxRepositoryImpl extends BaseRepositoryImpl
     }
     result.fold((_) {}, (files) {
       _unlockedRevision = auth.revision;
-      _ids = files.map((file) => file.id).toSet();
+      _known = {for (final file in files) file.id: file};
     });
     return result;
   }
@@ -84,6 +101,7 @@ class SaveBoxRepositoryImpl extends BaseRepositoryImpl
         if (!_unlocked) {
           throw const FormatException('PIN verification required');
         }
+        final version = _lockVersion;
         final int length;
         try {
           length = await file.length();
@@ -93,7 +111,9 @@ class SaveBoxRepositoryImpl extends BaseRepositoryImpl
         if (length <= 0 || length >= maxBytes) {
           throw const FormatException('Invalid file size');
         }
-        if (!_unlocked) throw const FormatException('Session changed');
+        if (!_unlocked || version != _lockVersion) {
+          throw const FormatException('Session changed');
+        }
         final response = await remote.upload(
           FormData.fromMap({
             'file': MultipartFile.fromStream(
@@ -102,31 +122,37 @@ class SaveBoxRepositoryImpl extends BaseRepositoryImpl
               filename: file.name,
             ),
           }),
+          _session,
         );
-        if (!_unlocked || response.response.statusCode != 200) {
+        if (!_unlocked ||
+            version != _lockVersion ||
+            response.response.statusCode != 200) {
           throw const FormatException('Invalid session or response');
         }
         final files = _files(response.data, wrapped: true);
-        _ids = files.map((file) => file.id).toSet();
+        _known = {for (final file in files) file.id: file};
         return files;
       });
   @override
   Future<Either<Failure, List<SaveBoxFile>>> delete(int id) =>
       _scoped(() async {
-        if (!_unlocked || !_ids.contains(id)) {
+        if (!_unlocked || !_known.containsKey(id)) {
           throw const FormatException('File not in unlocked list');
         }
-        final response = await remote.delete({'id': id});
-        if (!_unlocked || response.response.statusCode != 200) {
+        final version = _lockVersion;
+        final response = await remote.delete({'id': id}, _session);
+        if (!_unlocked ||
+            version != _lockVersion ||
+            response.response.statusCode != 200) {
           throw const FormatException('Invalid session or response');
         }
         final files = _files(response.data, wrapped: true);
-        _ids = files.map((file) => file.id).toSet();
+        _known = {for (final file in files) file.id: file};
         return files;
       });
   @override
   Future<Either<Failure, Unit>> requestPinReset() => _scoped(() async {
-    final response = await remote.requestPinReset();
+    final response = await remote.requestPinReset(_session);
     final body = response.data;
     if (response.response.statusCode != 200 ||
         body is! Map ||
@@ -139,9 +165,31 @@ class SaveBoxRepositoryImpl extends BaseRepositoryImpl
     return unit;
   });
   @override
+  Future<Either<Failure, Uint8List>> download(int id) => _scoped(() async {
+    final version = _lockVersion;
+    final file = _known[id];
+    bool current() =>
+        _unlocked && version == _lockVersion && identical(file, _known[id]);
+    if (!current() || file == null || !file.downloadable) {
+      throw const FormatException('Invalid vault file');
+    }
+    final bytes = await downloadFileBytes(
+      dio,
+      'download-file',
+      query: {'file': file.path},
+      current: current,
+      maxBytes: maxBytes - 1,
+    );
+    if (!current() || bytes.isEmpty) {
+      throw const FormatException('Invalid file');
+    }
+    return bytes;
+  });
+
+  @override
   void lock() {
     ++_lockVersion;
-    _ids = {};
+    _known = {};
     _unlockedRevision = null;
   }
 }

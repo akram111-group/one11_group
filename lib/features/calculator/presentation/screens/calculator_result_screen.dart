@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
+import '../../../../core/presentation/routes/portal_access_guard.dart';
 import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
@@ -37,6 +38,29 @@ class _CalculatorResultScreenState extends State<CalculatorResultScreen> {
     CalculatorHouseholdRoute.name,
     CalculatorResultRoute.name,
   };
+  bool _openingCalendar = false;
+
+  Future<void> _consult() async {
+    if (_openingCalendar || _leaving) return;
+    if (widget.onConsultation case final callback?) {
+      callback(widget.request);
+      return;
+    }
+    setState(() => _openingCalendar = true);
+    try {
+      await getIt<PortalAccessGuard>().openTab(context, () {
+        if (_leaving || ModalRoute.of(context)?.isCurrent != true) return;
+        _leaving = true;
+        // A fresh tab opens Calendar even if the previous visit used List.
+        context.router.root.replaceAll([
+          const HomeRoute(children: [AppointmentsRoute()]),
+        ], updateExistingRoutes: false);
+      });
+    } finally {
+      if (mounted) setState(() => _openingCalendar = false);
+    }
+  }
+
   Future<void> _restart() async {
     if (_leaving) return;
     _leaving = true;
@@ -82,49 +106,15 @@ class _CalculatorResultScreenState extends State<CalculatorResultScreen> {
             style: context.titleMedium,
           );
         } else if (data is ProgrammeQuote) {
-          body = Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                widget.request.applicant.programme.label(rtl),
-                style: context.titleLarge,
-              ),
-              const SizedBox(height: 8),
-              Text(context.l10n.calc_live_cost),
-              for (final cost in data.costs)
-                Card(
-                  margin: const EdgeInsets.only(top: 16),
-                  child: Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          rtl ? cost.arabicName : cost.name,
-                          style: context.titleMedium,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          cost.cost,
-                          style: context.headlineSmall,
-                          textDirection: TextDirection.ltr,
-                        ),
-                        const Divider(height: 24),
-                        for (final line in rtl ? cost.arabicLines : cost.lines)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: Text(line),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              const SizedBox(height: 16),
-              Text(
-                context.l10n.calculator_result_disclaimer,
-                style: context.bodySmall,
-              ),
-            ],
+          body = CalculatorQuoteBreakdown(
+            request: widget.request,
+            quote: data,
+            index: state is CalculatorEstimateSuccessful
+                ? state.optionIndex
+                : 0,
+            onSelected: (index) => context.read<CalculatorEstimateBloc>().add(
+              CalculatorOptionSelected(index),
+            ),
           );
         } else if (data case final CalculatorCostEstimate estimate) {
           body = CalculatorEstimateBreakdown(
@@ -155,17 +145,7 @@ class _CalculatorResultScreenState extends State<CalculatorResultScreen> {
           onBack: () => context.router.maybePop(),
           onClose: _close,
           onRestart: _restart,
-          onConsultation: busy
-              ? null
-              : () {
-                  if (widget.onConsultation case final callback?) {
-                    callback(widget.request);
-                  } else {
-                    getIt<NavigationService>().showMessage(
-                      context.l10n.page_unavailable_message,
-                    );
-                  }
-                },
+          onConsultation: busy || _openingCalendar ? null : _consult,
         );
       },
     ),

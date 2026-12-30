@@ -25,9 +25,14 @@ class ApplicationDetailsBloc
     Emitter<ApplicationDetailsState> emit,
   ) async {
     final revision = ++_requestRevision;
-    emit(ApplicationDetailsLoading(state.data));
+    emit(
+      ApplicationDetailsLoading(
+        state.data?.id == event.applicationId ? state.data : null,
+      ),
+    );
     final result = await applicationsRepository.getApplication(
       event.applicationId,
+      familyRoot: event.familyRoot,
     );
     if (isClosed || emit.isDone || revision != _requestRevision) return;
     result.fold(

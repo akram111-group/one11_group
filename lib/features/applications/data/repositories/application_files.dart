@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:injectable/injectable.dart';
 import '../../../../core/data/repositories/base_repository_impl.dart';
 import '../../../../core/data/utils/api_fields.dart';
+import '../../../../core/data/utils/file_download.dart';
 import '../../../../core/data/utils/network/interceptor/auth_interceptor.dart';
 import '../../../../core/domain/entities/failures.dart';
 import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
@@ -13,6 +14,11 @@ import '../../../../core/utils/media_picker_utils.dart';
 import '../../domain/entities/application.dart';
 import '../../domain/repositories/applications_repository.dart';
 
+import '../models/family_member_draft.dart';
+import '../models/programme_tasks.dart';
+
+part 'application_operations.dart';
+
 /// Keep a bounded snapshot of the exact bytes selected for review and submission.
 class ApplicationFile {
   ApplicationFile(this.name, this.bytes);
@@ -20,20 +26,18 @@ class ApplicationFile {
   final Uint8List bytes;
   static const extensions = ['pdf', 'png', 'jpg', 'jpeg'];
   static const limit = FileUtils.maxUploadSizeInBytes;
-  static Future<Uint8List> read(Stream<List<int>> stream) async {
-    final builder = BytesBuilder(copy: false);
-    await for (final chunk in stream) {
-      if (builder.length + chunk.length > limit) {
-        throw const FormatException('File too large');
-      }
-      builder.add(chunk);
-    }
-    return builder.takeBytes();
+  static const maxIntakeBytes = 30 * 1024 * 1024;
+  static Future<Uint8List> read(
+    Stream<List<int>> stream, {
+    int maxBytes = limit,
+  }) async {
+    return readBoundedBytes(stream, maxBytes: maxBytes);
   }
 
-  bool get valid {
+  bool get valid => validFor(limit);
+  bool validFor(int maxBytes) {
     if (bytes.isEmpty ||
-        bytes.length > limit ||
+        bytes.length > maxBytes ||
         name.length > 220 ||
         name.contains(RegExp(r'[\\/:"\x00-\x1F\u202a-\u202e\u2066-\u2069]'))) {
       return false;
@@ -49,8 +53,8 @@ class ApplicationFile {
         signature.asMap().entries.every((e) => bytes[e.key] == e.value);
   }
 
-  MultipartFile multipart() {
-    if (!valid) throw const FormatException('Invalid file');
+  MultipartFile multipart({int maxBytes = limit}) {
+    if (!validFor(maxBytes)) throw const FormatException('Invalid file');
     final ext = name.toLowerCase().split('.').last;
     return MultipartFile.fromBytes(
       bytes,
@@ -70,20 +74,20 @@ class ApplicationFile {
 class ApplicationFilePicker {
   ApplicationFilePicker(this.picker);
   final MediaPickerUtils picker;
-  Future<ApplicationFile?> pick() async {
+  Future<ApplicationFile?> pick({int maxBytes = ApplicationFile.limit}) async {
     final files = await picker.pickFiles(
       extensions: ApplicationFile.extensions,
     );
     if (files.isEmpty) return null;
     final file = files.single;
-    if (await file.length() > ApplicationFile.limit) {
+    if (await file.length() > maxBytes) {
       throw const FormatException();
     }
     final selected = ApplicationFile(
       file.name,
-      await ApplicationFile.read(file.readAsByteStream()),
+      await ApplicationFile.read(file.readAsByteStream(), maxBytes: maxBytes),
     );
-    if (!selected.valid) throw const FormatException();
+    if (!selected.validFor(maxBytes)) throw const FormatException();
     return selected;
   }
 
@@ -104,12 +108,13 @@ class ApplicationFiles extends BaseRepositoryImpl {
   static const _cancel = ServerFailure(errorCode: ServerErrorCode.cancelled);
   Future<Either<Failure, T>> _checked<T>(
     String id,
-    Future<T> Function(ApplicationRecord) action,
-  ) async {
+    Future<T> Function(ApplicationRecord) action, {
+    String? familyRoot,
+  }) async {
     if (!current || _busy) return const Left(_cancel);
     _busy = true;
     try {
-      final owned = await apps.getApplication(id);
+      final owned = await apps.getApplication(id, familyRoot: familyRoot);
       if (!current) return const Left(_cancel);
       final outcome = await owned.fold<Future<Either<Failure, T>>>(
         (f) async => Left(f),
@@ -135,6 +140,7 @@ class ApplicationFiles extends BaseRepositoryImpl {
             (d) =>
                 d.id == document.id &&
                 d.canReplace &&
+                !d.transfer &&
                 d.storagePath == document.storagePath &&
                 d.review == document.review,
           )
@@ -147,15 +153,24 @@ class ApplicationFiles extends BaseRepositoryImpl {
           .expand((s) => s.tasks)
           .any(
             (q) =>
-                q.stageId == task.stageId &&
-                q.id == task.id &&
+                q.matches(task) &&
+                q.title == task.title &&
+                q.arabicTitle == task.arabicTitle &&
                 q.acceptsFile &&
                 q.review == task.review,
           );
       if (!found) throw const FormatException('Upload no longer requested');
-      path = 'submit-answer/${task.stageId}';
-      form.fields.add(MapEntry('whitepagequestion_ids[0]', task.id.toString()));
-      form.files.add(MapEntry('answer[0][0]', file.multipart()));
+      if (task.formId != null) {
+        path = 'programms-forms-answers';
+        form.fields.addAll(programmeFields(id, task).entries);
+        form.files.add(MapEntry('answer', file.multipart()));
+      } else {
+        path = 'submit-answer/${task.stageId}';
+        form.fields.add(
+          MapEntry('whitepagequestion_ids[0]', task.id.toString()),
+        );
+        form.files.add(MapEntry('answer[0][0]', file.multipart()));
+      }
     } else {
       throw const FormatException('Missing upload target');
     }
@@ -170,6 +185,13 @@ class ApplicationFiles extends BaseRepositoryImpl {
         followRedirects: false,
       ),
     );
+    if (task != null && task.formId != null) {
+      if (response.statusCode != 201 ||
+          !programmeSaved(response.data, id, task)) {
+        throw const FormatException('Programme upload unconfirmed');
+      }
+      return unit;
+    }
     final body = row(response.data);
     if (response.statusCode != 200 ||
         body['success'] == false ||
@@ -186,7 +208,7 @@ class ApplicationFiles extends BaseRepositoryImpl {
       }
     }
     return unit;
-  });
+  }, familyRoot: document?.familyRoot ?? task?.familyRoot);
 
   Future<Either<Failure, ApplicationFile>> download(
     String id,
@@ -201,41 +223,28 @@ class ApplicationFiles extends BaseRepositoryImpl {
         )
         .firstOrNull;
     if (doc == null) throw const FormatException('Document changed');
-    // The download endpoint is public. Never include bearer credentials,
-    // even when the server redirects to a temporary storage URL.
-    Options options() => Options(
-      responseType: ResponseType.stream,
-      followRedirects: false,
-      extra: {AuthInterceptor.skipAuth: true},
-      validateStatus: (s) => s == 200 || s == 302,
-    );
-    var response = await dio.get<ResponseBody>(
-      'download-file',
-      queryParameters: {'file': doc.storagePath},
-      options: options(),
-    );
-    if (response.statusCode == 302) {
-      await response.data?.stream.listen(null).cancel();
-      final url = Uri.tryParse(response.headers.value('location') ?? '');
-      if (!current ||
-          url == null ||
-          url.scheme != 'https' ||
-          url.userInfo.isNotEmpty ||
-          url.port != 443 ||
-          !url.host.endsWith('.amazonaws.com') ||
-          !url.queryParameters.containsKey('X-Amz-Signature')) {
-        throw const FormatException('Invalid redirect');
-      }
-      response = await dio.getUri<ResponseBody>(url, options: options());
-    }
-    if (response.statusCode != 200 || response.data == null) {
-      throw const FormatException();
-    }
+    return _readDocument(doc.filename, doc.storagePath!);
+  }, familyRoot: target.familyRoot);
+
+  Future<ApplicationFile> _readDocument(String name, String path) async {
     final file = ApplicationFile(
-      doc.filename,
-      await ApplicationFile.read(response.data!.stream),
+      name,
+      await _downloadBytes('download-file', query: {'file': path}),
     );
     if (!file.valid) throw const FormatException('Invalid download');
     return file;
-  });
+  }
+
+  Future<Uint8List> _downloadBytes(
+    String path, {
+    Map<String, dynamic>? query,
+  }) async {
+    return downloadFileBytes(
+      dio,
+      path,
+      query: query,
+      current: () => current,
+      maxBytes: ApplicationFile.limit,
+    );
+  }
 }

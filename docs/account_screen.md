@@ -1,16 +1,12 @@
 # Account screen
 
-Source: [Account frame](https://www.figma.com/design/6P42Tv6IjXyov7F36NPMnS/111-Group-App-UI-Improvement?node-id=63-27254).
-The first supplied node `63:27034` is its battery icon. The second supplied node,
-[profile card](https://www.figma.com/design/6P42Tv6IjXyov7F36NPMnS/111-Group-App-UI-Improvement?node-id=63-27295),
-shows the same profile-card composition. Native status bars replace drawn phone
-chrome. The previously approved shared five-tab bar remains in use.
+The [updated Account and Safety Box section](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/-Updated--111-Group-App-UI-Improvement-4--Copy-?node-id=1106-5311) uses the shared five-tab
+navigation with Services centered. Email and mobile stay inside Personal details.
 
 ## Structure
 
 AccountScreen observes AuthBloc and creates a disposable AccountBloc per session
-revision. The overview and preference commands sit behind AccountRepository;
-PendingAccountRepository returns an unavailable failure until the API is supplied.
+revision. AccountRepository loads profile data from the authenticated profile API.
 Guest mode has no example identity, verification badge, overdue count or PIN claim.
 Signed-in failures use shared loading/error/retry UI rather than invented user data.
 
@@ -24,9 +20,9 @@ content at 600 logical units.
 
 ## Behavior and pending features
 
-- The Account tab and Safety Box's Go to account action open this screen.
+- The Account tab opens this screen. The Home safe icon goes directly to Safety Box after authentication.
 - Language selection and appearance use the shared `SettingsBloc` and persisted preferences.
-- Sign out requires confirmation, clears the app session and resets to Home,
+- Sign out requires confirmation, clears the app session and opens Sign in,
   disposing private account state.
 - Profile badges, payment counts, password age, PIN status and preference values
   come from AccountOverview. They are never inferred from being logged in.
@@ -40,13 +36,14 @@ content at 600 logical units.
   view is limited to authorized staff. Chat remains read-only.
 - The profile card and Personal details open the [Personal details editor](personal_details.md), where the user can edit their email and mobile number.
 - Safety Box PIN opens the [PIN editor](safety_box_pin.md).
-- Technical support opens the [Support page](support_screen.md).
+- Technical support and Contact us open the [Support page](support_screen.md).
 - Join the community opens the [community modal](community_modal.md) after sign-in.
 - Share a suggestion opens the [suggestion modal](suggestion_modal.md).
-- Payments, password setup,
-  contact and deletion screens/endpoints remain
-  separate future work. Their typed actions currently show the shared unavailable
-  message; deletion does not remove any account.
+- [Password and PIN changes](backend_account_security.md) use the current credentials.
+- [Account deletion](backend_account_deletion.md) is available from the overview
+  and Personal details. Both use the same confirmation sheet with explicit consent.
+  The service supports staff restoration, so the warning describes loss of access.
+- Payments retain their existing scope.
 - App version comes from AppInfo/PackageInfo (currently 1.0.0), rather than the
   Figma sample 3.2.0. Arabic and dark mode adapt the current app fonts/palette.
 

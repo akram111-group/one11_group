@@ -106,6 +106,49 @@ void main() {
       }
     }
   }
+  testWidgets(
+    'server options change the total and breakdown without another request',
+    (tester) async {
+      final fixture = CalculatorFixture()
+        ..estimateOutcome = ProgrammeQuote([
+          const ProgrammeCost('Contribution', 'مساهمة', r'$122,500.00', [
+            'Stage 1: Mandatory Fees',
+            r'Application fee: $1,000.00',
+          ], []),
+          const ProgrammeCost('Real estate', 'عقار', r'$250,000.00', [
+            'Property investment',
+          ], []),
+        ]);
+      await open(tester, fixture: fixture);
+      expect(find.text(r'$122,500.00'), findsOneWidget);
+      expect(find.text(r'$1,000.00'), findsOneWidget);
+      expect(find.textContaining('months'), findsNothing);
+      final option = find.byKey(const ValueKey('calculator-cost-option'));
+      await reveal(tester, option);
+      await tester.tap(option);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Real estate').last);
+      await tester.pumpAndSettle();
+      expect(find.text(r'$250,000.00'), findsOneWidget);
+      expect(find.text('Property investment'), findsOneWidget);
+      expect(find.text(r'$122,500.00'), findsNothing);
+      expect(find.text('Application fee'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('consultation opens Appointments without creating a booking', (
+    tester,
+  ) async {
+    await open(tester);
+    final button = find.byKey(const ValueKey('calculator-consultation'));
+    await reveal(tester, button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(getIt<AppRouter>().topRoute.name, AppointmentsRoute.name);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Figma amounts render and consultation receives exact input', (
     tester,
   ) async {

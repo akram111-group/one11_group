@@ -1,3 +1,4 @@
+import '../../integration_test/fixtures/cms_fixture.dart';
 import 'design_access_fixture.dart';
 import '../../integration_test/fixtures/catalogue_design_fixtures.dart';
 import 'package:one11_group/features/services/domain/repositories/services_repository.dart';
@@ -50,6 +51,7 @@ Future<GlobalKey> pumpAuthApp(
   bool catalogueFixtures = true,
 }) async {
   await configureInjection('dev');
+  await CmsFixture().install();
   if (catalogueFixtures) await installCatalogueDesignFixtures();
   await getIt.unregister<ServicesRepository>();
   getIt.registerSingleton<ServicesRepository>(

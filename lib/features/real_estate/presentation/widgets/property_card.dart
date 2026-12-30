@@ -3,21 +3,13 @@ import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../domain/entities/property.dart';
+import 'property_photo_carousel.dart';
 import 'property_styles.dart';
-import 'property_shared.dart';
 
 class PropertyCard extends StatelessWidget {
-  const PropertyCard({
-    required this.property,
-    required this.onOpen,
-    required this.saved,
-    required this.onSave,
-    super.key,
-  });
+  const PropertyCard({required this.property, required this.onOpen, super.key});
   final Property property;
   final VoidCallback onOpen;
-  final VoidCallback? onSave;
-  final bool saved;
   @override
   Widget build(BuildContext context) {
     final p = property, prefix = PropertyStyles.prefix(p);
@@ -35,9 +27,9 @@ class PropertyCard extends StatelessWidget {
                 onTap: onOpen,
                 child: AspectRatio(
                   aspectRatio: 322.053 / 201.633,
-                  child: PropertyImage(
+                  child: PropertyPhotoCarousel(
                     thumbnail: true,
-                    image: p.images.firstOrNull ?? Uri(),
+                    images: p.images,
                   ),
                 ),
               ),
@@ -45,7 +37,7 @@ class PropertyCard extends StatelessWidget {
                 PositionedDirectional(
                   start: 12.0.wMin,
                   top: 12.0.hMax,
-                  end: 64.0.wMin,
+                  end: 12.0.wMin,
                   child: Align(
                     alignment: AlignmentDirectional.topStart,
                     child: Container(
@@ -81,55 +73,40 @@ class PropertyCard extends StatelessWidget {
                     ),
                   ),
                 ),
-              PositionedDirectional(
-                end: 4.0.wMin,
-                top: 4.0.hMax,
-                child: PropertyAction(
-                  key: ValueKey('property-save-${p.id}'),
-                  icon: '${prefix}_save',
-                  label: saved
-                      ? context.l10n.property_unsave
-                      : context.l10n.property_save,
-                  onPressed: onSave,
-                  white: true,
-                  selected: saved,
-                  size: 18,
-                  visualSize: 36,
-                ),
-              ),
-              PositionedDirectional(
-                end: 12.0.wMin,
-                bottom: 12.0.hMax,
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 8.0.wMin,
-                    vertical: 4.0.hMax,
-                  ),
-                  decoration: BoxDecoration(
-                    color: context.colors.white,
-                    borderRadius: BorderRadius.circular(100),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      PropertyStyles.icon(
-                        context,
-                        '${prefix}_photos',
-                        size: 13,
-                      ),
-                      SizedBox(width: 4.0.wMin),
-                      Text(
-                        PropertyStyles.number(context, p.sourcePhotoCount),
-                        style: PropertyStyles.text(
+              if ((p.sourcePhotoCount ?? 0) > 0)
+                PositionedDirectional(
+                  end: 12.0.wMin,
+                  bottom: 12.0.hMax,
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 8.0.wMin,
+                      vertical: 4.0.hMax,
+                    ),
+                    decoration: BoxDecoration(
+                      color: context.colors.white,
+                      borderRadius: BorderRadius.circular(100),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        PropertyStyles.icon(
                           context,
-                          AppTypography.propertyBadge,
-                          color: context.colors.ink900,
+                          '${prefix}_photos',
+                          size: 13,
                         ),
-                      ),
-                    ],
+                        SizedBox(width: 4.0.wMin),
+                        Text(
+                          PropertyStyles.number(context, p.sourcePhotoCount),
+                          style: PropertyStyles.text(
+                            context,
+                            AppTypography.propertyBadge,
+                            color: context.colors.ink900,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
           InkWell(
@@ -142,12 +119,10 @@ class PropertyCard extends StatelessWidget {
                 children: [
                   LayoutBuilder(
                     builder: (context, bounds) {
-                      final price = Text(
-                        PropertyStyles.price(context, p),
-                        style: PropertyStyles.text(
-                          context,
-                          AppTypography.propertyCardPrice,
-                        ),
+                      final price = PropertyStyles.priceLabel(
+                        context,
+                        p,
+                        AppTypography.propertyCardPrice,
                       );
                       final status = Text(
                         PropertyStyles.status(context, p.status),
@@ -156,7 +131,7 @@ class PropertyCard extends StatelessWidget {
                           AppTypography.propertyDisclaimer.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
-                          color: context.colors.accountSupportingText,
+                          color: PropertyStyles.muted(context),
                         ),
                       );
                       return bounds.maxWidth < 260 ||
@@ -194,7 +169,7 @@ class PropertyCard extends StatelessWidget {
                         context,
                         '${prefix}_location',
                         size: 13,
-                        color: context.colors.accountSupportingText,
+                        color: PropertyStyles.muted(context),
                       ),
                       SizedBox(width: 4.0.wMin),
                       Expanded(
@@ -203,7 +178,7 @@ class PropertyCard extends StatelessWidget {
                           style: PropertyStyles.text(
                             context,
                             AppTypography.propertySupporting,
-                            color: context.colors.accountSupportingText,
+                            color: PropertyStyles.muted(context),
                           ),
                         ),
                       ),
@@ -246,7 +221,7 @@ class PropertyCard extends StatelessWidget {
                         style: PropertyStyles.text(
                           context,
                           AppTypography.propertyDisclaimer,
-                          color: context.colors.accountSupportingText,
+                          color: PropertyStyles.muted(context),
                         ),
                       ),
                     ],
@@ -267,7 +242,7 @@ class PropertyCard extends StatelessWidget {
         context,
         icon,
         size: 16,
-        color: context.colors.accountSupportingText,
+        color: PropertyStyles.muted(context),
       ),
       SizedBox(width: 6.0.wMin),
       Flexible(

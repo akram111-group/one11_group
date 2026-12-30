@@ -1,118 +1,25 @@
 # Client support ticket integration
 
-Implemented from the supplied collection sections 12.08, 12.09 and 99.25,
-the retained workflow W14, and the [updated Support frames](support_screen.md).
-See [retained API references](api_reference/README.md).
+The mobile app uses the supplied 111 Group Footer, Support & Homepage Statistics collection. [Support screens](support_screen.md) describes the layout and navigation.
 
-## Connected endpoints
+## Mobile endpoints
 
 | Operation | Endpoint | Contract |
 |---|---|---|
-| Own history | `GET /api/contact-us/tickets` | `data` list, empty message allowed |
-| Create | `POST /api/contact-us/tickets` | JSON `name`, `message` only |
-| Detail | `GET /api/contact-us/tickets/{ticket_number}` | CT-number, not numeric ID |
-| Staff replies | `GET /api/contact-us/tickets/{id}/comments` | Numeric ID returned by the detail response |
+| Own history | `GET /api/mobile/support/tickets?page=1&per_page=20` | Newest first, My tickets uses `total`, Load more follows `last_page` |
+| Create | `POST /api/mobile/support/tickets` | JSON `topic` and `body`, or multipart with an additional `screenshot`. Success returns HTTP 201. |
+| Detail | `GET /api/mobile/support/tickets/{id}` | Numeric ticket ID, mobile source and signed-in account |
+| Screenshot | `GET /api/mobile/support/tickets/{id}/screenshot` | Authenticated image download on tap, displayed in memory |
 
-All calls use production Dio/Retrofit, scoped Sanctum Bearer authorization and
-Accept JSON. No cookies, CSRF helper, management endpoint or client comment write
-is added. Injection replaces the unavailable placeholder with
-`SupportRepositoryImpl`, following the existing datasource/repository/bloc split.
+Tickets use the existing Support role check, Sanctum bearer and session revision checks. The app verifies the account ID, source and ticket ID. The backend supplies identity and contact details. The form sends one of `technical_issue`, `my_application`, `payments`, `account` or `other` and a trimmed message of up to 10,000 characters. JPEG, PNG and WebP screenshots are optional and limited to 5 MiB. No request sends the client name or storage metadata.
 
-Creation resolves `name` from a fresh signed-in Account overview. Topic is a Figma
-UI choice, not a backend field: it is retained in the single message as
-`[Topic: Technical issue]\n...` using stable labels. History decodes that prefix;
-tickets from other clients without one keep no topic. It never substitutes the
-selected topic for the client's name. Required message validation reserves space
-for that prefix within the API's 5000-character limit. Invalid input never fetches
-profile or posts a ticket.
+The client displays `open`, `in_progress`, `resolved` and `closed`. The mobile contract has no reply endpoint. Staff suggestion management stays in the portal. The existing web suggestion submission is separate. Legacy CT-number tickets belong to the former contact-us flow.
 
-## UI behavior and contract differences
-
-Support entry requires sign-in and an allowed profile role. When a session
-expires on an open screen, the next login must pass the Support role check
-before loading tickets or continuing submission. Denied access hides the form
-and ticket history. The repository checks the current profile for list, detail
-and creation, reusing the same profile for the sender name. Each HTTP request
-including the comments read is bound to the checked session revision.
-
-The existing sign-in callback returns to Support. Submit is disabled until topic
-and a nonblank, valid-length message are provided. Duplicate requests are guarded.
-Success clears the draft, opens My tickets and refreshes the server list/count.
-Selecting My tickets refreshes it, including after an uncertain submission.
-
-Figma includes screenshot attachment, but this API has no file field. The live
-repository reports attachments unsupported; the UI displays an explanatory note
-and does not open the picker or discard a selected file silently. Repository
-calls supplying a screenshot are rejected before HTTP. Existing explicit visual
-fixtures can still show the original Figma screenshot control.
-
-Tapping a history card opens a full-screen conversation by ticket number.
-The comments request uses the verified numeric ID. Staff notes and replies
-remain read-only. Postman restricts comment creation to Owner or Accounts.
-Missing dates and subjects stay absent. Without a subject, a card previews
-the message. The API has no documented unread flag, so there is no synthetic
-new-reply indicator. The backend status labels remain authoritative.
-
-Only documented statuses `open`, `in progress`, `resolved` are mapped. The W14
-summary's "closed" is not silently treated as a valid API status.
-
-## Failures and privacy
-
-- 401 follows the shared current-session expiration logic; 403/404/422/429 retain
-  the valid session and expose the appropriate failure. Stale results cannot
-  hydrate another session or make a follow-up comment request after sign-out.
-- Private lists and open details clear on sign-out. Disposed screens ignore late
-  results. No ticket content is persisted locally.
-- Malformed envelopes, duplicate identities, mismatched detail numbers,
-  cross-ticket comments and unknown statuses fail instead of inventing success.
-- Models whitelist ticket fields and staff display names; raw nested User models
-  and their OTP/PIN/token fields are not retained or logged by this integration.
-- The documented create endpoint saves before sending mail. A mail error can
-  return 500 after saving, and a connection loss can leave the outcome unknown.
-  The client never automatically retries creation. It preserves the draft and
-  tells the user to check My tickets before retrying. Malformed successful
-  responses receive the same uncertainty treatment. Server idempotency/outbox
-  handling is still needed for a complete backend solution.
-
-## Reference reconciliation
-
-The detailed create description says confirmation email goes to the caller;
-staff are not notified. W14's external-dependency summary says staff notification.
-No staff-notification promise is shown. Backend must resolve that discrepancy.
-
-The collection documents excess sensitive fields in embedded User responses.
-Client field selection does not remove those fields from the backend response;
-server serialization must be fixed before production acceptance. No authorization
-bypass or cross-account probe was attempted. The initial fixture checks sent no
-real tickets; the later authorized live test is recorded below.
+The server limits submission to ten requests per minute per user. Creation failures preserve the draft. The app never automatically retries a write. For an uncertain response, check My tickets before resubmitting. Logout clears the draft and private ticket state. Public CMS reads omit bearer credentials.
 
 ## Verification
 
-- Full unit/widget regression: **3,354 passed**.
-- Focused support repository/screen checks: **113 passed**.
-- Coverage includes exact JSON/route bindings, scoped Bearer headers, cookie
-  omission, profile-derived name, optional dates, status mapping, error handling,
-  malformed bodies, unsupported attachments, disabled buttons, read-only detail,
-  sign-out clearing and delayed-session results.
-- Native iPhone 16 Pro Max / iOS 18.6: **3 scenarios passed** (4 completions
-  including teardown): the existing Support UI, plus generated-client create,
-  list, detail and comments in English/light and Arabic/dark. The driver exited
-  successfully. Scenarios use the production repository with a synthetic
-  adapter, never a live service.
-- Static analysis: **no issues**. Evidence is retained in
-  `tmp/support-tickets-2026-12-21/` (ignored by Git).
-- The normal Firebase-enabled development iOS build passed and was installed
-  and launched on the simulator after the fixture tests.
-
-The fixture checks do not establish mail delivery, emailed ticket-monitor HTTPS
-app opening, attachment support or client reply support.
-
-## Updated Support verification
-
-An anonymous GET on the Mutant development tickets endpoint returned HTTP 401.
-Simulator tests used local responses for authenticated create, history, detail
-and replies in English and Arabic. No further live ticket was submitted.
-The earlier live acceptance below refers to the previous UI.
+The development server returned HTTP 200 for public footer settings and homepage statistics, and HTTP 401 for an anonymous ticket list request. The local tests use synthetic accounts, JSON, multipart and binary responses. No live ticket was submitted during migration. The historical acceptance below covers only the previous contact-us API.
 
 ## Authorized live acceptance — 21 December 2026
 

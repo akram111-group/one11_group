@@ -10,7 +10,6 @@ import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../core/utils/launcher_utils.dart';
 import '../../../../injection.dart';
 import '../../domain/entities/property.dart';
-import '../blocs/property_bookmarks/property_bookmarks_bloc.dart';
 import '../blocs/property_details/property_details_bloc.dart';
 import '../widgets/property_detail_body.dart';
 import '../widgets/property_detail_hero.dart';
@@ -25,19 +24,11 @@ class PropertyDetailScreen extends StatelessWidget {
   });
   final String propertyId;
   @override
-  Widget build(BuildContext context) => MultiBlocProvider(
+  Widget build(BuildContext context) => BlocProvider(
     key: ValueKey(propertyId),
-    providers: [
-      BlocProvider(
-        create: (_) =>
-            getIt<PropertyDetailsBloc>()
-              ..add(PropertyDetailsFetchRequested(propertyId: propertyId)),
-      ),
-      BlocProvider(
-        create: (_) =>
-            getIt<PropertyBookmarksBloc>()..add(PropertyBookmarksRequested()),
-      ),
-    ],
+    create: (_) =>
+        getIt<PropertyDetailsBloc>()
+          ..add(PropertyDetailsFetchRequested(propertyId: propertyId)),
     child: _PropertyView(propertyId: propertyId),
   );
 }
@@ -141,138 +132,111 @@ class _PropertyViewState extends State<_PropertyView> {
   }
 
   @override
-  Widget build(
-    BuildContext context,
-  ) => BlocListener<PropertyBookmarksBloc, PropertyBookmarksState>(
-    listenWhen: (_, s) => s is PropertyBookmarksFailure,
-    listener: (context, s) => getIt<NavigationService>().showMessage(
-      s.failure!.localizedMessage(context),
-    ),
-    child: BlocConsumer<PropertyDetailsBloc, PropertyDetailsState>(
-      listenWhen: (_, s) => s is PropertyDetailsFailure && s.data != null,
-      listener: (context, s) => getIt<NavigationService>().showMessage(
-        s.failure!.localizedMessage(context),
-      ),
-      builder: (context, state) {
-        final detail = state.data;
-        final p =
-            detail?.property ??
-            (state is PropertyDetailsLoading ? state.preview : null);
-        if (p == null && state is PropertyDetailsFailure) {
-          return PropertyScaffold(
-            key: const ValueKey('property-detail-screen'),
-            child: PropertyLoadError(
-              key: const ValueKey('property-detail-scroll'),
-              controller: _scroll,
-              error: state.failure,
-              onRetry: _load,
-            ),
-          );
-        }
-        final light = context.theme.brightness == Brightness.light;
-        final whiteIcons =
-            !light ||
-            (p != null &&
-                _heroVisible &&
-                MediaQuery.sizeOf(context).width <= 480);
-        return AnnotatedRegion<SystemUiOverlayStyle>(
-          value:
-              (whiteIcons
-                      ? SystemUiOverlayStyle.light
-                      : SystemUiOverlayStyle.dark)
-                  .copyWith(
-                    statusBarColor: context.colors.blackAlpha0,
-                    systemNavigationBarColor: context.colors.surface,
-                    systemNavigationBarIconBrightness: light
-                        ? Brightness.dark
-                        : Brightness.light,
-                    systemNavigationBarContrastEnforced: false,
-                  ),
-          child: Scaffold(
-            key: const ValueKey('property-detail-screen'),
-            backgroundColor: context.colors.surface,
-            bottomNavigationBar: p == null || detail == null
-                ? null
-                : PropertyContactFooter(onPressed: () => _contact(p)),
-            body: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 480),
-                child: RefreshIndicator(
-                  onRefresh: _load,
-                  child: SingleChildScrollView(
-                    key: const ValueKey('property-detail-scroll'),
-                    controller: _scroll,
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    child: p == null
-                        ? SafeArea(
-                            child: Column(
+  Widget build(BuildContext context) =>
+      BlocConsumer<PropertyDetailsBloc, PropertyDetailsState>(
+        listenWhen: (_, s) => s is PropertyDetailsFailure && s.data != null,
+        listener: (context, s) => getIt<NavigationService>().showMessage(
+          s.failure!.localizedMessage(context),
+        ),
+        builder: (context, state) {
+          final detail = state.data;
+          final p =
+              detail?.property ??
+              (state is PropertyDetailsLoading ? state.preview : null);
+          if (p == null && state is PropertyDetailsFailure) {
+            return PropertyScaffold(
+              key: const ValueKey('property-detail-screen'),
+              child: PropertyLoadError(
+                key: const ValueKey('property-detail-scroll'),
+                controller: _scroll,
+                error: state.failure,
+                onRetry: _load,
+              ),
+            );
+          }
+          final light = context.theme.brightness == Brightness.light;
+          final whiteIcons =
+              !light ||
+              (p != null &&
+                  _heroVisible &&
+                  MediaQuery.sizeOf(context).width <= 480);
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value:
+                (whiteIcons
+                        ? SystemUiOverlayStyle.light
+                        : SystemUiOverlayStyle.dark)
+                    .copyWith(
+                      statusBarColor: context.colors.blackAlpha0,
+                      systemNavigationBarColor: context.colors.surface,
+                      systemNavigationBarIconBrightness: light
+                          ? Brightness.dark
+                          : Brightness.light,
+                      systemNavigationBarContrastEnforced: false,
+                    ),
+            child: Scaffold(
+              key: const ValueKey('property-detail-screen'),
+              backgroundColor: context.colors.surface,
+              bottomNavigationBar: p == null || detail == null
+                  ? null
+                  : PropertyContactFooter(onPressed: () => _contact(p)),
+              body: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: RefreshIndicator(
+                    onRefresh: _load,
+                    child: SingleChildScrollView(
+                      key: const ValueKey('property-detail-scroll'),
+                      controller: _scroll,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      child: p == null
+                          ? SafeArea(
+                              child: Column(
+                                children: [
+                                  PropertyHeader(
+                                    onBack: () =>
+                                        PropertyNavigation.back(context),
+                                  ),
+                                  const Center(
+                                    child: CircularProgressIndicator.adaptive(),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                PropertyHeader(
-                                  onBack: () =>
-                                      PropertyNavigation.back(context),
-                                ),
-                                const Center(
-                                  child: CircularProgressIndicator.adaptive(),
-                                ),
-                              ],
-                            ),
-                          )
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              BlocBuilder<
-                                PropertyBookmarksBloc,
-                                PropertyBookmarksState
-                              >(
-                                builder: (context, saved) => PropertyDetailHero(
+                                PropertyDetailHero(
                                   key: _hero,
                                   property: p,
                                   onBack: () =>
                                       PropertyNavigation.back(context),
-                                  saved: saved.data?.contains(p.id) ?? false,
-                                  onSave:
-                                      detail == null ||
-                                          saved is PropertyBookmarksLoading
-                                      ? null
-                                      : saved.data == null
-                                      ? () => context
-                                            .read<PropertyBookmarksBloc>()
-                                            .add(PropertyBookmarksRequested())
-                                      : () => context
-                                            .read<PropertyBookmarksBloc>()
-                                            .add(
-                                              PropertyBookmarksToggleRequested(
-                                                p.id,
-                                              ),
-                                            ),
                                   onShare: detail == null || _sharing
                                       ? null
                                       : (anchor) => _share(anchor, p),
                                 ),
-                              ),
-                              if (detail == null)
-                                const Padding(
-                                  padding: EdgeInsets.all(24),
-                                  child: Center(
-                                    child: CircularProgressIndicator.adaptive(),
+                                if (detail == null)
+                                  const Padding(
+                                    padding: EdgeInsets.all(24),
+                                    child: Center(
+                                      child:
+                                          CircularProgressIndicator.adaptive(),
+                                    ),
+                                  )
+                                else
+                                  PropertyDetailBody(
+                                    detail: detail,
+                                    onMap: () => _map(p),
+                                    onAdviser: () => _contact(p),
                                   ),
-                                )
-                              else
-                                PropertyDetailBody(
-                                  detail: detail,
-                                  onMap: () => _map(p),
-                                  onAdviser: () => _contact(p),
-                                ),
-                            ],
-                          ),
+                              ],
+                            ),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        );
-      },
-    ),
-  );
+          );
+        },
+      );
 }

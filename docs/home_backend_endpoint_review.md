@@ -79,9 +79,8 @@ shortcut icons. Confirm that intended placement before making it CMS-driven.
 1. Confirm `services?quick_access=1` is the intended source for the four Home
    cards. What controls card order, subtitles and button labels? Are the five
    separate shortcut buttons fixed app navigation or remotely configurable?
-2. What is the source of the public Home statistics (programme count, supported
-   country count and years of experience)? No matching Home statistics contract
-   was found. Do not derive them from unrelated calculator or real-estate lists.
+2. Resolved by the new collection. Home uses the ordered statistics list at
+   `GET cms/public/homepage-statistics`. An empty list hides the strip.
 3. Are hero text/image and marketing subtitles static approved content, or is
    there a specific CMS resource/slug? Generic CMS endpoints do not establish a
    Home content mapping.

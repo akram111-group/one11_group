@@ -323,7 +323,8 @@ class _AccountBodyState extends State<_AccountBody> {
       }
       return;
     }
-    if (destination == AccountDestination.support) {
+    if (destination == AccountDestination.support ||
+        destination == AccountDestination.contact) {
       await context.router.root.push(SupportRoute());
       return;
     }
@@ -360,12 +361,7 @@ class _AccountBodyState extends State<_AccountBody> {
       if (_deletionOpen || _signingOut) return;
       _deletionOpen = true;
       try {
-        await showDialog<void>(
-          context: context,
-          useRootNavigator: true,
-          barrierDismissible: false,
-          builder: (_) => const DeleteAccountDialog(),
-        );
+        await DeleteAccountDialog.show(context);
       } finally {
         _deletionOpen = false;
       }
@@ -444,8 +440,7 @@ class _AccountBodyState extends State<_AccountBody> {
           biometricLabel: _biometricTypes.isEmpty
               ? null
               : biometricLoginLabel(context, _biometricTypes),
-          onNavigate: (destination) =>
-              unawaited(_navigate(destination, overview)),
+          onNavigate: (destination) => _navigate(destination, overview),
         ),
       );
 

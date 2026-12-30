@@ -45,6 +45,17 @@ void main() {
     http.handler = (r) async {
       if (r.method == 'PUT') return write();
       switch (r.path) {
+        case 'appointment-form':
+          return json({
+            'services': [
+              {'id': 8, 'name': 'Immigration', 'slug': 'immigration'},
+            ],
+            'countryCodes': [
+              {'alpha2Code': 'AE', 'name': 'UAE', 'callingCodes': '971'},
+            ],
+          });
+        case 'service-form/upload-limits':
+          return json({'max_upload_size_bytes': 10485760});
         case 'profile':
           return json({
             'data': {
@@ -321,6 +332,8 @@ void main() {
   ) async {
     await open(tester);
     await tap(tester, key('appointments-book'));
+    await tap(tester, key('schedule-service'));
+    await tap(tester, key('schedule-existing'));
     expect(find.textContaining('Test visa'), findsOneWidget);
     await tap(tester, key('booking-physical'));
     await chooseTime(tester);
@@ -374,12 +387,14 @@ void main() {
     },
   );
 
-  testWidgets('no linked applications cannot submit a standalone request', (
+  testWidgets('existing-application option requires a linked application', (
     tester,
   ) async {
     linked = false;
     await open(tester);
     await tap(tester, key('appointments-book'));
+    await tap(tester, key('schedule-service'));
+    await tap(tester, key('schedule-existing'));
     expect(
       find.textContaining('You need a linked application'),
       findsOneWidget,
@@ -395,6 +410,8 @@ void main() {
       write = () async => json({}, status: 503);
       await open(tester);
       await tap(tester, key('appointments-book'));
+      await tap(tester, key('schedule-service'));
+      await tap(tester, key('schedule-existing'));
       await tap(tester, key('booking-application-32'));
       await chooseTime(tester);
       await tap(tester, key('booking-review'));

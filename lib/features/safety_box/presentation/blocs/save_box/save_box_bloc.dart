@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
@@ -17,6 +18,7 @@ class SaveBoxBloc extends Bloc<SaveBoxEvent, SaveBoxState> {
     on<SaveBoxUploadRequested>(_onUploadRequested);
     on<SaveBoxDeleteRequested>(_onDeleteRequested);
     on<SaveBoxPinResetRequested>(_onPinResetRequested);
+    on<SaveBoxFileRequested>(_onFileRequested);
     on<SaveBoxLocked>(_onLocked);
   }
 
@@ -100,6 +102,25 @@ class SaveBoxBloc extends Bloc<SaveBoxEvent, SaveBoxState> {
       (failure) => emit(SaveBoxFailure(failure, state.data)),
       (data) => emit(SaveBoxSuccessful(data)),
     );
+  }
+
+  Future<void> _onFileRequested(
+    SaveBoxFileRequested event,
+    Emitter<SaveBoxState> emit,
+  ) async {
+    final data = state.data;
+    if (busy || data == null || !data.unlocked) return;
+    final file = data.files.where((f) => f.id == event.id).firstOrNull;
+    if (file == null) return;
+    resettingPin = false;
+    final revision = ++_requestRevision;
+    emit(SaveBoxLoading(data));
+    final result = await repository.download(file.id);
+    if (isClosed || emit.isDone || revision != _requestRevision) return;
+    result.fold((failure) => emit(SaveBoxFailure(failure, data)), (bytes) {
+      emit(SaveBoxFileReady(data, file, event.action, bytes));
+      emit(SaveBoxSuccessful(data));
+    });
   }
 
   void _onLocked(SaveBoxLocked event, Emitter<SaveBoxState> emit) {

@@ -1,95 +1,76 @@
+import '../../../../core/data/utils/api_fields.dart';
 import '../../domain/entities/support_ticket.dart';
 
-/// Whitelist display fields; never retain nested raw User/OTP/token payloads.
+/// Only the signed-in user's mobile tickets can reach the inbox.
 abstract final class SupportTicketModel {
-  static final numberPattern = RegExp(r'^CT-\d{8}-[A-Za-z0-9]{6}$');
+  static final numberPattern = RegExp(r'^[1-9][0-9]*$');
 
-  static String _text(Object? value) {
-    if (value is! String || value.trim().isEmpty) {
-      throw const FormatException('Invalid ticket text');
+  static SupportTicket ticket(
+    Object? value, {
+    required int owner,
+    String authorName = '',
+    Uri? avatar,
+  }) {
+    final data = row(value);
+    final id = positiveId(data['id']).toString();
+    if (data['user_id'] != owner ||
+        data['source'] != 'mobile' ||
+        data['deleted_at'] != null) {
+      throw const FormatException('Unexpected ticket owner or source');
     }
-    return value;
-  }
-
-  static String? _optionalText(Object? value) {
-    if (value == null || (value is String && value.trim().isEmpty)) return null;
-    return _text(value).trim();
-  }
-
-  static String id(Object? value) {
-    if (value is! int || value <= 0) {
-      throw const FormatException('Invalid ticket ID');
-    }
-    return value.toString();
-  }
-
-  static DateTime? _date(Object? value) {
-    if (value == null) return null;
-    if (value is! String || DateTime.tryParse(value) == null) {
-      throw const FormatException('Invalid ticket date');
-    }
-    // Laravel serializes ISO UTC dates; absent dates remain absent.
-    return DateTime.parse(value);
-  }
-
-  static List<SupportTicketComment> comments(Object? value, String ticketId) {
-    if (value is! List) throw const FormatException('Invalid comments');
-    final result = <SupportTicketComment>[];
-    final ids = <String>{};
-    for (final raw in value) {
-      if (raw is! Map || id(raw['contact_us_ticket_id']) != ticketId) {
-        throw const FormatException('Invalid comment ticket');
-      }
-      final commentId = id(raw['id']);
-      if (!ids.add(commentId)) throw const FormatException('Duplicate comment');
-      final user = raw['user'];
-      final author = user is Map && user['name'] is String
-          ? (user['name'] as String).trim()
-          : null;
-      result.add(
-        SupportTicketComment(
-          id: commentId,
-          message: _text(raw['comment']),
-          author: author?.isEmpty == true ? null : author,
-          createdAt: _date(raw['created_at']),
-        ),
-      );
-    }
-    return List.unmodifiable(result);
-  }
-
-  static SupportTicket ticket(Object? raw, {Object? commentData}) {
-    if (raw is! Map) throw const FormatException('Invalid ticket');
-    final ticketId = id(raw['id']);
-    final reference = _text(raw['ticket_number']);
-    if (!numberPattern.hasMatch(reference)) {
-      throw const FormatException('Invalid ticket number');
-    }
-    final status = switch (raw['status']) {
+    final status = switch (data['status']) {
       'open' => SupportTicketStatus.open,
-      'in progress' => SupportTicketStatus.inProgress,
+      'in_progress' => SupportTicketStatus.inProgress,
       'resolved' => SupportTicketStatus.resolved,
+      'closed' => SupportTicketStatus.closed,
       _ => throw const FormatException('Invalid ticket status'),
     };
-    var message = _text(raw['message']);
-    SupportTopic? topic;
-    for (final candidate in SupportTopic.values) {
-      if (message.startsWith(candidate.messagePrefix)) {
-        topic = candidate;
-        message = message.substring(candidate.messagePrefix.length);
-        break;
-      }
-    }
+    final topic = SupportTopic.values
+        .where((v) => v.wire == data['topic'])
+        .firstOrNull;
+    if (topic == null) throw const FormatException('Invalid ticket topic');
     return SupportTicket(
-      id: ticketId,
-      reference: reference,
+      id: id,
+      reference: id,
       topic: topic,
-      message: message,
-      createdAt: _date(raw['created_at']),
+      message: requiredText(data['body']),
+      createdAt: data['created_at'] == null
+          ? null
+          : DateTime.parse(requiredText(data['created_at'])),
       status: status,
-      subject: _optionalText(raw['subject']),
-      staffNote: _optionalText(raw['comment']),
-      comments: comments(commentData ?? raw['comments'] ?? const [], ticketId),
+      hasScreenshot: data['has_screenshot'] == true,
+      screenshotName: data['has_screenshot'] == true
+          ? stringField(data['screenshot_name']).split(RegExp(r'[\\/]')).last
+          : null,
+      authorName: authorName,
+      avatar: avatar,
+    );
+  }
+
+  static SupportTicketPage page(
+    ApiRow data, {
+    required int owner,
+    required int requested,
+  }) {
+    final tickets = rows(
+      data['data'],
+    ).map((r) => ticket(r, owner: owner)).toList();
+    final page = positiveId(data['current_page']);
+    final last = positiveId(data['last_page']);
+    final total = data['total'];
+    if (page != requested ||
+        last < page ||
+        total is! int ||
+        total < tickets.length ||
+        (page < last && tickets.isEmpty) ||
+        tickets.map((t) => t.id).toSet().length != tickets.length) {
+      throw const FormatException('Invalid ticket page');
+    }
+    return SupportTicketPage(
+      tickets: tickets,
+      page: page,
+      lastPage: last,
+      total: total,
     );
   }
 }

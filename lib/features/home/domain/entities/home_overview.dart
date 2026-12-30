@@ -4,7 +4,7 @@ enum HomeServiceType { citizenship, attestation, realEstate, visa }
 
 /// Public Home content. Counts are display information, never user/session data.
 class HomeOverview {
-  // Approved static hero content is available before Quick Access returns.
+  // Placeholder for Quick Access. Unverified counts stay hidden on live cards.
   static const marketing = HomeOverview(
     programmes: 12,
     countries: 40,

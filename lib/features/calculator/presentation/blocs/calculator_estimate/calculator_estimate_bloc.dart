@@ -15,9 +15,24 @@ class CalculatorEstimateBloc
   CalculatorEstimateBloc({required this.calculatorRepository})
     : super(const CalculatorEstimateInitial()) {
     on<CalculatorEstimateRequested>(_onRequested);
+    on<CalculatorOptionSelected>(_onOptionSelected);
   }
 
   final CalculatorRepository calculatorRepository;
+
+  void _onOptionSelected(
+    CalculatorOptionSelected event,
+    Emitter<CalculatorEstimateState> emit,
+  ) {
+    final quote = state.data;
+    if (state is! CalculatorEstimateSuccessful ||
+        quote is! ProgrammeQuote ||
+        event.index < 0 ||
+        event.index >= quote.costs.length) {
+      return;
+    }
+    emit(CalculatorEstimateSuccessful(quote, optionIndex: event.index));
+  }
 
   Future<void> _onRequested(
     CalculatorEstimateRequested event,

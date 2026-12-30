@@ -285,7 +285,15 @@ void main() {
           await open(tester, ar: ar);
           await tap(tester, 'application-41');
           expect(find.text(ar ? 'التقدم' : 'Progress'), findsOneWidget);
-          expect(find.text('Checking paperwork'), findsOneWidget);
+          expect(find.text('Checking paperwork'), findsNothing);
+          expect(
+            find.text(
+              ar
+                  ? 'ستظهر تحديثات تقدم الطلب هنا عند توفرها.'
+                  : 'Progress updates will appear here when available.',
+            ),
+            findsOneWidget,
+          );
           expect(find.text('Passport uploaded'), findsNothing);
           await tap(tester, 'application-documents');
           expect(find.text('certificate.pdf'), findsOneWidget);

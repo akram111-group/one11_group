@@ -9,6 +9,7 @@ import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/widgets/base_error_widget.dart';
+import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
@@ -19,6 +20,7 @@ import '../../data/services/support_contact_actions.dart';
 import '../../data/services/support_screenshot_picker.dart';
 import '../../domain/entities/support_ticket.dart';
 import '../blocs/create_support_ticket/create_support_ticket_bloc.dart';
+import '../blocs/support_contacts/support_contacts_bloc.dart';
 import '../blocs/support_access/support_access_bloc.dart';
 import '../blocs/support_tickets/support_tickets_bloc.dart';
 import '../ui-models/support_ticket_input.dart';
@@ -36,6 +38,10 @@ class SupportScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MultiBlocProvider(
     providers: [
+      BlocProvider(
+        create: (_) =>
+            getIt<SupportContactsBloc>()..add(SupportContactsRequested()),
+      ),
       BlocProvider(create: (_) => getIt<SupportAccessBloc>()),
       BlocProvider(create: (_) => getIt<SupportTicketsBloc>()),
       BlocProvider(create: (_) => getIt<CreateSupportTicketBloc>()),
@@ -130,7 +136,10 @@ class _SupportViewState extends State<_SupportView> {
     if (_openingContact) return;
     _openingContact = true;
     try {
-      final result = await getIt<SupportContactActions>().open(action);
+      final result = await getIt<SupportContactActions>().open(
+        action,
+        config: context.read<SupportContactsBloc>().state.data,
+      );
       if (mounted && result != SupportLinkResult.opened) {
         getIt<NavigationService>().showMessage(
           result == SupportLinkResult.notConfigured
@@ -172,7 +181,7 @@ class _SupportViewState extends State<_SupportView> {
         setState(
           () => _attachmentError = error.reason == ProfilePhotoError.tooLarge
               ? context.l10n.details_photo_size
-              : context.l10n.details_photo_format,
+              : context.l10n.support_image_format,
         );
       }
     } on Exception {
@@ -303,6 +312,15 @@ class _SupportViewState extends State<_SupportView> {
                     bottomGap: 40,
                     backLabel: context.l10n.support_back,
                     backButtonKey: const ValueKey('support-back'),
+                    backInset: _history ? 16 : 20,
+                    backIcon: _history
+                        ? SupportStyles.icon(
+                            context,
+                            Assets.icons.svg.support.ticketBack,
+                            size: 21,
+                            directional: true,
+                          )
+                        : null,
                     onBack: _history
                         ? () => _selectHistory(false)
                         : () => context.router.maybePop(),
@@ -333,7 +351,7 @@ class _SupportViewState extends State<_SupportView> {
                               ],
                               SupportTicketTabs(
                                 history: _history,
-                                count: tickets.data?.length,
+                                count: tickets.page?.total,
                                 onSelected: _selectHistory,
                               ),
                               SizedBox(
@@ -361,8 +379,16 @@ class _SupportViewState extends State<_SupportView> {
                                   picking: _picking,
                                   screenshot: _screenshot,
                                   onPick: _pickScreenshot,
-                                  onRemove: () =>
-                                      setState(() => _screenshot = null),
+                                  onRemove: () {
+                                    if (_uploadUnavailable(
+                                      submission.failure,
+                                    )) {
+                                      context
+                                          .read<CreateSupportTicketBloc>()
+                                          .add(CreateSupportTicketReset());
+                                    }
+                                    setState(() => _screenshot = null);
+                                  },
                                   onSubmit: () => _submit(form),
                                   onTopicChanged: () => setState(() {}),
                                   error:
@@ -390,7 +416,17 @@ class _SupportViewState extends State<_SupportView> {
     );
   }
 
+  // The mobile API documents 503 for screenshot storage failures. A 503
+  // can also come from a gateway, so never assume it is safe to resend.
+  bool _uploadUnavailable(Failure? failure) =>
+      _screenshot != null &&
+      failure is ServerFailure &&
+      failure.statusCode == 503;
+
   String _submissionError(BuildContext context, Failure failure) {
+    if (_uploadUnavailable(failure)) {
+      return context.l10n.support_upload_unavailable;
+    }
     if (failure is ServerFailure &&
         ((failure.statusCode ?? 0) >= 500 ||
             failure.errorCode == ServerErrorCode.timeout ||

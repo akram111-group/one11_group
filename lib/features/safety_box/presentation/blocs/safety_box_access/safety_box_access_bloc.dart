@@ -14,9 +14,19 @@ class SafetyBoxAccessBloc
   SafetyBoxAccessBloc({required this.safetyBoxRepository})
     : super(const SafetyBoxAccessInitial()) {
     on<SafetyBoxAccessRequested>(_onRequested);
+    on<SafetyBoxPinCreated>(_onPinCreated);
   }
 
   final SafetyBoxRepository safetyBoxRepository;
+
+  void _onPinCreated(
+    SafetyBoxPinCreated event,
+    Emitter<SafetyBoxAccessState> emit,
+  ) {
+    if (state.data == SafetyBoxPinStatus.notSet) {
+      emit(const SafetyBoxAccessSuccessful(SafetyBoxPinStatus.configured));
+    }
+  }
 
   Future<void> _onRequested(
     SafetyBoxAccessRequested event,

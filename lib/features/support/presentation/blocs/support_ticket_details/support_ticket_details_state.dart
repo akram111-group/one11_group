@@ -25,3 +25,16 @@ final class SupportTicketDetailsFailure extends SupportTicketDetailsState {
   @override
   final Failure failure;
 }
+
+final class SupportScreenshotLoading extends SupportTicketDetailsSuccessful {
+  const SupportScreenshotLoading(super.data);
+}
+
+final class SupportScreenshotLoaded extends SupportTicketDetailsSuccessful {
+  const SupportScreenshotLoaded(super.data, this.image);
+  final SupportScreenshot image;
+}
+
+final class SupportScreenshotFailure extends SupportTicketDetailsSuccessful {
+  const SupportScreenshotFailure(super.data);
+}

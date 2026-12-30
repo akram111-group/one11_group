@@ -11,13 +11,16 @@ The implementation composes BaseSheet, AccountAvatar, ProfilePhotoPicker,
 ProfilePhotoUpload, BaseReactiveTextField and the shared button widgets. It uses
 24-unit horizontal/top insets, a 48-unit members circle with 26-unit icon,
 a 36-unit close circle inside a minimum 48-unit target, 20-unit heading,
-13.5-unit description, a 48-unit avatar, 56-unit selectors and occupation field,
-8-unit field gaps and a 20-unit gap before the actions. Later and Join use the 188 to 149 width ratio from the updated design. The bottom inset aims
+13.5-unit description with a 346-unit maximum width, a 48-unit avatar,
+56-unit selectors and occupation field, 8-unit field gaps and a 20-unit gap
+before the actions. Later and Join use the 188 to 149 width ratio from the
+updated design. The bottom inset aims
 for 32 units while preserving the device safe area. The source has no drag
 handle. Sheets scroll with the keyboard and on short viewports; profile content
 and actions stack on narrow screens or enlarged text. Arabic and dark mode use
-the current application fonts and palette. The existing approved Home/nav layout
-remains the modal's background.
+the current application fonts and palette. When opened from Account, the
+sheet shows the signed-in profile behind it and restores the previous scroll
+position on dismissal. Home and the community browser keep their own backgrounds.
 
 ## Backend boundary
 

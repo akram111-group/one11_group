@@ -18,15 +18,26 @@ abstract class SaveBoxRemoteDataSource {
       );
   @POST('user-files')
   @Extra({AuthInterceptor.requiresAuth: true})
-  Future<HttpResponse<dynamic>> open(@Body() Map<String, dynamic> fields);
+  Future<HttpResponse<dynamic>> open(
+    @Body() Map<String, dynamic> fields,
+    @Extras() Map<String, dynamic> session,
+  );
   @GET('pin-reset')
   @Extra({AuthInterceptor.requiresAuth: true})
-  Future<HttpResponse<dynamic>> requestPinReset();
+  Future<HttpResponse<dynamic>> requestPinReset(
+    @Extras() Map<String, dynamic> session,
+  );
   @POST('user-files/upload')
   @MultiPart()
   @Extra({AuthInterceptor.requiresAuth: true})
-  Future<HttpResponse<dynamic>> upload(@Body() FormData fields);
+  Future<HttpResponse<dynamic>> upload(
+    @Body() FormData fields,
+    @Extras() Map<String, dynamic> session,
+  );
   @POST('user-files/delete')
   @Extra({AuthInterceptor.requiresAuth: true})
-  Future<HttpResponse<dynamic>> delete(@Body() Map<String, dynamic> fields);
+  Future<HttpResponse<dynamic>> delete(
+    @Body() Map<String, dynamic> fields,
+    @Extras() Map<String, dynamic> session,
+  );
 }

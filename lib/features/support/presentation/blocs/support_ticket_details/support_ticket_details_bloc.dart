@@ -14,6 +14,7 @@ class SupportTicketDetailsBloc
   SupportTicketDetailsBloc({required this.supportRepository})
     : super(const SupportTicketDetailsInitial()) {
     on<SupportTicketDetailsRequested>(_onRequested);
+    on<SupportTicketScreenshotRequested>(_onScreenshot);
     on<SupportTicketDetailsReset>(_onReset);
   }
 
@@ -34,6 +35,28 @@ class SupportTicketDetailsBloc
     result.fold(
       (failure) => emit(SupportTicketDetailsFailure(failure, state.data)),
       (data) => emit(SupportTicketDetailsSuccessful(data)),
+    );
+  }
+
+  Future<void> _onScreenshot(
+    SupportTicketScreenshotRequested event,
+    Emitter<SupportTicketDetailsState> emit,
+  ) async {
+    final ticket = state.data;
+    if (ticket == null ||
+        !ticket.hasScreenshot ||
+        state is! SupportTicketDetailsSuccessful ||
+        state is SupportScreenshotLoading ||
+        state is SupportScreenshotLoaded) {
+      return;
+    }
+    final revision = ++_requestRevision;
+    emit(SupportScreenshotLoading(ticket));
+    final result = await supportRepository.getScreenshot(ticket.id);
+    if (emit.isDone || revision != _requestRevision) return;
+    result.fold(
+      (_) => emit(SupportScreenshotFailure(ticket)),
+      (image) => emit(SupportScreenshotLoaded(ticket, image)),
     );
   }
 

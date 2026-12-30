@@ -69,7 +69,7 @@ class Property {
   final String typeLabel, rentFrequency;
   final int? bedrooms, bathrooms;
   final num? price, area;
-  final int sourcePhotoCount;
+  final int? sourcePhotoCount;
   final PropertyStatus status;
   final PropertyType type;
   final bool residencyEligible;

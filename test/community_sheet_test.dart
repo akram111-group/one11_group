@@ -178,6 +178,28 @@ void main() {
     expect(repo.loads, 0);
     expect(find.text('Angel Test'), findsNothing);
   });
+  testWidgets(
+    'Account shows the profile behind Join and restores the tapped row',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(393, 852));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await open(tester, account: true);
+      final profile = tester.getRect(
+        find.byKey(const ValueKey('account-profile-card')),
+      );
+      expect(profile.top, greaterThanOrEqualTo(0));
+      expect(
+        profile.bottom,
+        lessThan(tester.getTopLeft(find.byType(CommunitySheet)).dy),
+      );
+      await tester.tap(find.byKey(const ValueKey('community-close')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('account-row-community')).hitTestable(),
+        findsOneWidget,
+      );
+    },
+  );
   testWidgets('selectors update payload; joining trims optional occupation', (
     tester,
   ) async {

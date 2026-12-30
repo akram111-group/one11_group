@@ -32,19 +32,22 @@ class RelativeDetails {
     CalculatorFamilyMember.parent => 'parent',
     _ => childRelation,
   };
-  bool get valid {
+  bool get validAge {
     final years = age;
     if (years == null || years < 0 || years > 120) return false;
     return switch (group) {
-      CalculatorFamilyMember.childUnder18 =>
-        years < 18 && ['son', 'daughter'].contains(childRelation),
-      CalculatorFamilyMember.childAdult =>
-        years >= 18 &&
-            years <= 30 &&
-            ['son', 'daughter'].contains(childRelation),
+      CalculatorFamilyMember.childUnder18 => years < 18,
+      CalculatorFamilyMember.childAdult => years >= 18 && years <= 30,
       _ => true,
     };
   }
+
+  bool get valid =>
+      validAge &&
+      relationship != null &&
+      (group == CalculatorFamilyMember.spouse ||
+          group == CalculatorFamilyMember.parent ||
+          const ['son', 'daughter'].contains(childRelation));
 }
 
 class CalculatorHouseholdOptions {

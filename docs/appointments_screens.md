@@ -1,16 +1,8 @@
 # Appointments Calendar and List
 
-Sources: [Calendar 67:29737](https://www.figma.com/design/6P42Tv6IjXyov7F36NPMnS/111-Group-App-UI-Improvement?node-id=67-29737)
-and [List 67:30164](https://www.figma.com/design/6P42Tv6IjXyov7F36NPMnS/111-Group-App-UI-Improvement?node-id=67-30164).
-The supplied next-screen link, 67:29985, selects the status bar inside that List
-frame; its enclosing frame was resolved through the Figma page metadata.
+[Figma section](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/-Updated--111-Group-App-UI-Improvement-4--Copy-?node-id=1106-4225) · [Calendar](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/-Updated--111-Group-App-UI-Improvement-4--Copy-?node-id=1106-4640) · [appointment list](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/-Updated--111-Group-App-UI-Improvement-4--Copy-?node-id=1106-4912)
 
-The existing Appointments tab now renders both views. Home's Calendar shortcut
-opens the same destination. The shared five-tab bottom navigation, including
-Services, is retained according to the earlier user instruction; the source's
-separate floating Services button and four-tab bar are superseded. Selecting
-an event in either view opens its details. Book starts a client appointment request.
-Eligible upcoming appointments offer Request a new time.
+The Appointments tab and Home’s Calendar shortcut open the same views. Both keep the shared five-tab bar with Services in the center. Selecting an event opens its details. Book starts a client appointment request. Eligible upcoming appointments offer Request a new time.
 
 ## Layout
 
@@ -86,7 +78,9 @@ closed screens. Refresh retains successful content and surfaces errors. If the
 initial load fails, the message and retry action are centered under the view
 tabs. The calendar grid and date heading stay hidden until retry. List items are
 sorted into Upcoming (ascending) and Past
-(descending) against their actual UTC start time. Calendar selection survives
+(descending) against their actual UTC start time. Only groups with appointments
+are visible. When both are empty, the list shows one centered message.
+Calendar selection survives
 view changes, and tab changes preserve the active view and scroll.
 
 Guests are directed to sign-in. Calendar allows Owner, Manager, Admin, Client
@@ -101,7 +95,25 @@ The production clock uses the real current date; its today indicator is never
 hardcoded to the Figma date. Native preview authentication uses memory-only test
 tokens, not the user's keychain or real appointments.
 
-## Client booking and rescheduling
+## Schedule an Appointment
+
+Calendar and List open the same [scheduling form](../lib/features/appointments/presentation/screens/appointment_schedule_screen.dart) from the gold calendar-plus button. The [Figma form](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/?node-id=1146-4153) links to Support and the [submission confirmation](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/?node-id=1147-4468). The prototype's **View Application** action returns to Calendar. The app selects the requested day and refreshes the appointments after a submission. The reference is the returned application number.
+
+The Appointments tab retains its sign-in and role checks. A new service request does not require an existing application. The [scheduling repository](../lib/features/appointments/data/repositories/appointment_schedule_repository.dart) loads the following data in parallel.
+
+- `GET /api/appointment-form` supplies service IDs, names, slugs and dialing codes.
+- `GET /api/profile` prefills names and contact details. The public submission endpoint associates an account by email and mobile, so the app checks the entered contact details against the signed-in profile.
+- `GET /api/service-form/upload-limits` can lower the mobile limit of 10 MB for one optional PDF, JPEG or PNG.
+
+**Submit** sends a single multipart `POST /api/service-form` with `isappointment=1`, `app_type=indiv`, service ID, contact information, meeting method and UAE date and time. In-person requests can include a location. The form supports an optional document and up to 255 characters of notes. The biometrics service also receives a per-form submission key. A live submission can create a new application and pending appointment and trigger notifications.
+
+Confirmation requires HTTP 200, `success: true` and `app_main_id`. Validation errors keep the draft open. An ambiguous response closes the submission path and asks the user to check their email and calendar before trying again. Form values and documents stay in memory.
+
+The [scheduling tests](../test/appointment_schedule_test.dart) isolate all reads and writes with a mock HTTP adapter. Only the public option and upload-limit endpoints were checked against the development server for this change.
+
+## Existing applications and rescheduling
+
+Clients can select **Book for an existing application** in the service picker. This keeps the linked booking path separate from the new service submission.
 
 The [request form](../lib/features/appointments/presentation/screens/appointment_booking_screen.dart) uses the client’s own linked applications. The app asks for an application when several are available. For a new appointment, the user chooses a weekday and time from 09:00 through 18:00 UAE time, then a video call, phone call or office visit. Office visits require a location. These are requested times. The backend provides no confirmed slot inventory for this flow.
 

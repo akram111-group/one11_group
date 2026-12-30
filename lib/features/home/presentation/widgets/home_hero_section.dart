@@ -7,12 +7,12 @@ import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
-import '../../domain/entities/home_overview.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../blocs/home_statistics/home_statistics_bloc.dart';
 import 'home_styles.dart';
 
 class HomeHeroSection extends StatelessWidget {
   const HomeHeroSection({
-    required this.overview,
     required this.onServices,
     required this.onSignIn,
     required this.onTheme,
@@ -24,7 +24,6 @@ class HomeHeroSection extends StatelessWidget {
     super.key,
   });
   final Widget notificationAction;
-  final HomeOverview overview;
   final bool authenticated;
   final ScrollController? scrollController;
   final VoidCallback onServices, onSignIn, onTheme, onLanguage, onSafetyBox;
@@ -187,10 +186,7 @@ class HomeHeroSection extends StatelessWidget {
                 ],
               ),
             ),
-            ClipRRect(
-              borderRadius: corners,
-              child: _Statistics(overview: overview),
-            ),
+            ClipRRect(borderRadius: corners, child: const _Statistics()),
           ],
         ),
       ],
@@ -270,75 +266,87 @@ class HomeHeaderAction extends StatelessWidget {
 }
 
 class _Statistics extends StatelessWidget {
-  const _Statistics({required this.overview});
-  final HomeOverview overview;
+  const _Statistics();
+
   @override
   Widget build(BuildContext context) {
-    final items = [
-      (
-        value: '${overview.programmes}',
-        label: context.l10n.home_stat_programmes,
-      ),
-      (
-        value: '${overview.countries}+',
-        label: context.l10n.home_stat_countries,
-      ),
-      (
-        value: context.l10n.home_years(overview.yearsExperience),
-        label: context.l10n.home_stat_experience,
-      ),
-    ];
+    final items = context.select((HomeStatisticsBloc bloc) => bloc.state.items);
+    if (items.isEmpty) return const SizedBox.shrink();
+    final l = context.l10n;
+    String label(String name) => switch (name) {
+      'Programmes' => l.home_stat_programmes,
+      'Countries' => l.home_stat_countries,
+      'Experience' => l.home_stat_experience,
+      _ => name,
+    };
+    String value(String text) {
+      final years = RegExp(r'^(\d{1,6}) yrs$').firstMatch(text);
+      return years == null ? text : l.home_years(int.parse(years[1]!));
+    }
+
     return ColoredBox(
+      key: const ValueKey('home-statistics'),
       color: context.colors.warmGray800,
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var i = 0; i < items.length; i++)
-              Expanded(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    border: i == items.length - 1
-                        ? null
-                        : BorderDirectional(
-                            end: BorderSide(color: context.colors.whiteAlpha15),
+      child: LayoutBuilder(
+        builder: (context, bounds) {
+          // Keep up to three equal columns. Larger lists scroll in CMS order.
+          final width =
+              bounds.maxWidth / (items.length > 3 ? 2.7 : items.length);
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (index, item) in items.indexed)
+                    Container(
+                      width: width,
+                      decoration: BoxDecoration(
+                        border: index == items.length - 1
+                            ? null
+                            : BorderDirectional(
+                                end: BorderSide(
+                                  color: context.colors.whiteAlpha15,
+                                ),
+                              ),
+                      ),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 4.0.wMin,
+                        vertical: 12.0.hMax,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            value(item.value),
+                            textDirection:
+                                RegExp(r'^[0-9.,+%]+$').hasMatch(item.value)
+                                ? TextDirection.ltr
+                                : null,
+                            textAlign: TextAlign.center,
+                            style: HomeStyles.text(
+                              context,
+                              AppTypography.contentAccent,
+                              color: context.colors.gold500,
+                            ),
                           ),
-                  ),
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      4.0.wMin,
-                      12.0.hMax,
-                      4.0.wMin,
-                      12.0.hMax,
+                          Text(
+                            label(item.label),
+                            textAlign: TextAlign.center,
+                            style: HomeStyles.text(
+                              context,
+                              AppTypography.homeStatLabel,
+                              color: context.colors.whiteAlpha70,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    child: Column(
-                      children: [
-                        Text(
-                          items[i].value,
-                          textDirection: i < 2 ? TextDirection.ltr : null,
-                          textAlign: TextAlign.center,
-                          style: HomeStyles.text(
-                            context,
-                            AppTypography.contentAccent,
-                            color: context.colors.gold500,
-                          ),
-                        ),
-                        Text(
-                          items[i].label,
-                          textAlign: TextAlign.center,
-                          style: HomeStyles.text(
-                            context,
-                            AppTypography.homeStatLabel,
-                            color: context.colors.whiteAlpha70,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                ],
               ),
-          ],
-        ),
+            ),
+          );
+        },
       ),
     );
   }

@@ -1,6 +1,6 @@
 # Personal details
 
-Source: [Figma 61:26353](https://www.figma.com/design/6P42Tv6IjXyov7F36NPMnS/111-Group-App-UI-Improvement?node-id=61-26353).
+The [Personal details design](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/-Updated--111-Group-App-UI-Improvement-4--Copy-?node-id=1106-7986) includes the delete action above Save changes.
 
 The Account profile card and Personal details row open this
 protected route. It uses the existing responsive extensions, typography tokens,
@@ -18,18 +18,14 @@ saved entity to Account and refresh its overview. Signing out removes private UI
 
 ## Backend boundary
 
-AccountRepository.getPersonalDetails and savePersonalDetails are ready for the
-API contract. PersonalDetails contains names, birthday, email, DialingCountry,
-national number and an optional avatar URI. ProfilePhotoUpload holds the optional
-new image's filename and bytes in memory. PendingAccountRepository returns the
-shared unavailable failure until endpoints are supplied; it never reports a fake
-save or supplies sample identity. Example data and in-memory saves exist only in
-explicit test fixtures. API integration must implement the actual phone/date
-serialization and multipart upload contract when provided.
+AccountRepository loads the authenticated profile, saves multipart fields
+and the optional profile image, and fetches the canonical profile after saving.
+The [confirmation sheet](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/-Updated--111-Group-App-UI-Improvement-4--Copy-?node-id=1106-8074) uses the existing own-account deletion
+flow. Cancelling keeps the user on the form with edits intact.
 
 ## Original assets
 
-All seven SVGs are downloaded unchanged under assets/icons/svg/account_details.
+The original form icons are stored under assets/icons/svg/account_details.
 BaseSvgIcon uses their original intrinsic bounds and the design's normalized
 slots. The shared avatar supports a dynamic URI; the Figma sample is test-only.
 

@@ -9,6 +9,7 @@ import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/features/community/presentation/widgets/community_sheet.dart';
 import 'package:one11_group/injection.dart';
 import 'package:one11_group/src/app.dart';
+import 'fixtures/account_fixture.dart';
 import 'fixtures/home_reference_fixture.dart';
 import 'fixtures/community_fixture.dart';
 
@@ -21,6 +22,7 @@ void main() {
       addTearDown(resetInjection);
       final session = await HomeReferenceFixture.install();
       addTearDown(session.close);
+      session.session.account.overview = AccountDesignFixture().overview;
       runApp(const App());
       await tester.pumpAndSettle();
       final fixture = await CommunityFixture.install();
@@ -43,29 +45,32 @@ void main() {
       await tester.pumpAndSettle();
       Future<void> open() async {
         final button = find.byKey(const ValueKey('account-row-community'));
-        final scroll = tester.state<ScrollableState>(
-          find.byType(Scrollable).first,
-        );
-        for (var i = 0; button.evaluate().isEmpty && i < 30; i++) {
-          scroll.position.jumpTo(
-            (scroll.position.pixels + 300).clamp(
-              0,
-              scroll.position.maxScrollExtent,
-            ),
-          );
-          await tester.pump();
-        }
         await Scrollable.ensureVisible(tester.element(button), alignment: 0.4);
         await tester.pumpAndSettle();
         await tester.tap(button);
         await tester.pumpAndSettle();
+        // Let the Account scroll indicator fade before capturing the sheet.
+        await tester.pump(const Duration(milliseconds: 1500));
+        await tester.pumpAndSettle();
+        final card = find.byKey(const ValueKey('account-profile-card'));
+        expect(tester.getRect(card).top, greaterThanOrEqualTo(0));
+        expect(
+          tester.getRect(card).bottom,
+          lessThan(tester.getTopLeft(find.byType(CommunitySheet)).dy),
+        );
       }
 
       await open();
       if (Platform.isAndroid) await binding.convertFlutterSurfaceToImage();
       final platform = Platform.isIOS ? 'ios' : 'android';
       await binding.takeScreenshot('community-$platform-en');
-      expect(find.text('Angel Test'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(CommunitySheet),
+          matching: find.text('Angel Test'),
+        ),
+        findsOneWidget,
+      );
       final later = tester.getSize(
         find.byKey(const ValueKey('community-later')),
       );

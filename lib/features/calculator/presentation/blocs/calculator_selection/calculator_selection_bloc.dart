@@ -47,7 +47,10 @@ class CalculatorSelectionBloc
     return catalogue == null
         ? null
         : CalculatorSelectionSuccessful(
-            CalculatorSelectionData(catalogue: catalogue),
+            CalculatorSelectionData(
+              catalogue: catalogue,
+              selectedId: catalogue.defaultId,
+            ),
           );
   }
 
@@ -82,7 +85,7 @@ class CalculatorSelectionBloc
     final previousId = state.data?.selectedId;
     emit(CalculatorSelectionLoading(state.data));
     final result = (await calculatorRepository.getCatalogue()).map((catalogue) {
-      final preferred = previousId ?? catalogue.initialProgrammeId;
+      final preferred = previousId ?? catalogue.defaultId;
       return CalculatorSelectionData(
         catalogue: catalogue,
         selectedId: catalogue.programmes.any((p) => p.id == preferred)

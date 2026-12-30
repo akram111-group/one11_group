@@ -18,16 +18,39 @@ final class PropertyCountriesLoading extends PropertyCountriesState {
 final class PropertyCountriesSuccessful extends PropertyCountriesState {
   const PropertyCountriesSuccessful(List<PropertyCountry> super.data);
 
-  Map<String, dynamic> toJson() => {
+  // Allow the stable public property file route, never a signed redirect.
+  static bool _cacheable(Uri uri, String baseUrl) {
+    if (uri.scheme != 'https' ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty ||
+        uri.hasFragment) {
+      return false;
+    }
+    if (!uri.hasQuery) return true;
+    final file = uri.queryParameters['file'];
+    if (file == null ||
+        !file.startsWith('property_photos/') ||
+        file.contains('?') ||
+        file.contains('#') ||
+        file.split('/').contains('..')) {
+      return false;
+    }
+    return uri ==
+        Uri.parse(
+          baseUrl,
+        ).resolve('open-file').replace(queryParameters: {'file': file});
+  }
+
+  Map<String, dynamic> toJson(String baseUrl) => {
     'countries': [
       for (final country in data!)
         {
           'id': country.id,
           'name': [country.name.english, country.name.arabic],
           'flag': country.flag,
-          'image': country.image.hasQuery || country.image.userInfo.isNotEmpty
-              ? ''
-              : country.image.toString(),
+          'image': _cacheable(country.image, baseUrl)
+              ? country.image.toString()
+              : '',
           'propertyCount': country.propertyCount,
           'minimum': country.minimum,
           'currency': country.currency,
@@ -37,7 +60,10 @@ final class PropertyCountriesSuccessful extends PropertyCountriesState {
     ],
   };
 
-  static PropertyCountriesSuccessful? fromJson(Map<String, dynamic> json) {
+  static PropertyCountriesSuccessful? fromJson(
+    Map<String, dynamic> json,
+    String baseUrl,
+  ) {
     final rows = json['countries'];
     if (rows is! List || rows.isEmpty) return null;
     final countries = <PropertyCountry>[];
@@ -62,11 +88,7 @@ final class PropertyCountriesSuccessful extends PropertyCountriesState {
             minimum < 0 ||
             terms.any((term) => term is! String) ||
             uri == null ||
-            (image.isNotEmpty &&
-                (uri.scheme != 'https' ||
-                    uri.host.isEmpty ||
-                    uri.hasQuery ||
-                    uri.userInfo.isNotEmpty))) {
+            (image.isNotEmpty && !_cacheable(uri, baseUrl))) {
           return null;
         }
         countries.add(

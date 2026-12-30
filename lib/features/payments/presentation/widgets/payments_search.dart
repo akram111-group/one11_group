@@ -31,7 +31,7 @@ class PaymentsSearch extends StatelessWidget {
           hintStyle: PaymentsStyles.text(
             context,
             AppTypography.servicesSearch,
-            color: context.colors.accountSupportingText,
+            color: context.colors.portalSupportingText,
           ),
           filled: true,
           fillColor: context.colors.accountCardSurface,
@@ -115,7 +115,7 @@ class PaymentsFilters extends StatelessWidget {
                             : PaymentsStyles.status(context, status),
                         style: PaymentsStyles.text(
                           context,
-                          AppTypography.servicesFilter,
+                          AppTypography.portalFilter,
                           color: status == selected
                               ? context.colors.brown950
                               : context.colors.onSurface,

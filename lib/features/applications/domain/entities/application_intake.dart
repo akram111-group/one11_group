@@ -56,6 +56,7 @@ class ApplicationDraft {
     this.birth,
     this.destination,
     this.answers = const {},
+    this.transferLink = '',
     this.attestationType,
     this.package,
   });
@@ -64,6 +65,7 @@ class ApplicationDraft {
   final DateTime? birth;
   final int? destination;
   final Map<int, String> answers;
+  final String transferLink;
   final String? attestationType, package;
   static const types = ['Government', 'CBI', 'RBI', 'other'];
   static const packages = ['SinglePackage', 'PerDocument'];

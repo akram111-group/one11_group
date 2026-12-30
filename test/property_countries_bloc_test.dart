@@ -97,6 +97,35 @@ void main() {
     },
   );
 
+  test('restores only the current API public property photo links', () async {
+    final bloc = open();
+    final country = (await refresh(bloc)).data!.single;
+    final url = Uri.parse(dev.baseUrl)
+        .resolve('open-file')
+        .replace(queryParameters: {'file': 'property_photos/cover.png'});
+    Map<String, dynamic> snapshot(Uri image) => bloc.toJson(
+      PropertyCountriesSuccessful([
+        PropertyCountry(
+          id: country.id,
+          name: country.name,
+          flag: country.flag,
+          image: image,
+          propertyCount: 1,
+          minimum: 0,
+          currency: '',
+          programme: country.programme,
+        ),
+      ]),
+    )!;
+    final stored = snapshot(url);
+    expect(bloc.fromJson(stored)!.data!.single.image, url);
+    expect(open(staging).fromJson(stored), isNull);
+    expect(
+      snapshot(Uri.parse('$url&token=private')).toString(),
+      isNot(contains('private')),
+    );
+  });
+
   test('ignores malformed snapshots and transient states', () {
     final bloc = open();
     expect(

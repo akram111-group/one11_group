@@ -24,7 +24,7 @@ class AppointmentsHeader extends StatelessWidget {
                   context.l10n.appointments_title,
                   style: AppointmentsStyles.text(
                     context,
-                    AppTypography.appointmentsTitle,
+                    AppTypography.portalTitle,
                   ),
                 ),
               ),
@@ -33,7 +33,7 @@ class AppointmentsHeader extends StatelessWidget {
                 context.l10n.appointments_description,
                 style: AppointmentsStyles.text(
                   context,
-                  AppTypography.appointmentsDescription,
+                  AppTypography.portalDescription,
                   color: context.colors.secondaryText,
                 ),
               ),

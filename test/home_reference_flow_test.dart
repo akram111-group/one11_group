@@ -215,6 +215,44 @@ void main() {
     expect(find.byKey(const ValueKey('support-access-error')), findsNothing);
     expect(tester.takeException(), isNull);
   });
+  for (final allowed in [true, false]) {
+    testWidgets(
+      'calculator consultation checks calendar access after sign-in (allowed=$allowed)',
+      (tester) async {
+        await open(
+          tester,
+          authenticated: false,
+          roles: {allowed ? 'Client' : 'CorporateOwner'},
+        );
+        await tap(tester, 'home-shortcut-calculator');
+        for (var i = 0; i < 3; i++) {
+          await tap(tester, 'calculator-continue');
+        }
+        await tap(tester, 'calculator-consultation');
+        expect(find.byType(SignInScreen), findsOneWidget);
+        await fixture.session.auth.signIn(
+          const SessionTokens(accessToken: 'calculator-test-session'),
+        );
+        tester
+            .widget<SignInScreen>(find.byType(SignInScreen))
+            .onAuthenticated!();
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('appointments-screen')),
+          allowed ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('calculator-consultation')),
+          allowed ? findsNothing : findsOneWidget,
+        );
+        expect(
+          fixture.content.requests.where((r) => r.method == 'POST'),
+          isEmpty,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
   testWidgets('corporate role cannot open Calendar but can open Support', (
     tester,
   ) async {

@@ -1,5 +1,8 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../../core/utils/forms/formatters/latin_digits_input_formatter.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/presentation/routes/app_router.dart';
@@ -126,16 +129,6 @@ class _CalculatorHouseholdScreenState extends State<CalculatorHouseholdScreen> {
                           CalculatorHouseholdCountChanged(member, delta),
                         ),
                       ),
-                      if (data.options.requiresDetails)
-                        for (var i = 0; i < data.draft.count(member); i++)
-                          _RelativeFields(
-                            key: ValueKey((member, i)),
-                            index: i,
-                            details:
-                                data.draft.details[(member, i)] ??
-                                RelativeDetails(member),
-                            bloc: bloc,
-                          ),
                     ],
                     SizedBox(height: 18.0.hMax),
                     Padding(
@@ -150,11 +143,22 @@ class _CalculatorHouseholdScreenState extends State<CalculatorHouseholdScreen> {
                           style: CalculatorStyles.text(
                             context,
                             AppTypography.calculatorFamilySummary,
-                            color: context.colors.accountSupportingText,
+                            color: CalculatorStyles.muted(context),
                           ),
                         ),
                       ),
                     ),
+                    if (data.options.requiresDetails)
+                      for (final member in CalculatorFamilyMember.values)
+                        for (var i = 0; i < data.draft.count(member); i++)
+                          _RelativeFields(
+                            key: ValueKey((member, i)),
+                            index: i,
+                            details:
+                                data.draft.details[(member, i)] ??
+                                RelativeDetails(member),
+                            bloc: bloc,
+                          ),
                   ],
                 ),
         );
@@ -195,17 +199,40 @@ class _RelativeFields extends StatelessWidget {
       );
     }
 
+    final range = switch (group) {
+      CalculatorFamilyMember.childUnder18 => '0–17',
+      CalculatorFamilyMember.childAdult => '18–30',
+      _ => '0–120',
+    };
+    final label = CalculatorFamilyCounter.memberLabel(context, group);
+    final field = InputDecoration(
+      filled: true,
+      fillColor: context.colors.accountCardSurface,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14.r),
+        borderSide: BorderSide.none,
+      ),
+    );
     return Padding(
-      padding: const EdgeInsets.only(top: 12),
+      padding: EdgeInsets.only(top: 16.0.hMax),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Text(
+            group == CalculatorFamilyMember.spouse
+                ? label
+                : '$label · ${index + 1}',
+            style: CalculatorStyles.text(
+              context,
+              AppTypography.calculatorFamilyLabel,
+            ),
+          ),
+          SizedBox(height: 8.0.hMax),
           if (child)
             DropdownButtonFormField<String>(
               initialValue: details.childRelation,
               isExpanded: true,
-              decoration: InputDecoration(
-                labelText: '${t.calc_relation} ${index + 1}',
-              ),
+              decoration: field.copyWith(labelText: t.calc_relation),
               items: [
                 DropdownMenuItem(value: 'son', child: Text(t.calc_son)),
                 DropdownMenuItem(
@@ -219,13 +246,16 @@ class _RelativeFields extends StatelessWidget {
           TextFormField(
             initialValue: details.age?.toString(),
             keyboardType: TextInputType.number,
-            decoration: InputDecoration(
-              labelText: '${t.calc_member_age} ${index + 1}',
-              hintText: switch (group) {
-                CalculatorFamilyMember.childUnder18 => '0–17',
-                CalculatorFamilyMember.childAdult => '18–30',
-                _ => '0–120',
-              },
+            inputFormatters: [
+              const LatinDigitsInputFormatter(),
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(3),
+            ],
+            decoration: field.copyWith(
+              labelText: '${t.calc_member_age} ($range)',
+              errorText: details.age != null && !details.validAge
+                  ? '${t.calc_member_age} $range'
+                  : null,
             ),
             onChanged: (v) => edit(age: v),
           ),

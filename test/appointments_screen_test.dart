@@ -243,6 +243,41 @@ void main() {
     expect(find.byKey(const ValueKey('appointments-day-29')), findsNothing);
   });
   testWidgets(
+    'List hides empty groups as appointments move into the past and clear',
+    (tester) async {
+      final clock = AppointmentsFixtureClock();
+      final repo = AppointmentsFixture();
+      repo.listItems = [repo.content.wealthReview];
+      await open(tester, fixture: repo, clock: clock);
+      await mode(tester, true);
+      final upcoming = find.byKey(
+        const ValueKey('appointments-upcoming-group'),
+      );
+      final past = find.byKey(const ValueKey('appointments-past-group'));
+      expect(upcoming, findsOneWidget);
+      expect(find.text('Past'), findsNothing);
+      expect(past, findsNothing);
+      final firstTop = tester.getTopLeft(upcoming).dy;
+
+      clock.date = DateTime.utc(2026, 11, 1);
+      bloc(tester).add(AppointmentsTodayUpdated());
+      await tester.pumpAndSettle();
+      expect(find.text('Upcoming'), findsNothing);
+      expect(upcoming, findsNothing);
+      expect(past, findsOneWidget);
+      expect(tester.getTopLeft(past).dy, firstTop);
+
+      repo.listItems = [];
+      bloc(tester).add(AppointmentsListRequested(refresh: true));
+      await tester.pumpAndSettle();
+      expect(upcoming, findsNothing);
+      expect(past, findsNothing);
+      expect(find.text('No appointments yet.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('appointments-book')), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'List groups and dates match the source and selection survives view switches',
     (tester) async {
       final repo = await open(tester);

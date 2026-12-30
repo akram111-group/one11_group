@@ -25,6 +25,7 @@ import '../../../settings/presentation/blocs/settings/settings_bloc.dart';
 import '../../../suggestion/presentation/widgets/suggestion_sheet.dart';
 import '../../domain/entities/home_overview.dart';
 import '../blocs/home/home_bloc.dart';
+import '../blocs/home_statistics/home_statistics_bloc.dart';
 import '../home_destination.dart';
 import '../quick_access_startup.dart';
 import '../ui-models/home_search_input.dart';
@@ -40,6 +41,10 @@ class HomeOverviewScreen extends StatelessWidget {
       BlocProvider<HomeBloc>(
         create: (context) =>
             context.read<QuickAccessStartup?>()?.take() ?? getIt<HomeBloc>(),
+      ),
+      BlocProvider(
+        create: (_) =>
+            getIt<HomeStatisticsBloc>()..add(HomeStatisticsRequested()),
       ),
       BlocProvider(create: (_) => getIt<CommunityBrowseBloc>()),
     ],
@@ -216,28 +221,22 @@ class _HomeViewState extends State<_HomeView> {
       final auth = getIt<AuthBloc>();
       if (auth.state == AuthStatus.unknown) await auth.restore();
       if (!mounted) return;
-      final action = await SafetyBoxSheet.show(
-        context,
-        authenticated: auth.state == AuthStatus.authenticated,
-      );
-      if (!mounted || action == null) return;
-      if (action == SafetyBoxAction.open) {
-        await context.router.root.push(const SaveBoxRoute());
-        return;
-      }
-      if (action == SafetyBoxAction.account) {
-        if (getIt<AuthBloc>().state == AuthStatus.authenticated) {
-          AutoTabsRouter.of(context).navigate(const AccountRoute());
+      if (auth.state != AuthStatus.authenticated) {
+        final choice = await SafetyBoxSheet.show(context);
+        if (!mounted || choice == null) return;
+        final router = context.router.root;
+        void onAuthenticated() {
+          router.popUntilRouteWithName(HomeRoute.name);
         }
-        return;
+
+        await router.push(
+          choice == SafetyBoxAction.signIn
+              ? SignInRoute(onAuthenticated: onAuthenticated)
+              : CreateAccountRoute(onAuthenticated: onAuthenticated),
+        );
+        if (!mounted || auth.state != AuthStatus.authenticated) return;
       }
-      unawaited(
-        context.router.root.push(
-          action == SafetyBoxAction.signIn
-              ? SignInRoute()
-              : CreateAccountRoute(),
-        ),
-      );
+      await context.router.root.push(const SaveBoxRoute());
     } on Exception {
       if (mounted) {
         getIt<NavigationService>().showMessage(
@@ -396,9 +395,20 @@ class _HomeViewState extends State<_HomeView> {
                       .where((state) => state is! HomeLoading)
                       .take(1)
                       .drain<void>();
+                  final stats = context.read<HomeStatisticsBloc>();
+                  final statsRefreshed = stats.stream
+                      .where(
+                        (s) =>
+                            s is HomeStatisticsSuccessful ||
+                            s is HomeStatisticsFailure,
+                      )
+                      .take(1)
+                      .drain<void>();
+                  stats.add(HomeStatisticsRequested());
                   bloc.add(HomeRequested(fresh: true));
                   await Future.wait([
                     refreshed,
+                    statsRefreshed,
                     if (getIt<AuthBloc>().state == AuthStatus.authenticated)
                       _membership(),
                   ]);
@@ -441,7 +451,6 @@ class _HomeViewState extends State<_HomeView> {
                             authenticated:
                                 authStatus == AuthStatus.authenticated,
                             scrollController: _scroll,
-                            overview: overview,
                             onServices: () =>
                                 _navigate(HomeDestination.services),
                             onSignIn: () => _navigate(HomeDestination.signIn),

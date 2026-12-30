@@ -115,6 +115,62 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets(
+    'Personal details opens the shared deletion sheet and cancels without leaving the form',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(393, 852);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final (preview, _) = await open(tester);
+      final delete = find.byKey(const ValueKey('details-delete-account'));
+      await reveal(tester, delete);
+      await tester.tap(delete);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.byKey(const ValueKey('account-confirm-delete')),
+            )
+            .onPressed,
+        isNull,
+      );
+      Future<void> captureSheet(String name) async {
+        if (!const bool.fromEnvironment('SAVE_DETAILS_PREVIEWS')) return;
+        await tester.runAsync(() async {
+          final boundary =
+              preview.currentContext!.findRenderObject()!
+                  as RenderRepaintBoundary;
+          final image = await boundary.toImage();
+          final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+          final file = File('tmp/personal-details-review/$name.png');
+          await file.parent.create(recursive: true);
+          await file.writeAsBytes(bytes!.buffer.asUint8List());
+          image.dispose();
+        });
+      }
+
+      await captureSheet('delete');
+      await tester.tap(find.byKey(const ValueKey('account-delete-consent')));
+      await tester.pumpAndSettle();
+      final yes = tester.widget<FilledButton>(
+        find.byKey(const ValueKey('account-confirm-delete')),
+      );
+      expect(yes.onPressed, isNotNull);
+      expect(yes.style!.backgroundColor!.resolve({}), const Color(0xFFE5484D));
+      expect(yes.style!.foregroundColor!.resolve({}), Colors.white);
+      final close = tester.widget<TextButton>(
+        find.byKey(const ValueKey('account-delete-cancel')),
+      );
+      expect(close.style!.side!.resolve({})!.color, const Color(0xFFD9D9DB));
+      await captureSheet('delete-confirmed');
+      await tester.tap(find.byKey(const ValueKey('account-delete-cancel')));
+      await tester.pumpAndSettle();
+      expect(delete, findsOneWidget);
+      expect(preview.currentContext, isNotNull);
+      expect(getIt<AuthBloc>().state, AuthStatus.authenticated);
+    },
+  );
   Future<void> save(WidgetTester tester) async {
     if (find.byType(SnackBar).evaluate().isNotEmpty) {
       await tester.pump(const Duration(seconds: 6));

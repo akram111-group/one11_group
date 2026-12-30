@@ -52,6 +52,7 @@ class _IntakeState extends State<ApplicationIntakeScreen> {
   late final _submission = getIt<ApplicationSubmissionBloc>(param1: _repo);
   final _scroll = ScrollController();
   final _first = TextEditingController(), _last = TextEditingController();
+  final _transfer = TextEditingController();
   final _files = <ApplicationFile>[];
   final _members = <FamilyMemberDraft>[];
   bool _family = false;
@@ -92,6 +93,7 @@ class _IntakeState extends State<ApplicationIntakeScreen> {
 
   @override
   void dispose() {
+    _transfer.dispose();
     _first.dispose();
     _last.dispose();
     _scroll.dispose();
@@ -158,7 +160,9 @@ class _IntakeState extends State<ApplicationIntakeScreen> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final file = await getIt<ApplicationFilePicker>().pick();
+      final file = await getIt<ApplicationFilePicker>().pick(
+        maxBytes: _repo.fileLimit,
+      );
       if (!_active || file == null) return;
       if (_totalBytes + file.bytes.length >
           ApplicationIntakeRepository.attachmentLimit) {
@@ -170,7 +174,7 @@ class _IntakeState extends State<ApplicationIntakeScreen> {
         _error = null;
       });
     } on Exception {
-      if (_active) _setPage(error: l.intake_file_error);
+      if (_active) _setPage(error: l.app_file_limit(_repo.fileLimitMb));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -313,6 +317,12 @@ class _IntakeState extends State<ApplicationIntakeScreen> {
       _setPage(error: l.intake_limit);
       return;
     }
+    if (!_visa &&
+        _transfer.text.trim().isNotEmpty &&
+        !FamilyMemberDraft.validLink(_transfer.text.trim())) {
+      _setPage(error: l.intake_link_invalid);
+      return;
+    }
     if (_first.text.trim().isEmpty ||
         _last.text.trim().isEmpty ||
         _nationality == null ||
@@ -324,7 +334,7 @@ class _IntakeState extends State<ApplicationIntakeScreen> {
                   _questions!.any(
                     (q) => (_answers[q.index] ?? '').trim().isEmpty,
                   ))
-            : (_files.isEmpty ||
+            : ((_files.isEmpty && _transfer.text.trim().isEmpty) ||
                   _type == null ||
                   (!_family && _package == null)))) {
       _setPage(error: l.intake_missing);
@@ -347,6 +357,7 @@ class _IntakeState extends State<ApplicationIntakeScreen> {
       birth: _dob,
       destination: _destination,
       answers: Map.unmodifiable(_answers),
+      transferLink: _transfer.text.trim(),
       attestationType: _type,
       package: _family && !_visa ? 'FamilyPackage' : _package,
     );
@@ -646,8 +657,25 @@ class _IntakeState extends State<ApplicationIntakeScreen> {
                           : () => setState(() => _files.remove(file)),
                     ),
             ),
-          if (!review) ...[
-            Text(l.intake_file_help, style: context.bodySmall),
+          if (_files.isEmpty && !review)
+            TextField(
+              key: const ValueKey('intake-link'),
+              controller: _transfer,
+              keyboardType: TextInputType.url,
+              enabled: !_busy,
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: InputDecoration(
+                labelText: l.intake_link,
+                helperText: l.intake_link_hint,
+                helperMaxLines: 3,
+              ),
+              onChanged: (_) => setState(() => _error = null),
+            ),
+          if (review && _transfer.text.trim().isNotEmpty)
+            Text(_transfer.text.trim()),
+          if (!review && _transfer.text.trim().isEmpty) ...[
+            Text(l.app_file_limit(_repo.fileLimitMb), style: context.bodySmall),
             OutlinedButton.icon(
               key: const ValueKey('intake-add-file'),
               onPressed: _busy ? null : _pick,

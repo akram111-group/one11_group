@@ -201,7 +201,8 @@ void main() {
       await tap('save-box-open');
       expect(find.text('document.pdf'), findsOneWidget);
       await binding.takeScreenshot('save-box-ios-unlocked');
-      await tester.tap(find.byIcon(Icons.delete_outline));
+      await tap('save-box-file-12');
+      await tap('save-box-delete');
       await tester.pumpAndSettle();
       await tap('save-box-confirm-delete');
       expect(find.text('document.pdf'), findsNothing);

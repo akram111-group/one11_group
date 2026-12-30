@@ -3,13 +3,11 @@ enum ApplicationStatus {
   actionNeeded,
   submitted,
   completed,
-  approved,
-  review,
   rejected,
   unknown,
 }
 
-enum ApplicationStageState { completed, current, pending }
+enum ApplicationStageState { completed, released, current, pending }
 
 class ApplicationOwner {
   const ApplicationOwner(this.id, this.name, this.arabicName);
@@ -26,13 +24,20 @@ class ApplicationStage {
     this.arabicDescription,
     this.number,
     this.tasks = const [],
+    this.programme,
+    this.formUnavailable = false,
   });
   final String title, arabicTitle;
   final String? description, arabicDescription;
   final ApplicationStageState state;
   final int? number;
   final List<ApplicationTask> tasks;
+  final ({int stageId, int formId})? programme;
+  final bool formUnavailable;
 }
+
+typedef ApplicationMember = ({String id, String name, String reference});
+typedef ApplicationVisit = ({int id, DateTime start, String status});
 
 class ApplicationRecord {
   ApplicationRecord({
@@ -42,6 +47,7 @@ class ApplicationRecord {
     required this.arabicTitle,
     required this.status,
     required this.owner,
+    this.applicantName,
     required this.submitted,
     required this.type,
     required this.arabicType,
@@ -49,6 +55,10 @@ class ApplicationRecord {
     required this.arabicNote,
     this.office,
     this.arabicOffice,
+    this.deletionPending = false,
+    this.familyRoot,
+    this.members = const [],
+    this.visits = const [],
     this.progressUnavailable = false,
     List<ApplicationStage> stages = const [],
     List<ApplicationDocument> documents = const [],
@@ -59,9 +69,15 @@ class ApplicationRecord {
   final String? office, arabicOffice;
   final ApplicationStatus status;
   final ApplicationOwner owner;
+  final String? applicantName;
+  String applicantLabel(bool rtl) => applicantName ?? owner.label(rtl);
 
   /// Date-only submission value; never converted across time zones.
   final DateTime submitted;
+  final bool deletionPending;
+  final String? familyRoot;
+  final List<ApplicationMember> members;
+  final List<ApplicationVisit> visits;
   final bool progressUnavailable;
   final List<ApplicationStage> stages;
   final List<ApplicationDocument> documents;
@@ -77,9 +93,15 @@ class ApplicationDocument {
     this.comment, {
     this.id,
     this.storagePath,
+    this.familyRoot,
+    this.transfer = false,
+    this.shipment = '',
+    this.tracking = '',
   });
   final int? id;
-  final String? storagePath;
+  final String? storagePath, familyRoot;
+  final bool transfer;
+  final String shipment, tracking;
   bool get canReplace =>
       id != null &&
       (review == DocumentReview.rejected || review == DocumentReview.pending);
@@ -119,7 +141,7 @@ class ApplicationFee {
 
 enum TaskReview { pending, submitted, approved, rejected, original, unknown }
 
-enum TaskResponseType { input, appointment }
+enum TaskResponseType { input, appointment, select }
 
 enum TaskMeeting { virtual, physical }
 
@@ -131,15 +153,34 @@ class ApplicationTask {
     required this.arabicTitle,
     required this.review,
     required this.upload,
+    this.familyRoot,
+    this.choices = const [],
+    this.formId,
+    this.answerId,
+    this.webOnly = false,
+    this.attachment,
+    this.comment = '',
+    this.shipment = '',
+    this.tracking = '',
     this.responseType,
     this.meeting,
     this.location = '',
     this.slots = const [],
   });
   final int stageId, id;
+  final int? formId, answerId;
+  final bool webOnly;
+  bool matches(ApplicationTask other) =>
+      stageId == other.stageId &&
+      id == other.id &&
+      formId == other.formId &&
+      answerId == other.answerId;
   final String title, arabicTitle;
   final TaskReview review;
   final bool upload;
+  final String? familyRoot, attachment;
+  final List<({String en, String ar})> choices;
+  final String comment, shipment, tracking;
   final TaskResponseType? responseType;
   final TaskMeeting? meeting;
   final String location;

@@ -5,7 +5,7 @@ for current contracts, validation, attachment limitations and test results.
 
 [Support](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/?node-id=1106-845),
 [My tickets](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/?node-id=1106-8750)
-and [Ticket details](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/?node-id=1106-8784)
+and [Ticket details](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/?node-id=1106-8785)
 are linked in the updated prototype.
 
 Home, Account, Visa and News use the guarded Support screen. Guests sign in
@@ -26,25 +26,25 @@ designed gray panel with a location marker, not an invented live map.
 ## Ticket flow
 
 The form requires a topic and a nonblank message. Message whitespace is trimmed.
-In attachment-enabled fixtures an optional JPG/PNG screenshot uses the existing validated gallery picker, up to
-5 MB; cancellation preserves the draft and the attachment can be removed. Image
-bytes remain in memory until submission and are not persisted locally.
+The mobile API accepts an optional JPEG, PNG or WebP screenshot up to 5 MiB.
+The gallery selection can be removed before submission. Cancelling selection
+preserves the draft. The app sends the selected topic and message as separate
+fields and lets the server associate the signed-in identity.
 
-SupportRepository.createTicket accepts SupportTicketInput and an optional
-SupportScreenshot, returning the server-created SupportTicket. getTickets returns
-the member's ticket records. SupportRepositoryImpl connects the supplied client
-endpoints; no successful receipt, reference or ticket count is invented. Topics
-are retained as a prefix in the API's single message field. The API has no file
-field, so production shows an attachment-unavailable note instead of the picker.
+My tickets shows the server total and up to 20 records at a time. Load more
+appends additional pages. Selecting a card opens the numeric ticket ID and
+shows its current status, topic, message and submission time. When a screenshot
+is available, View screenshot retrieves it using the authenticated API.
+Pull down to refresh the ticket. The app formats numeric references as #T-123
+and keeps the numeric ID for API calls. The account supplies the sender avatar.
+The attachment chip shows the filename when provided and its size after download.
 
-My tickets opens a dedicated layout with the ticket count from the list response.
-Contacts, the new-ticket form and office details remain on the first screen.
-Switching layouts keeps the draft. Successful submission clears it and refreshes
-history. Tapping a card opens the full-screen conversation. The newest available
-reply appears on the card. The original message and staff replies use distinct
-surfaces. Dates come from the API and use local time. The app shows the first
-lines of the message on the card when a separate subject is absent. The
-conversation is read-only for clients and supports pull-to-refresh.
+The reply bar follows the prototype. Tapping its field, paperclip or Send explains
+that replies are unavailable. It collects no draft and sends no request.
+The mobile API still needs a subject, conversation messages, reply submission
+with attachments, unread tracking, and a definition for Answered. The app
+preserves the server's In progress and Resolved states. The populated Figma
+examples appear only in the [preview test](../test/support_ticket_design_test.dart).
 
 Duplicate submission, stale history refreshes and late responses after Back are
 guarded. Sign-out resets private history, clears the draft/attachment and
@@ -53,22 +53,16 @@ session revision before accepting an asynchronously selected file.
 
 ## Contact configuration
 
-Call (+971 4 385 1115), email (info@111group.ae), office address and hours are copied
-from Figma. LauncherUtils opens the dialer, mail composer or directions search
-only after a tap. Directions use an HTTPS Google Maps search for the given public
-address; no map API key or location permission is required.
-
-The user explicitly approved leaving WhatsApp and social destinations ready for
-configuration. SupportContactConfig.links is intentionally empty in production.
-Unconfigured actions show a localized message; they never open guessed accounts.
-Both WhatsApp controls use the same SupportContact.whatsapp entry. The other keys
-are facebook, instagram, tiktok, x, telegram and youtube. Supply official HTTP(S)
-URIs through this injectable configuration when available. Invalid links and
-unavailable device handlers produce a localized failure message.
+The app reads `GET /api/cms/public/footer` for email, WhatsApp chat and
+the Facebook, Instagram, TikTok, X, WhatsApp channel, Telegram and YouTube links.
+A successful empty response hides missing destinations. If the request fails,
+the existing support email is the fallback. Calls, office address, hours and
+directions retain their approved local configuration because the CMS has no
+dedicated fields for them. The WhatsApp phone is used for chat only.
 
 ## Original assets
 
-Twenty unchanged, non-empty SVGs are in assets/icons/svg/support. FlutterGen and
+Twenty-three unchanged, non-empty SVGs are in assets/icons/svg/support. FlutterGen and
 BaseSvgIcon retain their original root bounds. Back layer 1106:864 uses exactly
 the same 6053f131f562d299 asset as Personal details, reused in its 20-unit slot.
 Native status bars replace the source signal/battery artwork. All visible source
@@ -94,7 +88,10 @@ assets were checked at their rendering callsites and in native captures.
 | social_whatsapp | 1106:981 | 18.6697² | 20 |
 | telegram | 1106:984 | 18.6697² | 20 |
 | youtube | 1106:987 | 18.6697² | 20 |
-| ticket_back | 1106:8803 | 20² | 21 |
+| new_reply | 1088:317 | 7² | 7.5 |
+| ticket_image | 1106:8821 | 18² | 19 |
+| reply_attachment | 1106:8843 | 19² | 20 |
+| ticket_back | 1106:8769, 1106:8803 | 20² | 21 |
 | staff | 1106:8829 | 14² | 15 |
 
 ## Verification

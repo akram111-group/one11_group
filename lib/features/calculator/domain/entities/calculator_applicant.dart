@@ -1,7 +1,13 @@
 import 'calculator_programme.dart';
 
 class CalculatorNationality {
-  const CalculatorNationality(this.id, this.name, this.arabicName);
+  const CalculatorNationality(
+    this.id,
+    this.name,
+    this.arabicName, {
+    this.searchAlias,
+  });
+  final String? searchAlias;
   final String id, name, arabicName;
   String label(bool arabic) => arabic ? arabicName : name;
 }

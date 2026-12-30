@@ -42,6 +42,7 @@ class AppointmentsViewTabs extends StatelessWidget {
                   excludeSemantics: true,
                   onTap: () => onChanged(!calendar),
                   child: InkWell(
+                    splashFactory: NoSplash.splashFactory,
                     key: ValueKey(
                       calendar
                           ? 'appointments-calendar-tab'
@@ -52,9 +53,11 @@ class AppointmentsViewTabs extends StatelessWidget {
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(minHeight: 48),
                       child: Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 4.0.wMin,
-                          vertical: 6.0.hMax,
+                        padding: EdgeInsetsDirectional.fromSTEB(
+                          calendar ? 4.0.wMin : 0,
+                          6.0.hMax,
+                          calendar ? 0 : 4.0.wMin,
+                          6.0.hMax,
                         ),
                         child: Container(
                           padding: EdgeInsets.symmetric(
@@ -100,7 +103,7 @@ class AppointmentsViewTabs extends StatelessWidget {
                                           : Assets.icons.svg.appointments.list),
                                 color: calendar != listView
                                     ? context.colors.onSurface
-                                    : context.colors.accountSupportingText,
+                                    : context.colors.portalSupportingText,
                               ),
                               SizedBox(width: 6.0.wMin),
                               Flexible(
@@ -111,10 +114,10 @@ class AppointmentsViewTabs extends StatelessWidget {
                                   textAlign: TextAlign.center,
                                   style: AppointmentsStyles.text(
                                     context,
-                                    AppTypography.appointmentsTab,
+                                    AppTypography.portalFilter,
                                     color: calendar != listView
                                         ? context.colors.onSurface
-                                        : context.colors.accountSupportingText,
+                                        : context.colors.portalSupportingText,
                                   ),
                                 ),
                               ),

@@ -74,7 +74,10 @@ void main() {
     tester,
   ) async {
     final repo = await open(tester);
-    expect(find.text('Delete your account?'), findsOneWidget);
+    expect(
+      find.text('Are you sure you want to delete this account?'),
+      findsOneWidget,
+    );
     expect(
       tester
           .widget<FilledButton>(

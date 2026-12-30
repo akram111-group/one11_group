@@ -8,3 +8,6 @@ final class SupportTicketDetailsRequested extends SupportTicketDetailsEvent {
 }
 
 final class SupportTicketDetailsReset extends SupportTicketDetailsEvent {}
+
+final class SupportTicketScreenshotRequested
+    extends SupportTicketDetailsEvent {}

@@ -6,6 +6,7 @@ import '../../../../core/data/utils/api_fields.dart';
 import '../../../../core/domain/entities/failures.dart';
 import '../../../../core/domain/utils/catalogue_preview.dart';
 import '../../domain/repositories/real_estate_repository.dart';
+import '../datasources/local/property_country_directory.dart';
 import '../datasources/real_estate_remote_datasource.dart';
 import '../../../../core/data/utils/configuration.dart';
 import '../../domain/entities/property.dart';
@@ -67,14 +68,18 @@ class RealEstateRepositoryImpl extends BaseRepositoryImpl
     final photos = item['photos'] is List
         ? rows(item['photos'])
         : [if (item['photo'] is ApiRow) row(item['photo'])];
-    final result = <Uri>[];
+    final result = <Uri>{};
     for (final photo in photos) {
-      final url =
-          apiImage(photo['full_url'], configuration.baseUrl) ??
-          apiImage(photo['url'], configuration.baseUrl);
+      // Public cards can return a private bucket URL. Use the same file
+      // endpoint and cache key as the gallery for managed property photos.
+      final path = stringField(photo['url']);
+      final file = apiImage(path, configuration.baseUrl);
+      final url = path.startsWith('property_photos/') && file != null
+          ? file
+          : apiImage(photo['full_url'], configuration.baseUrl) ?? file;
       if (url != null) result.add(url);
     }
-    return result;
+    return result.toList(growable: false);
   }
 
   PropertyCountry _country(List<ApiRow> group) {
@@ -84,16 +89,16 @@ class RealEstateRepositoryImpl extends BaseRepositoryImpl
       id: id,
       name: _label(row(first['country']), 'name'),
       flag: countryFlag(id.toUpperCase()),
-      image: _photos(first).firstOrNull ?? Uri(),
+      image: group.expand(_photos).firstOrNull ?? Uri(),
       propertyCount: group.length,
-      searchTerms: [
+      searchTerms: {
         id,
         for (final item in group)
           if (item['community'] is ApiRow) ...[
             _label(row(item['community']), 'name').english,
             _label(row(item['community']), 'name').arabic,
           ],
-      ],
+      }.toList(growable: false),
       minimum: 0,
       currency: '',
       programme: const PropertyText('', ''),
@@ -123,16 +128,7 @@ class RealEstateRepositoryImpl extends BaseRepositoryImpl
           throw const FormatException('Unexpected country');
         }
         final country = items.isEmpty
-            ? PropertyCountry(
-                id: countryId,
-                name: PropertyText(countryId, countryId),
-                flag: countryFlag(countryId.toUpperCase()),
-                image: Uri(),
-                propertyCount: 0,
-                minimum: 0,
-                currency: '',
-                programme: const PropertyText('', ''),
-              )
+            ? PropertyCountryDirectory.empty(countryId)
             : _country(items);
         return _latest = PropertyCatalogue(
           country: country,
@@ -141,27 +137,30 @@ class RealEstateRepositoryImpl extends BaseRepositoryImpl
       });
 
   @override
-  Future<Either<Failure, PropertyDetail>> getProperty(String propertyId) =>
-      request(() async {
-        if (!RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(propertyId)) {
-          throw const FormatException('Invalid property slug');
-        }
-        final response = row(apiBody(await remote.detail(propertyId)));
-        final data = row(response['data']);
-        if (response['success'] != true || data['slug'] != propertyId) {
-          throw const FormatException('Unexpected property');
-        }
-        return PropertyDetail(
-          country: _country([data]),
-          property: _property(data),
-        );
-      });
+  Future<Either<Failure, PropertyDetail>> getProperty(
+    String propertyId,
+  ) => request(() async {
+    if (!RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(propertyId)) {
+      throw const FormatException('Invalid property slug');
+    }
+    final response = row(apiBody(await remote.detail(propertyId)));
+    final data = row(response['data']);
+    // The public Postman route resolves a slug first, then a numeric ID.
+    if (response['success'] != true ||
+        (data['slug'] != propertyId && data['id']?.toString() != propertyId)) {
+      throw const FormatException('Unexpected property');
+    }
+    return PropertyDetail(country: _country([data]), property: _property(data));
+  });
 
   Property _property(ApiRow item) {
     final country = _label(row(item['country']), 'name');
-    final community = item['community'] is ApiRow
+    final communityName = item['community'] is ApiRow
         ? _label(row(item['community']), 'name')
         : null;
+    final community = communityName?.english.isEmpty == true
+        ? null
+        : communityName;
     final title = _label(item, 'title');
     final description = _label(item, 'description');
     final photos = _photos(item);
@@ -173,9 +172,12 @@ class RealEstateRepositoryImpl extends BaseRepositoryImpl
     final price = num.tryParse('$value');
     final priceHidden =
         item['price_on_application'] == true ||
-        item['price_on_application'] == 1;
+        item['price_on_application'] == 1 ||
+        item['price_on_application'] == '1';
     return Property(
-      id: requiredText(item['slug']),
+      id: stringField(item['slug']).isEmpty
+          ? positiveId(item['id']).toString()
+          : requiredText(item['slug']),
       countryId: _code(item),
       title: title.english.isEmpty
           ? PropertyText(
@@ -203,10 +205,11 @@ class RealEstateRepositoryImpl extends BaseRepositoryImpl
       price: priceHidden || price == null || !price.isFinite || price <= 0
           ? null
           : price,
-      currency: stringField(item['currency']),
+      currency: stringField(item['currency']).toUpperCase(),
       rentFrequency: stringField(item['rent_frequency']),
       images: photos,
-      sourcePhotoCount: photos.length,
+      // The list endpoint sends a cover only, not the gallery length.
+      sourcePhotoCount: item['photos'] is List ? photos.length : null,
       residencyEligible: false,
     );
   }

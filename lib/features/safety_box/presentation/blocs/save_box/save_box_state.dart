@@ -31,3 +31,16 @@ final class SaveBoxFailure extends SaveBoxState {
   @override
   final Failure failure;
 }
+
+/// One-shot platform handoff. The next state retains only file metadata.
+final class SaveBoxFileReady extends SaveBoxState {
+  const SaveBoxFileReady(
+    SaveBoxContent super.data,
+    this.file,
+    this.action,
+    this.bytes,
+  );
+  final SaveBoxFile file;
+  final SaveBoxAction action;
+  final Uint8List bytes;
+}

@@ -8,3 +8,5 @@ final class SupportTicketsRequested extends SupportTicketsEvent {
 }
 
 final class SupportTicketsReset extends SupportTicketsEvent {}
+
+final class SupportTicketsMoreRequested extends SupportTicketsEvent {}

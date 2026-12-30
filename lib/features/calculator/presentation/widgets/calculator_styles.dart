@@ -6,6 +6,11 @@ import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../domain/entities/calculator_programme.dart';
 
 abstract final class CalculatorStyles {
+  static Color muted(BuildContext context) =>
+      context.theme.brightness == Brightness.light
+      ? context.colors.gray500
+      : context.colors.accountSupportingText;
+
   static TextStyle text(
     BuildContext context,
     TextStyle token, {

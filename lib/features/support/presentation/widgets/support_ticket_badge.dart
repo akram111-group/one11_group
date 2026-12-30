@@ -23,6 +23,16 @@ class SupportTicketBadge extends StatelessWidget {
         colors.warmGray800,
         colors.white,
       ),
+      SupportTicketStatus.answered => (
+        context.l10n.support_status_answered,
+        colors.warmGray800,
+        colors.white,
+      ),
+      SupportTicketStatus.closed => (
+        context.l10n.support_status_closed,
+        SupportStyles.closedBackground,
+        colors.gray700,
+      ),
       SupportTicketStatus.resolved => (
         context.l10n.support_status_resolved,
         colors.gray200,

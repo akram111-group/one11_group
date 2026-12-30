@@ -24,7 +24,7 @@ class HomeRepositoryImpl extends BaseRepositoryImpl
   );
   final HomeRemoteDataSource remote;
   final Configuration configuration;
-  // Approved static marketing numbers until the backend supplies their source.
+  // Service-card defaults only. The public CMS supplies hero statistics separately.
   final HomeDesignContent marketing;
   final AuthBloc auth;
   static const pageSize = 10;

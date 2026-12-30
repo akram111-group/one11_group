@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import '../models/programme_tasks.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/data/utils/api_fields.dart';
@@ -23,13 +24,13 @@ class ApplicationTaskAnswers {
   final AppointmentsClock _clock;
   final int _revision;
   bool _busy = false;
-  final _attempts = <(String, int, int, TaskReview), AnswerResult>{};
+  final _attempts = <(String, int, int, int?, TaskReview), AnswerResult>{};
 
   bool get active =>
       _auth.state == AuthStatus.authenticated && _auth.revision == _revision;
 
   AnswerResult? previous(String id, ApplicationTask task) =>
-      _attempts[(id, task.stageId, task.id, task.review)];
+      _attempts[(id, task.stageId, task.id, task.formId, task.review)];
 
   List<DateTime> available(ApplicationTask task) {
     final now = _clock.now().toUtc().add(AppointmentDates.officeOffset);
@@ -42,7 +43,7 @@ class ApplicationTaskAnswers {
     String text = '',
     DateTime? slot,
   }) async {
-    final key = (id, task.stageId, task.id, task.review);
+    final key = (id, task.stageId, task.id, task.formId, task.review);
     if (!active || _busy || _attempts.containsKey(key) || !task.canRespond) {
       return AnswerResult.changed;
     }
@@ -55,7 +56,10 @@ class ApplicationTaskAnswers {
     _busy = true;
     try {
       // Fetch through the Client ownership check, including the released stage.
-      final result = await _apps.getApplication(id);
+      final result = await _apps.getApplication(
+        id,
+        familyRoot: task.familyRoot,
+      );
       if (!active) return AnswerResult.changed;
       final record = result.fold((_) => null, (record) => record);
       if (record == null || record.progressUnavailable) {
@@ -63,13 +67,18 @@ class ApplicationTaskAnswers {
       }
       final fresh = record.stages
           .expand((stage) => stage.tasks)
-          .where((q) => q.stageId == task.stageId && q.id == task.id)
+          .where((q) => q.matches(task))
           .firstOrNull;
       if (record.id != id ||
           fresh == null ||
           !fresh.canRespond ||
           fresh.responseType != task.responseType ||
           fresh.review != task.review ||
+          (fresh.responseType == TaskResponseType.select &&
+              !fresh.choices.any(
+                (choice) =>
+                    choice.en == text.trim() || choice.ar == text.trim(),
+              )) ||
           fresh.title != task.title ||
           fresh.arabicTitle != task.arabicTitle ||
           fresh.meeting != task.meeting ||
@@ -79,19 +88,37 @@ class ApplicationTaskAnswers {
         return AnswerResult.changed;
       }
       final stamp = slot?.toIso8601String();
-      final data = FormData.fromMap({
-        'whitepagequestion_ids[0]': fresh.id.toString(),
-        'answer[0]': appointment ? fresh.meeting!.name : text.trim(),
-        'address[0]': appointment ? fresh.location : '',
-        'date[0]': stamp?.substring(0, 10) ?? '',
-        'time[0]': stamp?.substring(11, 16) ?? '',
-      });
+      final programme = fresh.formId != null;
+      // Programme forms use the English option as the submitted value on web.
+      var value = text.trim();
+      if (programme && fresh.responseType == TaskResponseType.select) {
+        final selected = fresh.choices
+            .where((choice) => choice.en == value || choice.ar == value)
+            .singleOrNull;
+        if (selected == null || !task.choices.contains(selected)) {
+          return AnswerResult.changed;
+        }
+        value = selected.en;
+      }
+      final data = FormData.fromMap(
+        programme
+            ? {...programmeFields(id, fresh), 'answer': value}
+            : {
+                'whitepagequestion_ids[0]': fresh.id.toString(),
+                'answer[0]': appointment ? fresh.meeting!.name : text.trim(),
+                'address[0]': appointment ? fresh.location : '',
+                'date[0]': stamp?.substring(0, 10) ?? '',
+                'time[0]': stamp?.substring(11, 16) ?? '',
+              },
+      );
       // A timeout can occur after insertion. Only validation errors permit
       // an immediate correction and resubmission.
       _attempts[key] = AnswerResult.uncertain;
       try {
         final response = await _dio.post<dynamic>(
-          'submit-answer/${fresh.stageId}',
+          programme
+              ? 'programms-forms-answers'
+              : 'submit-answer/${fresh.stageId}',
           data: data,
           options: Options(
             followRedirects: false,
@@ -103,6 +130,12 @@ class ApplicationTaskAnswers {
         );
         if (!active) return AnswerResult.changed;
         final body = response.data;
+        if (programme) {
+          if (response.statusCode == 201 && programmeSaved(body, id, fresh)) {
+            return _attempts[key] = AnswerResult.saved;
+          }
+          return AnswerResult.uncertain;
+        }
         if (response.statusCode == 200 &&
             body is ApiRow &&
             body['errors'] == null &&

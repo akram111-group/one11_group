@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:dartz/dartz.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../../../core/domain/entities/failures.dart';
@@ -9,5 +10,6 @@ abstract class SaveBoxRepository {
   Future<Either<Failure, List<SaveBoxFile>>> upload(PlatformFile file);
   Future<Either<Failure, List<SaveBoxFile>>> delete(int id);
   Future<Either<Failure, Unit>> requestPinReset();
+  Future<Either<Failure, Uint8List>> download(int id);
   void lock();
 }

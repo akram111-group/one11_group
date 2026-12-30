@@ -34,7 +34,7 @@ class AccountContent extends StatefulWidget {
   final bool? biometricEnabled;
   final bool biometricBusy;
   final String? biometricLabel;
-  final ValueChanged<AccountDestination> onNavigate;
+  final Future<void> Function(AccountDestination) onNavigate;
   @override
   State<AccountContent> createState() => _AccountContentState();
 }
@@ -42,6 +42,28 @@ class AccountContent extends StatefulWidget {
 class _AccountContentState extends State<AccountContent> {
   final _scroll = ScrollController();
   late final Future<PackageInfo> _appInfo = getIt<AppInfo>().info;
+
+  Future<void> _openRow(AccountDestination destination) async {
+    if (destination != AccountDestination.community ||
+        widget.guest ||
+        !_scroll.hasClients) {
+      return widget.onNavigate(destination);
+    }
+    // Keep the profile behind the join sheet, then return to the tapped row.
+    final position = _scroll.position;
+    final offset = position.pixels;
+    position.jumpTo(position.minScrollExtent);
+    try {
+      await widget.onNavigate(destination);
+    } finally {
+      if (mounted && _scroll.hasClients && _scroll.position == position) {
+        position.jumpTo(
+          offset.clamp(position.minScrollExtent, position.maxScrollExtent),
+        );
+      }
+    }
+  }
+
   @override
   void dispose() {
     _scroll.dispose();
@@ -74,7 +96,7 @@ class _AccountContentState extends State<AccountContent> {
           (toggle != null &&
               destination != AccountDestination.darkAppearance &&
               widget.busy),
-      onTap: () => widget.onNavigate(destination),
+      onTap: () => _openRow(destination),
     );
     return Scrollbar(
       controller: _scroll,

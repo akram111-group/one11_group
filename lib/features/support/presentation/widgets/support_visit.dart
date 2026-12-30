@@ -1,3 +1,4 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
@@ -7,6 +8,7 @@ import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../data/services/support_contact_actions.dart';
+import '../blocs/support_contacts/support_contacts_bloc.dart';
 import 'support_styles.dart';
 
 class SupportVisit extends StatelessWidget {
@@ -14,6 +16,7 @@ class SupportVisit extends StatelessWidget {
   final ValueChanged<SupportContact> onOpen;
   @override
   Widget build(BuildContext context) {
+    final config = context.watch<SupportContactsBloc>().state.data;
     final a = Assets.icons.svg.support;
     final socials = [
       (SupportContact.facebook, 'Facebook', a.facebook),
@@ -21,13 +24,13 @@ class SupportVisit extends StatelessWidget {
       (SupportContact.tiktok, 'TikTok', a.tiktok),
       (SupportContact.x, 'X', a.x),
       (
-        SupportContact.whatsapp,
-        context.l10n.support_whatsapp,
+        SupportContact.whatsappChannel,
+        context.l10n.support_channel,
         a.socialWhatsapp,
       ),
       (SupportContact.telegram, 'Telegram', a.telegram),
       (SupportContact.youtube, 'YouTube', a.youtube),
-    ];
+    ].where((item) => config?.links.containsKey(item.$1) == true).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

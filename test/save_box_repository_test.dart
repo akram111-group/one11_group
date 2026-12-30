@@ -54,6 +54,15 @@ class Adapter implements HttpClientAdapter {
   ) async {
     requests.add(o);
     if (pending != null) await pending!.future;
+    if (o.path == 'download-file') {
+      return ResponseBody.fromBytes(
+        [37, 80, 68, 70, 45],
+        status,
+        headers: {
+          Headers.contentTypeHeader: ['application/pdf'],
+        },
+      );
+    }
     final body =
         response ??
         (o.path == 'user-files'
@@ -100,6 +109,7 @@ void main() {
     repository = SaveBoxRepositoryImpl(
       SaveBoxRemoteDataSource(dio, Config()),
       auth,
+      dio,
     );
   });
   tearDown(() async {
@@ -220,4 +230,64 @@ void main() {
     expect((await repository.delete(12)).isLeft(), isTrue);
     expect(adapter.requests.length, 1);
   });
+  test(
+    'download uses the unlocked path, including server suffix, without credentials',
+    () async {
+      const path = 'user-files/101/Passport_2026-07-01_10-00-00.pdf';
+      adapter.files.first.addAll({
+        'file': path,
+        'user_id': 101,
+        'created_at': '2026-07-01T10:00:00Z',
+        'size_bytes': 512,
+      });
+      expect((await repository.download(12)).isLeft(), isTrue);
+      final list = (await repository.open(
+        SafetyBoxPin('0123'),
+      )).getOrElse(() => []);
+      expect(list.single.name, 'Passport.pdf');
+      expect(list.single.createdAt?.toUtc().year, 2026);
+      expect(list.single.size, 512);
+      expect((await repository.download(99)).isLeft(), isTrue);
+      final bytes = await repository.download(12);
+      expect(bytes.getOrElse(() => Uint8List(0)), [37, 80, 68, 70, 45]);
+      final request = adapter.requests.last;
+      expect(request.method, 'GET');
+      expect(request.uri.path, '/api/download-file');
+      expect(request.queryParameters, {'file': path});
+      expect(request.headers.containsKey('Authorization'), isFalse);
+      repository.lock();
+      expect((await repository.download(12)).isLeft(), isTrue);
+      expect(adapter.requests.length, 2);
+    },
+  );
+  test(
+    'files outside the declared owner folder and unsafe paths never request bytes',
+    () async {
+      for (final path in [
+        'user-files/102/Other.pdf',
+        'user-files/101/../other',
+        'https://example.com/other.pdf',
+        'user-files/101/%2E%2E',
+      ]) {
+        adapter.files.first.addAll({'file': path, 'user_id': 101});
+        await repository.open(SafetyBoxPin('0123'));
+        expect((await repository.download(12)).isLeft(), isTrue);
+      }
+      expect(adapter.requests.where((r) => r.method == 'GET'), isEmpty);
+    },
+  );
+  test(
+    'lock cancels a download even when the server eventually succeeds',
+    () async {
+      await repository.open(SafetyBoxPin('0123'));
+      adapter.pending = Completer<void>();
+      final result = repository.download(12);
+      while (adapter.requests.length < 2) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      repository.lock();
+      adapter.pending!.complete();
+      expect((await result).isLeft(), isTrue);
+    },
+  );
 }

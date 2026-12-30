@@ -13,6 +13,7 @@ void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets('Applications list and details native preview', (tester) async {
     final fixture = await startFixtureApp();
+    await tester.pumpAndSettle();
     await fixture.signIn();
     final settings = getIt<SettingsBloc>();
     final language = settings.language, theme = settings.themeMode;
@@ -29,6 +30,12 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
       await binding.takeScreenshot(name);
+    }
+
+    Future<void> tap(String key) async {
+      final target = find.byKey(ValueKey(key));
+      await tester.tap(target);
+      await tester.pumpAndSettle();
     }
 
     for (final rtl in [false, true]) {
@@ -49,14 +56,35 @@ void main() {
               ApplicationsRoute(children: [ApplicationsOverviewRoute()]),
             ],
           ),
-        ]),
+        ], updateExistingRoutes: false),
       );
       await tester.pumpAndSettle();
+      final summary = find.text(
+        rtl
+            ? 'المرحلة الحالية: العناية الواجبة من وحدة البرنامج'
+            : 'Current stage: Due diligence by the programme unit',
+      );
+      expect(summary, findsOneWidget);
       await capture('applications-list-$platform-${rtl ? 'ar-dark' : 'en'}');
-      await tester.tap(find.byKey(const ValueKey('application-CBI-2041')));
-      await tester.pumpAndSettle();
+      await tap('applications-filter-inProgress');
+      await tap('applications-owner');
+      await tap('applications-owner-design-ahmed');
+      expect(find.byKey(const ValueKey('application-VIS-2102')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('application-CBI-2041')),
+        findsOneWidget,
+      );
+      await capture(
+        'applications-filtered-$platform-${rtl ? 'ar-dark' : 'en'}',
+      );
+      await tap('application-CBI-2041');
       expect(
         find.byKey(const ValueKey('application-detail-screen')),
+        findsOneWidget,
+      );
+      expect(summary, findsNothing);
+      expect(
+        find.text(rtl ? 'العناية الواجبة' : 'Due diligence'),
         findsOneWidget,
       );
       await capture('applications-detail-$platform-${rtl ? 'ar-dark' : 'en'}');

@@ -216,7 +216,9 @@ class _ApplicationDocumentsPanelState extends State<ApplicationDocumentsPanel> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _Entry(
-                    title: doc.filename.isEmpty
+                    title: doc.transfer
+                        ? l.app_transfer
+                        : doc.filename.isEmpty
                         ? l.applications_document
                         : doc.filename,
                     lines: [
@@ -240,7 +242,7 @@ class _ApplicationDocumentsPanelState extends State<ApplicationDocumentsPanel> {
                           onPressed: _busy ? null : () => _download(doc),
                           child: Text(l.intake_download),
                         ),
-                      if (doc.canReplace)
+                      if (doc.canReplace && !doc.transfer)
                         TextButton(
                           key: ValueKey('application-replace-${doc.id}'),
                           onPressed: _busy

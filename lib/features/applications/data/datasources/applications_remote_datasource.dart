@@ -36,6 +36,14 @@ abstract class ApplicationsRemoteDataSource {
     @Extras() Map<String, dynamic> session,
   );
 
+  @GET('forms/{form}/questions/{stage}')
+  @Extra({AuthInterceptor.requiresAuth: true})
+  Future<HttpResponse<dynamic>> programmeQuestions(
+    @Path('form') int form,
+    @Path('stage') int stage,
+    @Extras() Map<String, dynamic> session,
+  );
+
   @GET('payments')
   @Extra({AuthInterceptor.requiresAuth: true})
   Future<HttpResponse<dynamic>> payments(

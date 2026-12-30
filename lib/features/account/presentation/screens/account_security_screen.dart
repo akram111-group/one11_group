@@ -14,6 +14,7 @@ import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
 import '../../../../core/presentation/widgets/fields/password_field.dart';
 import '../../../../core/theme/typography_tokens.dart';
+import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../injection.dart';
@@ -213,17 +214,51 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
     bool fresh = false,
   }) => Padding(
     padding: const EdgeInsets.only(bottom: 20),
-    child: PasswordField(
-      key: ValueKey(key),
-      control: control,
-      label: label,
-      newPassword: fresh,
-      textStyle: AccountStyles.text(context, AppTypography.input),
-      decoration: PersonalDetailsStyles.field(context, hint: label),
-      validationMessages: {
-        RegistrationPasswordValidator.validationKey: (_) =>
-            context.l10n.recovery_password_rules,
-      },
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
+          child: Text(
+            label,
+            style: AccountStyles.text(
+              context,
+              AppTypography.accountSection,
+              color: context.colors.accountSupportingText,
+            ),
+          ),
+        ),
+        PasswordField(
+          key: ValueKey(key),
+          control: control,
+          showErrors: control == _confirmation
+              ? (field) =>
+                    field.invalid &&
+                    field.touched &&
+                    (field.value?.isNotEmpty == true ||
+                        field.hasError('server'))
+              : null,
+          label: label,
+          newPassword: fresh,
+          textStyle: AccountStyles.text(context, AppTypography.input),
+          visibilityIcon: PersonalDetailsStyles.icon(
+            context,
+            Assets.icons.svg.accountDetails.eye,
+            size: 21,
+          ),
+          decoration: PersonalDetailsStyles.field(
+            context,
+            hint: label,
+            icon: Assets.icons.svg.accountDetails.lock,
+          ),
+          validationMessages: {
+            ValidationMessage.mustMatch: (_) =>
+                context.l10n.passwords_do_not_match,
+            RegistrationPasswordValidator.validationKey: (_) =>
+                context.l10n.recovery_password_rules,
+          },
+        ),
+      ],
     ),
   );
   Widget _pinField(
@@ -303,7 +338,7 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
                               ),
                               _passwordField(
                                 _password,
-                                context.l10n.recovery_new_password,
+                                context.l10n.password,
                                 'security-new-password',
                                 fresh: true,
                               ),
@@ -313,7 +348,14 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
                                 'security-confirm-password',
                                 fresh: true,
                               ),
-                              Text(context.l10n.recovery_password_rules),
+                              Text(
+                                context.l10n.recovery_password_rules,
+                                style: AccountStyles.text(
+                                  context,
+                                  AppTypography.accountPinHint,
+                                  color: context.colors.accountSupportingText,
+                                ),
+                              ),
                             ],
                           ),
                           AccountSecurityAction.changePin => Column(
@@ -370,25 +412,30 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
                           ),
                         },
                 ),
-                footer: BaseElevatedButton.primary(
-                  key: const ValueKey('security-submit'),
-                  label: !signedIn
-                      ? context.l10n.sign_in_title
-                      : _resetDone
-                      ? context.l10n.security_create_pin
-                      : widget.action == AccountSecurityAction.confirmPinReset
-                      ? context.l10n.security_reset_confirm
-                      : context.l10n.details_save,
-                  loading: busy,
-                  onPressed: busy
-                      ? null
-                      : !signedIn
-                      ? _signIn
-                      : _resetDone
-                      ? () => context.router.push(const SafetyBoxPinRoute())
-                      : _valid
-                      ? _submit
-                      : null,
+                footer: SizedBox(
+                  width: double.infinity,
+                  child: BaseElevatedButton.primary(
+                    key: const ValueKey('security-submit'),
+                    label: !signedIn
+                        ? context.l10n.sign_in_title
+                        : _resetDone
+                        ? context.l10n.security_create_pin
+                        : widget.action == AccountSecurityAction.confirmPinReset
+                        ? context.l10n.security_reset_confirm
+                        : widget.action == AccountSecurityAction.password
+                        ? context.l10n.security_update
+                        : context.l10n.details_save,
+                    loading: busy,
+                    onPressed: busy
+                        ? null
+                        : !signedIn
+                        ? _signIn
+                        : _resetDone
+                        ? () => context.router.push(const SafetyBoxPinRoute())
+                        : _valid
+                        ? _submit
+                        : null,
+                  ),
                 ),
               ),
             ),

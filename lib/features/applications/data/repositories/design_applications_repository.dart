@@ -3,7 +3,7 @@ import '../../../../core/domain/entities/failures.dart';
 import '../../domain/entities/application.dart';
 import '../../domain/repositories/applications_repository.dart';
 
-/// Public Figma examples only. Replace this binding when APIs are supplied.
+/// Public Figma examples used only in design previews and tests.
 class DesignApplicationsRepository implements ApplicationsRepository {
   @override
   Future<Either<Failure, List<ApplicationFee>>> getFees(
@@ -20,7 +20,7 @@ class DesignApplicationsRepository implements ApplicationsRepository {
     'Fatima Al Mansoori',
     'فاطمة المنصوري',
   );
-  List<ApplicationRecord> get _records => [
+  List<ApplicationRecord> _records({bool detail = false}) => [
     ApplicationRecord(
       id: 'CBI-2041',
       title: 'Citizenship by Investment',
@@ -30,8 +30,11 @@ class DesignApplicationsRepository implements ApplicationsRepository {
       submitted: DateTime.utc(2026, 10, 3),
       type: 'Antigua & Barbuda · Family',
       arabicType: 'أنتيغوا وبربودا · عائلة',
-      note: 'Current stage: Due diligence by the programme unit',
-      arabicNote: 'المرحلة الحالية: العناية الواجبة من وحدة البرنامج',
+      // The list summarizes the current stage. Details show the timeline.
+      note: detail ? '' : 'Current stage: Due diligence by the programme unit',
+      arabicNote: detail
+          ? ''
+          : 'المرحلة الحالية: العناية الواجبة من وحدة البرنامج',
       office: 'Dubai, Business Bay',
       arabicOffice: 'دبي، الخليج التجاري',
       stages: const [
@@ -114,10 +117,13 @@ class DesignApplicationsRepository implements ApplicationsRepository {
   ];
   @override
   Future<Either<Failure, List<ApplicationRecord>>> getApplications() async =>
-      Right(List.unmodifiable(_records));
+      Right(List.unmodifiable(_records()));
   @override
-  Future<Either<Failure, ApplicationRecord>> getApplication(String id) async {
-    for (final record in _records) {
+  Future<Either<Failure, ApplicationRecord>> getApplication(
+    String id, {
+    String? familyRoot,
+  }) async {
+    for (final record in _records(detail: true)) {
       if (record.id == id) return Right(record);
     }
     return const Left(ServerFailure(errorCode: ServerErrorCode.notFound));

@@ -7,14 +7,22 @@ import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/features/settings/presentation/blocs/settings/settings_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/injection.dart';
-import 'fixtures/fixture_app.dart';
+import 'package:one11_group/src/app.dart';
+import 'fixtures/catalogue_design_fixtures.dart';
+import 'fixtures/home_reference_fixture.dart';
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets('Calculator estimate end-to-end, Back, restart and close', (
     tester,
   ) async {
-    await startFixtureApp();
+    await configureInjection('dev');
+    addTearDown(resetInjection);
+    final fixture = await HomeReferenceFixture.install(authenticated: false);
+    addTearDown(fixture.close);
+    await installCatalogueDesignFixtures();
+    runApp(const App());
+    await tester.pumpAndSettle();
     final settings = getIt<SettingsBloc>();
     final language = settings.language, theme = settings.themeMode;
     addTearDown(() async {
@@ -43,6 +51,8 @@ void main() {
       await Scrollable.ensureVisible(tester.element(button));
       await tester.pumpAndSettle();
       await tester.tap(button);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
     }
 

@@ -29,10 +29,21 @@ class SupportFixture implements SupportRepository {
   SupportTicketInput? last;
   SupportScreenshot? lastScreenshot;
   @override
-  Future<Either<Failure, List<SupportTicket>>> getTickets() async {
+  Future<Either<Failure, SupportScreenshot>> getScreenshot(String id) async =>
+      const Left(ServerFailure(errorCode: ServerErrorCode.invalidData));
+
+  @override
+  Future<Either<Failure, SupportTicketPage>> getTickets({int page = 1}) async {
     loads++;
     return loadFailure == null
-        ? Right(List.unmodifiable(tickets))
+        ? Right(
+            SupportTicketPage(
+              tickets: tickets,
+              page: page,
+              lastPage: 1,
+              total: tickets.length,
+            ),
+          )
         : Left(loadFailure!);
   }
 
