@@ -18,9 +18,9 @@ final class AppointmentBookingLoading extends AppointmentBookingState {
 final class AppointmentBookingSuccessful extends AppointmentBookingState {
   const AppointmentBookingSuccessful(
     AppointmentRequestResult super.data,
-    this.day,
+    this.request,
   );
-  final DateTime day;
+  final AppointmentRequest request;
 }
 
 final class AppointmentBookingFailure extends AppointmentBookingState {

@@ -34,3 +34,9 @@ final class AppointmentBookingOptionsEmpty
     extends AppointmentBookingOptionsSuccessful {
   const AppointmentBookingOptionsEmpty() : super(const []);
 }
+
+final class AppointmentBookingDirectReady
+    extends AppointmentBookingOptionsState {
+  const AppointmentBookingDirectReady(this.client) : super(const []);
+  final AccountOverview client;
+}

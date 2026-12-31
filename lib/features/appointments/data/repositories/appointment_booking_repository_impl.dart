@@ -5,6 +5,8 @@ import '../../../../core/data/utils/api_fields.dart';
 import '../../../../core/data/utils/network/interceptor/auth_interceptor.dart';
 import '../../../../core/domain/entities/failures.dart';
 import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
+import '../../../account/domain/entities/account_overview.dart';
+import '../../../account/domain/repositories/account_repository.dart';
 import '../../../applications/domain/entities/application.dart';
 import '../../../applications/domain/repositories/applications_repository.dart';
 import '../../domain/entities/appointment.dart';
@@ -20,6 +22,7 @@ class AppointmentBookingRepositoryImpl extends BaseRepositoryImpl
     implements AppointmentBookingRepository {
   AppointmentBookingRepositoryImpl(
     this.remote,
+    this.account,
     this.applications,
     this.calendar,
     this.auth,
@@ -27,7 +30,10 @@ class AppointmentBookingRepositoryImpl extends BaseRepositoryImpl
   ) : _revision = auth.revision;
 
   final AppointmentsRemoteDataSource remote;
+  final AccountRepository account;
   final ApplicationsRepository applications;
+  List<AppointmentAgent>? _agents;
+  bool _clientVerified = false;
   final AppointmentsRepository calendar;
   final AuthBloc auth;
   final AppointmentsClock clock;
@@ -41,6 +47,68 @@ class AppointmentBookingRepositoryImpl extends BaseRepositoryImpl
   static const _invalid = ServerFailure(errorCode: ServerErrorCode.wrongInput);
 
   @override
+  Future<Either<Failure, AccountOverview>> formProfile() async {
+    if (!_current) return const Left(_cancelled);
+    final result = await account.getOverview(reuseRecent: true);
+    if (!_current) return const Left(_cancelled);
+    return result.map((profile) {
+      _clientVerified =
+          profile.userId != null && profile.roles.contains('Client');
+      return profile;
+    });
+  }
+
+  @override
+  Future<Either<Failure, AccountOverview>> client() async {
+    if (!_current) return const Left(_cancelled);
+    _clientVerified = false;
+    final profile = await account.getOverview();
+    if (!_current) return const Left(_cancelled);
+    return profile.flatMap((value) {
+      if (value.userId == null || !value.roles.contains('Client')) {
+        return const Left(ServerFailure(errorCode: ServerErrorCode.forbidden));
+      }
+      _clientVerified = true;
+      return Right(value);
+    });
+  }
+
+  @override
+  Future<Either<Failure, List<AppointmentAgent>>> agents() async {
+    if (!_current || _finished) return const Left(_cancelled);
+    if (!_clientVerified) {
+      // The schedule form can open the picker before the review page loads.
+      final access = await client();
+      final failure = access.fold<Failure?>((f) => f, (_) => null);
+      if (failure != null) return Left(failure);
+    }
+    if (!_current || _finished) return const Left(_cancelled);
+    if (_agents case final cached?) return Right(cached);
+    final result = await request(() async {
+      final data = row(
+        apiBody(
+          await remote.agents({AuthInterceptor.expectedRevision: _revision}),
+        ),
+      );
+      if (data['success'] != true) throw const FormatException();
+      // Keep only the two selector fields, in website order, for this form.
+      final options = <int, AppointmentAgent>{};
+      for (final user in rows(data['data'])) {
+        final id = int.tryParse('${user['id']}');
+        final name = stringField(user['name']);
+        if (id == null || id <= 0 || name.isEmpty || name == 'null') continue;
+        options.putIfAbsent(id, () => (id: id, name: name));
+      }
+      return List<AppointmentAgent>.unmodifiable(options.values);
+    });
+    if (!_current) return const Left(_cancelled);
+    return result.map((items) {
+      if (items.isNotEmpty) _agents = items;
+      return items;
+    });
+  }
+
+  @override
   Future<Either<Failure, List<ApplicationRecord>>> options({
     Appointment? original,
   }) async {
@@ -50,6 +118,8 @@ class AppointmentBookingRepositoryImpl extends BaseRepositoryImpl
     }
     final owned = await applications.getApplications();
     if (!_current) return const Left(_cancelled);
+    // ApplicationsRepository verifies the Client role before returning rows.
+    _clientVerified = owned.isRight();
     if (original == null) return owned;
     return owned.flatMap((items) {
       final selected = items
@@ -61,7 +131,10 @@ class AppointmentBookingRepositoryImpl extends BaseRepositoryImpl
 
   // Refresh independently of the displayed calendar. An unknown appointment ID
   // on this endpoint silently creates a fresh request instead of returning 404.
-  Future<Either<Failure, Unit>> _verifyOriginal(Appointment original) async {
+  Future<Either<Failure, Unit>> _verifyOriginal(
+    Appointment original, {
+    required bool requestSameAgent,
+  }) async {
     final list = await calendar.getList(refresh: true);
     return list.fold((failure) async => Left(failure), (items) async {
       final event = items.where((item) => item.id == original.id).firstOrNull;
@@ -77,6 +150,9 @@ class AppointmentBookingRepositoryImpl extends BaseRepositoryImpl
         if (current.applicationId != original.applicationId ||
             current.startsAtUtc != original.startsAtUtc ||
             current.status != original.status ||
+            (requestSameAgent &&
+                (!current.canRequestSameAgent ||
+                    current.advisorId != original.advisorId)) ||
             !current.canRequestChange(clock.now())) {
           return const Left(_missing);
         }
@@ -93,17 +169,29 @@ class AppointmentBookingRepositoryImpl extends BaseRepositoryImpl
     if (!slot.validAt(clock.now())) return const Left(_invalid);
     _busy = true;
     try {
-      final owned = await options(original: slot.original);
-      final access = owned.fold<Failure?>(
-        (f) => f,
-        (items) => items.any((app) => app.id == slot.applicationId.toString())
-            ? null
-            : _missing,
-      );
-      if (access != null) return Left(access);
+      if (slot.agent != null && _agents?.contains(slot.agent) != true) {
+        return const Left(_invalid);
+      }
+      if (slot.applicationId == null) {
+        final access = await client();
+        final failure = access.fold<Failure?>((f) => f, (_) => null);
+        if (failure != null) return Left(failure);
+      } else {
+        final owned = await options(original: slot.original);
+        final access = owned.fold<Failure?>(
+          (f) => f,
+          (items) => items.any((app) => app.id == slot.applicationId.toString())
+              ? null
+              : _missing,
+        );
+        if (access != null) return Left(access);
+      }
       final original = slot.original;
       if (original != null) {
-        final check = await _verifyOriginal(original);
+        final check = await _verifyOriginal(
+          original,
+          requestSameAgent: slot.requestSameAgent,
+        );
         final failure = check.fold<Failure?>((f) => f, (_) => null);
         if (failure != null) return Left(failure);
       }
@@ -114,7 +202,10 @@ class AppointmentBookingRepositoryImpl extends BaseRepositoryImpl
         final response = await remote.requestSlot(
           original == null ? 0 : positiveId(original.id),
           {
-            if (original == null) 'application_id': slot.applicationId,
+            if (original == null && slot.applicationId != null)
+              'application_id': slot.applicationId,
+            // The API creates one row per ID and none for an empty array.
+            if (slot.agent case final agent?) 'admin_id': [agent.id],
             'date': timestamp.substring(0, 10),
             'time': timestamp.substring(11, 16),
             'type': switch (slot.type) {

@@ -18,7 +18,14 @@ final class ScheduleLoadFailure extends AppointmentScheduleState {
 }
 
 final class ScheduleReady extends AppointmentScheduleState {
-  const ScheduleReady(this.options, {this.failure});
+  const ScheduleReady(
+    this.options, {
+    this.failure,
+    this.servicesFailure,
+    this.loadingServices = false,
+  });
+  final Failure? servicesFailure;
+  final bool loadingServices;
   final ScheduleOptions options;
   final Failure? failure;
 }

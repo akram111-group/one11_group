@@ -25,6 +25,9 @@ class NotificationsRepository extends BaseRepositoryImpl {
     ),
   );
 
+  Future<Either<Failure, void>> markGeneralRead(int revision, String id) =>
+      request(() => api.markGeneralRead(revision, id));
+
   Future<Either<Failure, InboxItem>> markAsRead({
     required int revision,
     required InboxFeed feed,

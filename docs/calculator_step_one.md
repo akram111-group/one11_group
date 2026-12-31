@@ -3,7 +3,7 @@
 [Figma frame 1106:1501](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/?node-id=1106-1501)
 
 Home’s Calculator shortcut opens the programme grid. The first step shows
-one-third progress, a single selection and Continue. Cards use two columns
+one-third progress, a Select all checkbox, the selected count and Continue. Cards use two columns
 on standard phones and a single column on narrow screens or with large text.
 The footer scrolls with long catalogues. The screen supports Arabic RTL and
 both themes.
@@ -15,8 +15,10 @@ and sample amounts in the design preview come from `DesignCalculatorRepository`.
 
 An explicit initial ID takes priority. Otherwise the default is Saint Kitts
 and Nevis when present, followed by the first available programme. Refresh
-preserves valid selections. Continue requires a valid selection and passes
-the programme to the applicant screen. Only public catalogue data is cached.
+preserves valid selections, including a deliberate empty selection. Tapping
+a card toggles it. Select all checks every programme in the current catalogue
+or clears the set when all are selected. Continue requires at least one
+selection and passes the programmes in catalogue order to the applicant screen. Only public catalogue data is cached.
 
 ## Original assets
 

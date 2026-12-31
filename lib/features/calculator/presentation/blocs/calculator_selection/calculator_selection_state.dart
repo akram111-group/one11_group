@@ -1,11 +1,26 @@
 part of 'calculator_selection_bloc.dart';
 
 class CalculatorSelectionData {
-  const CalculatorSelectionData({required this.catalogue, this.selectedId});
+  factory CalculatorSelectionData(
+    CalculatorCatalogue catalogue, {
+    Set<String>? selection,
+  }) {
+    final ids = selection ?? <String?>{catalogue.defaultId};
+    return CalculatorSelectionData._(
+      catalogue,
+      Set.unmodifiable(
+        catalogue.programmes.map((p) => p.id).where(ids.contains),
+      ),
+    );
+  }
+
+  const CalculatorSelectionData._(this.catalogue, this.selectedIds);
+
   final CalculatorCatalogue catalogue;
-  final String? selectedId;
-  CalculatorProgramme? get selected =>
-      catalogue.programmes.where((p) => p.id == selectedId).firstOrNull;
+  final Set<String> selectedIds;
+  List<CalculatorProgramme> get selected => List.unmodifiable(
+    catalogue.programmes.where((p) => selectedIds.contains(p.id)),
+  );
 }
 
 sealed class CalculatorSelectionState {

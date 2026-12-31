@@ -304,12 +304,14 @@ class CalculatorQuoteBreakdown extends StatelessWidget {
     required this.quote,
     required this.index,
     required this.onSelected,
+    this.showProgramme = true,
     super.key,
   });
   final CalculatorEstimateRequest request;
   final ProgrammeQuote quote;
   final int index;
   final ValueChanged<int> onSelected;
+  final bool showProgramme;
 
   @override
   Widget build(BuildContext context) {
@@ -324,8 +326,10 @@ class CalculatorQuoteBreakdown extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(request.applicant.programme.label(rtl), style: label),
-        SizedBox(height: 8.0.hMax),
+        if (showProgramme) ...[
+          Text(request.applicant.programme.label(rtl), style: label),
+          SizedBox(height: 8.0.hMax),
+        ],
         if (quote.costs.length > 1)
           DropdownButtonFormField<int>(
             key: const ValueKey('calculator-cost-option'),

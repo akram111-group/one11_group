@@ -23,20 +23,17 @@ class AppointmentItem extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
       final rtl = Directionality.of(context) == TextDirection.rtl;
-      final time = DateFormat.Hm(
-        AppointmentsStyles.locale(context),
-      ).format(appointment.displayStart);
+      final time = AppointmentsStyles.appointmentTime(
+        context,
+        appointment.displayStart,
+      );
       final title = AppointmentsStyles.title(context, appointment);
-      final format = appointment.format == null
-          ? AppointmentsStyles.status(context, appointment)
-          : appointment.format == AppointmentFormat.videoCall
-          ? context.l10n.appointments_video
-          : listView
-          ? context.l10n.appointments_office_short
-          : context.l10n.appointments_office;
+      final status = AppointmentsStyles.status(context, appointment);
       final advisor = appointment.advisorLabel(rtl);
       final metadata = [
-        if (format.isNotEmpty) format,
+        if (appointment.format case final format?)
+          AppointmentsStyles.meetingType(context, format, compact: listView),
+        if (status.isNotEmpty) status,
         if (advisor.isNotEmpty) advisor,
         if (appointment.subId ?? appointment.mainId case final id?) '#$id',
       ].join(' · ');
@@ -65,11 +62,17 @@ class AppointmentItem extends StatelessWidget {
                   if (appointment.format != null)
                     WidgetSpan(
                       alignment: PlaceholderAlignment.middle,
-                      child: AppointmentsStyles.icon(
-                        context,
-                        icons.$2,
-                        size: 13,
-                      ),
+                      child: appointment.format == AppointmentFormat.phoneCall
+                          ? Icon(
+                              Icons.phone_outlined,
+                              size: 13,
+                              color: context.colors.portalSupportingText,
+                            )
+                          : AppointmentsStyles.icon(
+                              context,
+                              icons.$2,
+                              size: 13,
+                            ),
                     ),
                   TextSpan(text: ' $metadata'),
                 ],

@@ -17,7 +17,14 @@ final class SaveBoxDeleteRequested extends SaveBoxEvent {
   final int id;
 }
 
-final class SaveBoxPinResetRequested extends SaveBoxEvent {}
+final class SaveBoxPinResetRequested extends SaveBoxEvent {
+  SaveBoxPinResetRequested({
+    required this.reason,
+    required this.sessionRevision,
+  });
+  final String reason;
+  final int sessionRevision;
+}
 
 final class SaveBoxLocked extends SaveBoxEvent {}
 

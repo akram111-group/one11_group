@@ -35,7 +35,7 @@ void main() {
       await settings.stream.first;
       unawaited(
         getIt<AppRouter>().replaceAll([
-          const HomeRoute(children: [AppointmentsRoute()]),
+          HomeRoute(children: [AppointmentsRoute()]),
         ]),
       );
       await tester.pumpAndSettle();

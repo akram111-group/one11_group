@@ -10,14 +10,24 @@ import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart'
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../injection.dart';
+import '../../../account/domain/entities/account_overview.dart';
 import '../../../applications/domain/entities/application.dart';
 import '../../data/services/appointments_clock.dart';
 import '../../domain/entities/appointment.dart';
 import '../../domain/entities/appointment_request.dart';
+import '../../domain/repositories/appointment_booking_repository.dart';
 import '../blocs/appointment_booking/appointment_booking_bloc.dart';
 import '../blocs/appointment_booking_options/appointment_booking_options_bloc.dart';
 import '../widgets/appointments_styles.dart';
+import '../widgets/appointment_agent_picker.dart';
 import '../widgets/appointment_pickers.dart';
+import '../widgets/schedule_components.dart';
+import 'appointment_submitted_screen.dart';
+
+typedef DirectBookingDraft = ({
+  AppointmentRequest request,
+  AppointmentBookingRepository repository,
+});
 
 class AppointmentBookingScreen extends StatefulWidget {
   const AppointmentBookingScreen._(
@@ -25,7 +35,11 @@ class AppointmentBookingScreen extends StatefulWidget {
     this.original,
     this.revision,
     this.applicationId,
+    this.direct,
+    this.method,
   );
+  final DirectBookingDraft? direct;
+  final MeetingType method;
   final String? applicationId;
   final DateTime selected;
   final Appointment? original;
@@ -36,19 +50,23 @@ class AppointmentBookingScreen extends StatefulWidget {
     required DateTime selected,
     Appointment? original,
     String? applicationId,
+    DirectBookingDraft? direct,
+    MeetingType method = MeetingType.virtual,
   }) {
+    assert(direct == null || (original == null && applicationId == null));
     final revision = getIt<AuthBloc>().revision;
     return Navigator.of(
       context,
       rootNavigator: true,
     ).push<(DateTime, AppointmentRequestResult)>(
       MaterialPageRoute(
-        fullscreenDialog: true,
         builder: (_) => AppointmentBookingScreen._(
           selected,
           original,
           revision,
           applicationId,
+          direct,
+          method,
         ),
       ),
     );
@@ -65,15 +83,20 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
   late final _booking = getIt<AppointmentBookingBloc>(
     param1: _options.appointmentBookingRepository,
   );
-  final _options = getIt<AppointmentBookingOptionsBloc>();
+  late final _options = widget.direct == null
+      ? getIt<AppointmentBookingOptionsBloc>()
+      : AppointmentBookingOptionsBloc(
+          appointmentBookingRepository: widget.direct!.repository,
+        );
   final _location = TextEditingController();
   final _scroll = ScrollController();
   ApplicationRecord? _chosen;
-  MeetingType _type = MeetingType.virtual;
+  late MeetingType _type = widget.method;
   DateTime? _day;
   TimeOfDay? _time;
   String? _error;
   bool _review = false, _sending = false;
+  AppointmentAgent? _agent;
   bool get _active =>
       _auth.state == AuthStatus.authenticated &&
       _auth.revision == widget.revision;
@@ -83,11 +106,23 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
   void initState() {
     super.initState();
     if (_pickers.selectable(widget.selected)) _day = widget.selected;
+    if (widget.direct case final draft?) {
+      final request = draft.request;
+      _review = true;
+      _day = request.day;
+      _time = TimeOfDay(hour: request.hour, minute: request.minute);
+      _type = request.type;
+      _location.text = request.location;
+      _agent = request.agent;
+    }
     if (_active) _load();
   }
 
   void _load() => _options.add(
-    AppointmentBookingOptionsFetchRequested(original: widget.original),
+    AppointmentBookingOptionsFetchRequested(
+      original: widget.original,
+      direct: widget.direct != null,
+    ),
   );
 
   @override
@@ -130,24 +165,22 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
 
   String _date(DateTime day) =>
       DateFormat.yMMMEd(AppointmentsStyles.locale(context)).format(day);
-  String _hours(DateTime time) =>
-      DateFormat.Hm(AppointmentsStyles.locale(context)).format(time);
 
   void _setReview(bool review, {String? error}) {
     FocusScope.of(context).unfocus();
     setState(() {
-      _review = review;
+      _review = widget.direct != null || review;
       _error = error;
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
-  void _proceed(ApplicationRecord app, {required bool send}) {
+  void _proceed(ApplicationRecord? app, {required bool send}) {
     if (send != _review) return;
     if (_sending || !_active || _day == null || _time == null) return;
     final l = context.l10n;
-    final appId = int.tryParse(app.id);
-    if (appId == null) {
+    final appId = app == null ? null : int.tryParse(app.id);
+    if (widget.direct == null && appId == null) {
       _setReview(false, error: l.booking_changed);
       return;
     }
@@ -159,6 +192,7 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
       type: _type,
       location: _location.text.trim(),
       original: widget.original,
+      agent: _agent,
     );
     if (_type == MeetingType.physical && request.location.isEmpty) {
       _setReview(false, error: l.booking_location_required);
@@ -201,98 +235,141 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
       _setReview(false, error: message);
     } else if (state case AppointmentBookingSuccessful(
       data: final outcome?,
-      :final day,
+      :final request,
     )) {
       if (outcome == AppointmentRequestResult.rejected) {
         _setReview(false, error: l.booking_rejected);
         return;
       }
-      Navigator.of(context).pop((day, outcome));
+      if (outcome == AppointmentRequestResult.uncertain) {
+        Navigator.of(context).pop((request.day, outcome));
+      }
     }
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BlocBuilder<AuthBloc, AuthStatus>(
+    bloc: _auth,
+    builder: (context, status) =>
+        BlocConsumer<AppointmentBookingBloc, AppointmentBookingState>(
+          bloc: _booking,
+          listener: _onResult,
+          builder: _bookingPage,
+        ),
+  );
+
+  Widget _bookingPage(BuildContext context, AppointmentBookingState state) {
+    if (state case AppointmentBookingSuccessful(
+      data: AppointmentRequestResult.submitted,
+      :final request,
+    ) when _active) {
+      return _confirmation(request);
+    }
     final l = context.l10n;
-    return BlocListener<AppointmentBookingBloc, AppointmentBookingState>(
-      bloc: _booking,
-      listener: _onResult,
-      child: BlocBuilder<AuthBloc, AuthStatus>(
-        bloc: _auth,
-        builder: (context, status) => PopScope(
-          canPop: !_active || !_sending,
-          child: Scaffold(
-            appBar: AppBar(
-              automaticallyImplyLeading: false,
-              leading: _active && _sending ? null : const CloseButton(),
-              title: Text(
-                _review
-                    ? l.booking_review
-                    : widget.original == null
-                    ? l.booking_request
-                    : l.booking_change,
-                style: context.titleMedium,
-                maxLines: 2,
-              ),
-            ),
-            body: SafeArea(
-              child: !_active
-                  ? BaseEmptyWidget(message: l.appointments_sign_in)
-                  : BlocBuilder<
-                      AppointmentBookingOptionsBloc,
-                      AppointmentBookingOptionsState
-                    >(
-                      bloc: _options,
-                      builder: (context, state) {
-                        if (state is AppointmentBookingOptionsFailure) {
-                          return ErrorScrollView(
-                            error: BaseErrorWidget(
-                              failure: state.failure,
-                              onRetry: _load,
-                            ),
-                          );
-                        }
-                        final apps = widget.applicationId == null
-                            ? state.data
-                            : state.data
-                                  ?.where(
-                                    (item) => item.id == widget.applicationId,
-                                  )
-                                  .toList();
-                        if (apps == null) {
-                          return const Center(
-                            child: CircularProgressIndicator.adaptive(),
-                          );
-                        }
-                        if (apps.isEmpty) {
-                          return BaseEmptyWidget(message: l.booking_no_apps);
-                        }
-                        return Align(
-                          alignment: Alignment.topCenter,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 480),
-                            child: SingleChildScrollView(
-                              controller: _scroll,
-                              padding: const EdgeInsets.fromLTRB(
-                                22,
-                                12,
-                                22,
-                                32,
-                              ),
-                              child: _form(apps),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-            ),
+    return PopScope(
+      canPop: !_active || !_sending,
+      child: Scaffold(
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          leading: _active && _sending ? null : const BackButton(),
+          title: Text(
+            _review
+                ? l.booking_review
+                : widget.original == null
+                ? l.booking_request
+                : l.booking_change,
+            style: context.titleMedium,
+            maxLines: 2,
           ),
+        ),
+        body: SafeArea(
+          child: !_active
+              ? BaseEmptyWidget(message: l.appointments_sign_in)
+              : BlocBuilder<
+                  AppointmentBookingOptionsBloc,
+                  AppointmentBookingOptionsState
+                >(
+                  bloc: _options,
+                  builder: (context, state) {
+                    if (state is AppointmentBookingOptionsFailure) {
+                      return ErrorScrollView(
+                        error: BaseErrorWidget(
+                          failure: state.failure,
+                          onRetry: _load,
+                        ),
+                      );
+                    }
+                    final apps = widget.applicationId == null
+                        ? state.data
+                        : state.data
+                              ?.where((item) => item.id == widget.applicationId)
+                              .toList();
+                    if (apps == null) {
+                      return const Center(
+                        child: CircularProgressIndicator.adaptive(),
+                      );
+                    }
+                    final client = state is AppointmentBookingDirectReady
+                        ? state.client
+                        : null;
+                    if (apps.isEmpty && client == null) {
+                      return BaseEmptyWidget(message: l.booking_no_apps);
+                    }
+                    return Align(
+                      alignment: Alignment.topCenter,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 480),
+                        child: SingleChildScrollView(
+                          controller: _scroll,
+                          padding: const EdgeInsets.fromLTRB(22, 12, 22, 32),
+                          child: _form(apps, client),
+                        ),
+                      ),
+                    );
+                  },
+                ),
         ),
       ),
     );
   }
 
-  Widget _form(List<ApplicationRecord> apps) {
+  Widget _confirmation(AppointmentRequest request) {
+    final l = context.l10n;
+    void finish() {
+      if (ModalRoute.isCurrentOf(context) == true) {
+        Navigator.of(
+          context,
+        ).pop((request.day, AppointmentRequestResult.submitted));
+      }
+    }
+
+    // A system back action must also dismiss the underlying appointment-only form.
+    return PopScope<(DateTime, AppointmentRequestResult)>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) finish();
+      },
+      child: AppointmentSubmittedScreen.booking(
+        onClose: finish,
+        actionLabel: widget.applicationId == null
+            ? l.booking_return
+            : l.schedule_view,
+        details: [
+          (l.appointments_date, _date(request.day)),
+          (
+            l.appointments_time,
+            AppointmentsStyles.appointmentTime(context, request.officeTime),
+          ),
+          (l.booking_method, _method(request.type)),
+          if (request.type == MeetingType.physical)
+            (l.booking_location, request.location),
+          (l.schedule_agent, request.agent?.name ?? l.booking_any_agent),
+        ],
+      ),
+    );
+  }
+
+  Widget _form(List<ApplicationRecord> apps, AccountOverview? client) {
     final l = context.l10n;
     final reviewing = _review;
     final app = apps.length == 1 ? apps.single : _chosen;
@@ -301,7 +378,7 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
     final day = _day;
     final timeText = time == null
         ? l.booking_select_time
-        : _hours(DateTime.utc(2000, 1, 1, time.hour, time.minute));
+        : AppointmentsStyles.time(context, time);
     return Column(
       key: const ValueKey('booking-form'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -318,7 +395,7 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
         if (original != null)
           _field(
             l.booking_current,
-            '${_date(original.displayStart)} · ${_hours(original.displayStart)}',
+            '${_date(original.displayStart)} · ${AppointmentsStyles.appointmentTime(context, original.displayStart)}',
           ),
         Container(
           padding: const EdgeInsets.all(16),
@@ -327,11 +404,24 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
             borderRadius: BorderRadius.circular(18),
           ),
           child: Text(
-            original == null ? l.booking_pending_hint : l.booking_change_hint,
+            widget.direct != null
+                ? l.booking_direct_hint
+                : original == null
+                ? l.booking_pending_hint
+                : l.booking_change_hint,
             style: context.bodyMedium,
           ),
         ),
-        if (apps.length == 1 || _review)
+        if (client != null)
+          _field(
+            l.booking_contact,
+            [
+              client.name,
+              client.email,
+              client.mobile,
+            ].where((v) => v.isNotEmpty).join('\n'),
+          )
+        else if (apps.length == 1 || _review)
           _field(l.appointments_application, _appName(app!))
         else
           Column(
@@ -402,10 +492,21 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
             _timePicker,
           ),
         ],
+        if (_review)
+          _field(l.schedule_agent, _agentName)
+        else
+          ScheduleField(
+            l.schedule_agent,
+            id: 'agent',
+            value: _agentName,
+            onTap: _pickAgent,
+            trailing: ScheduleStyles.chevron(context),
+          ),
         BaseElevatedButton(
           key: ValueKey(_review ? 'booking-send' : 'booking-review'),
           loading: _sending,
-          onPressed: app == null || day == null || time == null
+          onPressed:
+              (app == null && client == null) || day == null || time == null
               ? null
               : () => _proceed(app, send: reviewing),
           label: _review ? l.booking_send : l.booking_review,
@@ -413,11 +514,33 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
         if (_review)
           TextButton(
             key: const ValueKey('booking-edit'),
-            onPressed: _sending ? null : () => _setReview(false),
+            onPressed: _sending
+                ? null
+                : () {
+                    if (widget.direct != null) {
+                      Navigator.of(context).pop();
+                    } else {
+                      _setReview(false);
+                    }
+                  },
             child: Text(l.booking_edit),
           ),
       ],
     );
+  }
+
+  String get _agentName => _agent?.name ?? context.l10n.booking_any_agent;
+
+  Future<void> _pickAgent() async {
+    if (!_active || _sending) return;
+    final choice = await AppointmentAgentPicker.show(
+      context,
+      repository: _options.appointmentBookingRepository,
+      selected: _agent,
+      revision: widget.revision,
+    );
+    if (!mounted || !_active || choice == null) return;
+    setState(() => _agent = choice.agent);
   }
 
   Widget _field(String label, String value) => Column(

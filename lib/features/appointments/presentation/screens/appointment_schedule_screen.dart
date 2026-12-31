@@ -18,25 +18,32 @@ import '../../../applications/data/repositories/application_files.dart';
 import '../../data/services/appointments_clock.dart';
 import '../../domain/entities/appointment_request.dart';
 import '../../domain/entities/appointment_schedule.dart';
+import '../../domain/repositories/appointment_booking_repository.dart';
 import '../blocs/appointment_schedule/appointment_schedule_bloc.dart';
+import '../widgets/appointment_agent_picker.dart';
 import '../widgets/appointment_pickers.dart';
 import '../widgets/appointments_styles.dart';
 import '../widgets/schedule_components.dart';
+import 'appointment_booking_screen.dart';
 import 'appointment_submitted_screen.dart';
+
+typedef AppointmentBookingPath = ({
+  (DateTime, AppointmentRequestResult)? result,
+  MeetingType method,
+});
 
 class AppointmentScheduleScreen extends StatelessWidget {
   const AppointmentScheduleScreen._(this.selected, this.onSubmitted);
   final DateTime selected;
   final ValueChanged<DateTime> onSubmitted;
 
-  /// Only returns true when the user explicitly chooses a linked application.
-  static Future<bool?> open(
+  /// A client may switch from the service form to a portal appointment.
+  static Future<AppointmentBookingPath?> open(
     BuildContext context, {
     required DateTime selected,
     required ValueChanged<DateTime> onSubmitted,
-  }) => Navigator.of(context, rootNavigator: true).push<bool>(
+  }) => Navigator.of(context, rootNavigator: true).push<AppointmentBookingPath>(
     MaterialPageRoute(
-      fullscreenDialog: true,
       builder: (_) => BlocProvider(
         create: (_) =>
             getIt<AppointmentScheduleBloc>()
@@ -110,8 +117,22 @@ class AppointmentScheduleScreen extends StatelessWidget {
               failure: state is ScheduleReady ? state.failure : null,
             ),
             _ => Scaffold(
-              appBar: AppBar(),
-              body: const Center(child: CircularProgressIndicator.adaptive()),
+              backgroundColor: context.colors.surface,
+              body: const SafeArea(
+                top: false,
+                bottom: false,
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      _ScheduleHeader(),
+                      Padding(
+                        padding: EdgeInsets.all(24),
+                        child: CircularProgressIndicator.adaptive(),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           },
         );
@@ -144,6 +165,11 @@ class _ScheduleFormState extends State<_ScheduleForm> {
   final _location = TextEditingController(), _notes = TextEditingController();
   MeetingType _method = MeetingType.virtual;
   ScheduleService? _service;
+  bool get _direct => widget.options.canLink && _service == null;
+  AppointmentBookingRepository get _bookingRepository =>
+      context.read<AppointmentScheduleBloc>().repository.booking;
+  AppointmentAgent? _agent;
+  bool _reviewOpen = false;
   ScheduleCountry? _country;
   DateTime? _date;
   TimeOfDay? _time;
@@ -156,6 +182,10 @@ class _ScheduleFormState extends State<_ScheduleForm> {
   void initState() {
     super.initState();
     if (_pickers.selectable(widget.selected)) _date = widget.selected;
+    _matchCountry();
+  }
+
+  void _matchCountry() {
     final matches = widget.options.countries.where(
       (c) => c.dial == widget.options.areaCode,
     );
@@ -197,6 +227,10 @@ class _ScheduleFormState extends State<_ScheduleForm> {
   @override
   void didUpdateWidget(_ScheduleForm oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.options.countries.isEmpty &&
+        widget.options.countries.isNotEmpty) {
+      _matchCountry();
+    }
     if (widget.failure != null && oldWidget.failure == null) {
       final failure = widget.failure;
       final messages = failure is ServerFailure
@@ -208,52 +242,92 @@ class _ScheduleFormState extends State<_ScheduleForm> {
 
   Future<T?> _select<T>({
     required String title,
-    required List<T> items,
+    required List<T> Function(ScheduleOptions) items,
     required String Function(T) label,
     Widget? leading,
   }) {
     FocusScope.of(context).unfocus();
+    final bloc = context.read<AppointmentScheduleBloc>();
+    if (widget.options.services.isEmpty) {
+      bloc.add(const ScheduleServicesRequested());
+    }
     return BaseSheet.show<T>(
       context,
       scrollable: false,
       showDragHandle: true,
-      builder: (sheet) => SearchableOptionList<T>(
-        items: items,
-        header: Text(title, style: context.titleMedium),
-        leading: leading,
-        searchTerms: (item) => [label(item)],
-        itemBuilder: (_, item) => ListTile(
-          title: Text(label(item)),
-          onTap: () => Navigator.pop(sheet, item),
-        ),
-      ),
+      builder: (sheet) =>
+          BlocBuilder<AppointmentScheduleBloc, AppointmentScheduleState>(
+            bloc: bloc,
+            builder: (context, state) {
+              if (state is ScheduleReady && state.servicesFailure != null) {
+                return BaseErrorWidget(
+                  failure: state.servicesFailure!,
+                  onRetry: () => bloc.add(const ScheduleServicesRequested()),
+                );
+              }
+              if (state is! ScheduleReady || state.options.services.isEmpty) {
+                return const SizedBox(
+                  height: 144,
+                  child: Center(child: CircularProgressIndicator.adaptive()),
+                );
+              }
+              return SearchableOptionList<T>(
+                items: items(state.options),
+                header: Text(title, style: context.titleMedium),
+                leading: leading,
+                searchTerms: (item) => [label(item)],
+                itemBuilder: (_, item) => ListTile(
+                  title: Text(label(item)),
+                  onTap: () => Navigator.pop(sheet, item),
+                ),
+              );
+            },
+          ),
     );
   }
 
   Future<void> _chooseService() async {
-    var existing = false;
+    var existing = false, direct = false;
     final l = context.l10n;
     final selected = await _select<ScheduleService>(
       title: l.schedule_choose,
-      items: widget.options.services,
+      items: (options) => options.services,
       label: (item) => item.label,
       leading: widget.options.canLink
           ? Builder(
-              builder: (sheet) => ListTile(
-                key: const ValueKey('schedule-existing'),
-                title: Text(l.schedule_link),
-                trailing: ScheduleStyles.chevron(context),
-                onTap: () {
-                  existing = true;
-                  Navigator.pop(sheet);
-                },
+              builder: (sheet) => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ListTile(
+                    key: const ValueKey('schedule-only'),
+                    title: Text(l.schedule_direct),
+                    onTap: () {
+                      direct = true;
+                      Navigator.pop(sheet);
+                    },
+                  ),
+                  ListTile(
+                    key: const ValueKey('schedule-existing'),
+                    title: Text(l.schedule_link),
+                    trailing: ScheduleStyles.chevron(context),
+                    onTap: () {
+                      existing = true;
+                      Navigator.pop(sheet);
+                    },
+                  ),
+                ],
               ),
             )
           : null,
     );
     if (!mounted || !_active) return;
     if (existing) {
-      Navigator.pop(context, true);
+      Navigator.pop<AppointmentBookingPath>(context, (
+        result: null,
+        method: _method,
+      ));
+    } else if (direct) {
+      _changed(() => _service = null);
     } else if (selected != null) {
       _changed(() => _service = selected);
     }
@@ -262,7 +336,7 @@ class _ScheduleFormState extends State<_ScheduleForm> {
   Future<void> _chooseCountry() async {
     final selected = await _select<ScheduleCountry>(
       title: context.l10n.schedule_dial,
-      items: widget.options.countries,
+      items: (options) => options.countries,
       label: (c) => '${c.name}  +${c.dial}',
     );
     if (_active && selected != null) _changed(() => _country = selected);
@@ -294,10 +368,65 @@ class _ScheduleFormState extends State<_ScheduleForm> {
     }
   }
 
+  Future<void> _pickAgent() async {
+    if (!_direct || !_active) return;
+    FocusScope.of(context).unfocus();
+    final choice = await AppointmentAgentPicker.show(
+      context,
+      repository: _bookingRepository,
+      selected: _agent,
+      revision: context.read<AppointmentScheduleBloc>().repository.revision,
+    );
+    if (choice != null && _active) _changed(() => _agent = choice.agent);
+  }
+
+  Future<void> _reviewAppointment() async {
+    if (!_active || _reviewOpen) return;
+    final l = context.l10n;
+    final day = _date, time = _time;
+    if (day == null || time == null) return _error(l.booking_invalid);
+    final request = AppointmentRequest(
+      applicationId: null,
+      day: day,
+      hour: time.hour,
+      minute: time.minute,
+      type: _method,
+      location: _location.text.trim(),
+      agent: _agent,
+    );
+    if (_method == MeetingType.physical && request.location.isEmpty) {
+      return _error(l.booking_location_required);
+    }
+    if (!request.validAt(_pickers.clock.now())) {
+      return _error(l.booking_invalid);
+    }
+    _changed();
+    _reviewOpen = true;
+    try {
+      final result = await AppointmentBookingScreen.open(
+        context,
+        selected: day,
+        direct: (request: request, repository: _bookingRepository),
+      );
+      if (mounted && result != null && _active) {
+        Navigator.pop<AppointmentBookingPath>(context, (
+          result: result,
+          method: _method,
+        ));
+      }
+    } finally {
+      _reviewOpen = false;
+    }
+  }
+
   void _send() {
     if (!_active || _picking || widget.sending) return;
     FocusScope.of(context).unfocus();
     final l = context.l10n;
+    if (_direct) {
+      _reviewAppointment();
+      return;
+    }
     final service = _service, country = _country, date = _date, time = _time;
     if (service == null ||
         country == null ||
@@ -367,7 +496,7 @@ class _ScheduleFormState extends State<_ScheduleForm> {
                     keyboardDismissBehavior:
                         ScrollViewKeyboardDismissBehavior.onDrag,
                     child: Column(
-                      children: [_banner(context), _fields(context)],
+                      children: [const _ScheduleHeader(), _fields(context)],
                     ),
                   ),
                 ),
@@ -393,7 +522,7 @@ class _ScheduleFormState extends State<_ScheduleForm> {
                     ),
                   ),
                 if (!compact || viewport.viewInsets.bottom == 0)
-                  ScheduleFooter(onTap: _send, loading: busy),
+                  ScheduleFooter(onTap: _send, loading: busy, review: _direct),
               ],
             ),
           ),
@@ -401,6 +530,172 @@ class _ScheduleFormState extends State<_ScheduleForm> {
       ),
     );
   }
+
+  Widget _fields(BuildContext context) {
+    final l = context.l10n;
+    final locale = AppointmentsStyles.locale(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(24.wMin, 0, 24.wMin, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ScheduleMethods(
+            selected: _method,
+            onSelect: (value) => _changed(() => _method = value),
+          ),
+          ScheduleField(
+            l.schedule_service,
+            id: 'service',
+            onTap: _chooseService,
+            value: _direct
+                ? l.schedule_direct
+                : _service?.label ?? l.schedule_choose,
+            trailing: ScheduleStyles.chevron(context),
+          ),
+          ScheduleField(
+            l.schedule_first,
+            id: 'first',
+            controller: _direct ? null : _first,
+            value: _direct ? widget.options.firstName : null,
+            onChanged: _changed,
+            keyboard: TextInputType.name,
+          ),
+          ScheduleField(
+            l.schedule_last,
+            id: 'last',
+            controller: _direct ? null : _last,
+            value: _direct ? widget.options.lastName : null,
+            onChanged: _changed,
+            keyboard: TextInputType.name,
+          ),
+          ScheduleField(
+            l.schedule_email,
+            id: 'email',
+            controller: _direct ? null : _email,
+            value: _direct ? widget.options.email : null,
+            onChanged: _changed,
+            keyboard: TextInputType.emailAddress,
+          ),
+          if (_direct)
+            ScheduleField(
+              l.schedule_agent,
+              id: 'agent',
+              onTap: _pickAgent,
+              value: _agent?.name,
+              hint: l.booking_any_agent,
+              trailing: const Icon(Icons.keyboard_arrow_down_rounded),
+            ),
+          ScheduleField(
+            l.schedule_country,
+            id: 'country',
+            onTap: _direct ? null : _chooseCountry,
+            hint: _direct ? '—' : l.schedule_dial,
+            value: _direct
+                ? (widget.options.areaCode.isEmpty
+                      ? null
+                      : '+${widget.options.areaCode}')
+                : _country == null
+                ? null
+                : '${_country!.name}  +${_country!.dial}',
+            trailing: _direct ? null : ScheduleStyles.chevron(context),
+          ),
+          ScheduleField(
+            l.schedule_mobile,
+            id: 'mobile',
+            controller: _direct ? null : _mobile,
+            value: _direct ? widget.options.mobile : null,
+            onChanged: _changed,
+            keyboard: TextInputType.phone,
+          ),
+          if (_method == MeetingType.physical)
+            ScheduleField(
+              l.booking_location,
+              id: 'location',
+              controller: _location,
+              onChanged: _changed,
+            ),
+          ScheduleField(
+            l.schedule_date,
+            id: 'date',
+            onTap: _chooseDate,
+            value: _date == null
+                ? null
+                : DateFormat.yMMMEd(locale).format(_date!),
+            hint: l.booking_select_date,
+          ),
+          ScheduleField(
+            l.schedule_time,
+            id: 'time',
+            onTap: _chooseTime,
+            value: _time == null
+                ? null
+                : AppointmentsStyles.time(context, _time!),
+            hint: l.booking_select_time,
+            trailing: Icon(
+              Icons.schedule_rounded,
+              size: 20,
+              color: context.colors.portalSupportingText,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            l.booking_hours,
+            style: ScheduleStyles.text(
+              context,
+              AppTypography.appointmentsMetadata,
+              color: context.colors.secondaryText,
+            ),
+          ),
+          if (!_direct) ...[
+            ScheduleField(
+              l.schedule_upload,
+              id: 'document',
+              onTap: _attach,
+              value: _file?.name,
+              hint: l.app_file_limit(_maxMb),
+              trailing: _file == null
+                  ? null
+                  : IconButton(
+                      tooltip: l.intake_remove,
+                      icon: const Icon(Icons.close),
+                      onPressed: () => _changed(() => _file = null),
+                    ),
+            ),
+            ScheduleField(
+              l.schedule_notes,
+              id: 'notes',
+              controller: _notes,
+              onChanged: _changed,
+              multiline: true,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ScheduleHeader extends StatelessWidget {
+  const _ScheduleHeader();
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _banner(context),
+      Padding(
+        padding: EdgeInsets.fromLTRB(24.wMin, 43.wMin, 24.wMin, 0),
+        child: Text(
+          context.l10n.schedule_title,
+          style: ScheduleStyles.text(
+            context,
+            AppTypography.portalTitle.copyWith(fontSize: 25.7, height: 1.36),
+          ),
+        ),
+      ),
+      const SizedBox(height: 20),
+    ],
+  );
 
   Widget _banner(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
     value: SystemUiOverlayStyle.light,
@@ -432,127 +727,4 @@ class _ScheduleFormState extends State<_ScheduleForm> {
       ],
     ),
   );
-
-  Widget _fields(BuildContext context) {
-    final l = context.l10n;
-    final locale = AppointmentsStyles.locale(context);
-    return Padding(
-      padding: EdgeInsets.fromLTRB(24.wMin, 43.wMin, 24.wMin, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            l.schedule_title,
-            style: ScheduleStyles.text(
-              context,
-              AppTypography.portalTitle.copyWith(fontSize: 25.7, height: 1.36),
-            ),
-          ),
-          const SizedBox(height: 20),
-          ScheduleMethods(
-            selected: _method,
-            onSelect: (value) => _changed(() => _method = value),
-          ),
-          ScheduleField(
-            l.schedule_service,
-            id: 'service',
-            onTap: _chooseService,
-            value: _service?.label ?? l.schedule_choose,
-            trailing: ScheduleStyles.chevron(context),
-          ),
-          ScheduleField(
-            l.schedule_first,
-            id: 'first',
-            controller: _first,
-            onChanged: _changed,
-            keyboard: TextInputType.name,
-          ),
-          ScheduleField(
-            l.schedule_last,
-            id: 'last',
-            controller: _last,
-            onChanged: _changed,
-            keyboard: TextInputType.name,
-          ),
-          ScheduleField(
-            l.schedule_email,
-            id: 'email',
-            controller: _email,
-            onChanged: _changed,
-            keyboard: TextInputType.emailAddress,
-          ),
-          ScheduleField(
-            l.schedule_country,
-            id: 'country',
-            onTap: _chooseCountry,
-            hint: l.schedule_dial,
-            value: _country == null
-                ? null
-                : '${_country!.name}  +${_country!.dial}',
-            trailing: ScheduleStyles.chevron(context),
-          ),
-          ScheduleField(
-            l.schedule_mobile,
-            id: 'mobile',
-            controller: _mobile,
-            onChanged: _changed,
-            keyboard: TextInputType.phone,
-          ),
-          if (_method == MeetingType.physical)
-            ScheduleField(
-              l.booking_location,
-              id: 'location',
-              controller: _location,
-              onChanged: _changed,
-            ),
-          ScheduleField(
-            l.schedule_date,
-            id: 'date',
-            onTap: _chooseDate,
-            value: _date == null
-                ? null
-                : DateFormat.yMMMEd(locale).format(_date!),
-            hint: l.booking_select_date,
-          ),
-          ScheduleField(
-            l.schedule_time,
-            id: 'time',
-            onTap: _chooseTime,
-            value: _time?.format(context),
-            hint: l.booking_select_time,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            l.booking_hours,
-            style: ScheduleStyles.text(
-              context,
-              AppTypography.appointmentsMetadata,
-              color: context.colors.secondaryText,
-            ),
-          ),
-          ScheduleField(
-            l.schedule_upload,
-            id: 'document',
-            onTap: _attach,
-            value: _file?.name,
-            hint: l.app_file_limit(_maxMb),
-            trailing: _file == null
-                ? null
-                : IconButton(
-                    tooltip: l.intake_remove,
-                    icon: const Icon(Icons.close),
-                    onPressed: () => _changed(() => _file = null),
-                  ),
-          ),
-          ScheduleField(
-            l.schedule_notes,
-            id: 'notes',
-            controller: _notes,
-            onChanged: _changed,
-            multiline: true,
-          ),
-        ],
-      ),
-    );
-  }
 }

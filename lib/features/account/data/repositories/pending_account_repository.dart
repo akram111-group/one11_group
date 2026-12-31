@@ -28,7 +28,9 @@ class PendingAccountRepository implements AccountRepository {
     ServerFailure(errorCode: ServerErrorCode.serviceUnavailable),
   );
   @override
-  Future<Either<Failure, AccountOverview>> getOverview() async => _unavailable;
+  Future<Either<Failure, AccountOverview>> getOverview({
+    bool reuseRecent = false,
+  }) async => _unavailable;
   @override
   Future<Either<Failure, AccountOverview>> updatePreferences({
     bool? biometricSignIn,

@@ -17,9 +17,11 @@ The [updated mobile section](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw
   not clear the login token. HTTP 401 expires the matching login session.
 - The file list is held only in memory. The PIN is cleared after successful
   entry and is not retained for refreshes, preferences, diagnostics or uploads.
-- `GET /api/pin-reset` sends no body. It shows a check-email confirmation and
-  does not clear the PIN or unlock files. The user must follow the emailed link
-  to confirm reset, then create a new PIN. No profile reset token is consumed.
+- Forgot PIN checks the device owner before calling `GET /api/pin-reset` with
+  no body. Only an explicit absence of device credentials permits email-only
+  recovery. Cancellation leaves the email unsent and files locked.
+  The user taps the link in the email to confirm the reset and create a new PIN.
+  See [PIN recovery](backend_account_security.md#emailed-reset-links).
 - `POST /api/user-files/upload` streams one picked file as multipart key `file`.
   Client checks that it is nonempty and smaller than 25 MiB. The response's
   `files` array replaces the list. The server controls total storage quota;
@@ -64,8 +66,12 @@ still needs server-side access control before release.
 
 View passes recognized PDF, PNG and JPEG bytes to the device viewer.
 Download opens the native save dialog. Share exports a file via the share sheet.
-File size is displayed only when provided. Upload requires explicit confirmation
-after picking a file. PIN reset links are handled by the Account security flow.
+File size is displayed only when provided. Upload accepts one file from Camera,
+Photos or File. Camera and Photos show a thumbnail and stream the selected
+image at the resolution supplied by the picker. All three sources require
+explicit confirmation and use the same size limit and multipart endpoint.
+Cancelling a picker sends nothing. A session change discards pending results.
+PIN reset links are handled by the Account security flow.
 
 ## Original verification
 

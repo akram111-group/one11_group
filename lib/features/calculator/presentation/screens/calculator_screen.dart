@@ -20,7 +20,7 @@ class CalculatorScreen extends StatefulWidget {
   const CalculatorScreen({this.onContinue, super.key});
 
   /// Optional custom handoff; the default route opens applicant details.
-  final ValueChanged<CalculatorProgramme>? onContinue;
+  final ValueChanged<List<CalculatorProgramme>>? onContinue;
   @override
   State<CalculatorScreen> createState() => _CalculatorScreenState();
 }
@@ -31,10 +31,10 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   bool _openingApplicants = false;
   Future<void> _continue(
     BuildContext context,
-    CalculatorProgramme programme,
+    List<CalculatorProgramme> programmes,
   ) async {
     if (widget.onContinue case final callback?) {
-      callback(programme);
+      callback(programmes);
       return;
     }
     if (_openingApplicants) return;
@@ -42,7 +42,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     try {
       await context.router.push(
         CalculatorApplicantRoute(
-          programme: programme,
+          programme: programmes.first,
+          additionalProgrammes: programmes.sublist(1),
           initialDraft: _draft,
           householdDraft: _household,
           onHouseholdChanged: (draft) => _household = draft,
@@ -83,7 +84,12 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         } else {
           body = CalculatorProgrammeGrid(
             programmes: data.catalogue.programmes,
-            selectedId: data.selectedId,
+            selectedIds: data.selectedIds,
+            onToggleAll: busy
+                ? null
+                : () => context.read<CalculatorSelectionBloc>().add(
+                    CalculatorAllProgrammesToggled(),
+                  ),
             onSelected: busy
                 ? null
                 : (value) => context.read<CalculatorSelectionBloc>().add(
@@ -94,7 +100,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         return CalculatorScaffold(
           body: body,
           onBack: () => context.router.maybePop(),
-          onContinue: selected == null || busy
+          onContinue: selected == null || selected.isEmpty || busy
               ? null
               : () => _continue(context, selected),
         );

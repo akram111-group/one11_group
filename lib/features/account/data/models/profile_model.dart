@@ -10,8 +10,8 @@ class ProfileModel {
     : firstName = _text(data['name']),
       lastName = _text(data['lastName']),
       email = _text(data['email']),
-      mobile = _text(data['mobile']),
-      areaCode = _text(data['areaCode']).replaceFirst(RegExp(r'^\+'), ''),
+      mobile = _phoneText(data['mobile']),
+      areaCode = _phoneText(data['areaCode']).replaceFirst(RegExp(r'^\+'), ''),
       birthDate = _date(data['dob']),
       avatar =
           profileImageUrl(data['profileImage'], base) ??
@@ -51,6 +51,33 @@ class ProfileModel {
   }
 
   final SafetyBoxPinStatus? pinStatus;
+  static String _phoneText(Object? value) =>
+      value is int && value >= 0 ? value.toString() : _text(value).trim();
+
+  // A read-only contact number does not depend on the PIN/profile editor's
+  // limited country picker. Preserve national numbers without a calling code.
+  String get _contactNumber {
+    if (!RegExp(r'^\+?[0-9 ()-]+$').hasMatch(mobile)) return '';
+    final digits = mobile.replaceAll(RegExp(r'[^0-9]'), '');
+    final code = areaCode.replaceFirst(RegExp(r'^00'), '');
+    final String number;
+    if (mobile.startsWith('+')) {
+      number = '+$digits';
+    } else if (digits.startsWith('00')) {
+      number = '+${digits.substring(2)}';
+    } else if (!RegExp(r'^[1-9][0-9]{0,2}$').hasMatch(code)) {
+      number = digits;
+    } else if (digits.startsWith(code) && digits.length > 10) {
+      number = '+$digits';
+    } else {
+      final national = code == '39'
+          ? digits
+          : digits.replaceFirst(RegExp(r'^0'), '');
+      number = '+$code$national';
+    }
+    return RegExp(r'^\+?[0-9]{7,15}$').hasMatch(number) ? number : '';
+  }
+
   static String _text(Object? value) => value == null
       ? ''
       : value is String
@@ -73,7 +100,12 @@ class ProfileModel {
     userId: userId,
     roles: roles,
     name: [firstName, lastName].where((part) => part.isNotEmpty).join(' '),
+    firstName: firstName.trim(),
+    lastName: lastName.trim(),
+    areaCode: areaCode.trim(),
+    nationalNumber: mobile.trim(),
     email: email,
+    mobile: _contactNumber,
     avatar: avatar,
     verifiedWithUaePass: linkedToUaePass,
     pinStatus: pinStatus,

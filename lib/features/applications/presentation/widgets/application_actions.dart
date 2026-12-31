@@ -91,12 +91,9 @@ class ApplicationOptions extends StatelessWidget {
       ),
     );
     if (!context.mounted || !bloc.files.current || result == null) return;
-    _message(
-      context,
-      result.$2 == AppointmentRequestResult.submitted
-          ? context.l10n.booking_sent
-          : context.l10n.booking_uncertain,
-    );
+    if (result.$2 == AppointmentRequestResult.uncertain) {
+      _message(context, context.l10n.booking_uncertain);
+    }
     refresh();
   }
 

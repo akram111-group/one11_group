@@ -6,18 +6,76 @@ enum NotificationTarget {
   assigned,
   community,
   application,
+  applicationTasks,
+  appointments,
   appointment,
 }
 
 /// Only typed identifiers cross the native notification boundary. Never retain
 /// URLs, message text, or arbitrary routing arguments in a tap payload.
 class PushDestination {
-  const PushDestination._(this.target, [this.id, this.communityId]);
+  const PushDestination._(
+    this.target, [
+    this.id,
+    this.communityId,
+    this.slug,
+    this.generalId,
+  ]);
   static const latest = PushDestination._(NotificationTarget.latest);
   static const chat = PushDestination._(NotificationTarget.chat);
   final NotificationTarget target;
   final String? id;
   final int? communityId;
+  final String? slug;
+  // A general alert has its own read receipt, independent of the record it opens.
+  final String? generalId;
+
+  static final _application = RegExp(
+    r'^/portal/application-management/application/([1-9][0-9]{0,17})(/show-tasks)?$',
+  );
+  static final _slug = RegExp(r'^[a-zA-Z0-9_-]{1,100}$');
+
+  static PushDestination _fromLink(Object? link) {
+    // Backend links are relative web paths. Never navigate to a supplied URI.
+    if (link is! String || link.length > 1024 || !link.startsWith('/')) {
+      return latest;
+    }
+    final path = link
+        .split(RegExp(r'[?#]'))
+        .first
+        .replaceFirst(RegExp(r'/$'), '');
+    final application = _application.firstMatch(path);
+    if (application != null) {
+      return PushDestination._(
+        application[2] != null
+            ? NotificationTarget.applicationTasks
+            : NotificationTarget.application,
+        application[1],
+      );
+    }
+    if (path == '/portal/appointment-management') {
+      return const PushDestination._(NotificationTarget.appointments);
+    }
+    if (path == '/portal/assigned-notifications') {
+      return const PushDestination._(NotificationTarget.assigned);
+    }
+    if (path == '/community') {
+      return const PushDestination._(NotificationTarget.community);
+    }
+    if (path.startsWith('/community/')) {
+      final slug = path.substring('/community/'.length);
+      if (_slug.hasMatch(slug)) {
+        return PushDestination._(
+          NotificationTarget.community,
+          null,
+          null,
+          slug,
+        );
+      }
+    }
+    // Includes the approval, HR and other portal-only screens.
+    return latest;
+  }
 
   static String? number(Object? value) {
     final s = value.toString();
@@ -34,8 +92,21 @@ class PushDestination {
   }
 
   static PushDestination fromData(Map data) {
+    if (data['scope'] == 'general') {
+      final route = _fromLink(data['link']);
+      final receipt = recordId(data['notification_id']);
+      if (receipt == null) return route;
+      return PushDestination._(
+        route.target,
+        route.id,
+        null,
+        route.slug,
+        receipt,
+      );
+    }
     final type = data['type'];
     if (data.containsKey('conversation_id') ||
+        data['contact_requests'] == '1' ||
         type == 'chat' ||
         type == 'message') {
       return chat;
@@ -73,25 +144,47 @@ class PushDestination {
         : PushDestination._(NotificationTarget.latest, notice);
   }
 
-  String get payload => [
-    target.name,
-    if (id != null || communityId != null) id ?? '',
-    if (communityId != null) communityId,
-  ].join(':');
+  String get payload {
+    final route = [
+      target.name,
+      if (id != null || communityId != null) id ?? '',
+      if (communityId != null) communityId,
+      if (slug != null) '@$slug',
+    ].join(':');
+    return generalId == null ? route : '$route|$generalId';
+  }
 
   static PushDestination? decode(String? payload) {
-    if (payload == null || payload.length > 96) return null;
-    final parts = payload.split(':');
+    if (payload == null || payload.length > 160) return null;
+    final fields = payload.split('|');
+    final parts = fields.first.split(':');
     final id = parts.elementAtOrNull(1);
     final destination = switch (parts.first) {
       'chat' => chat,
       'latest' => fromData({'notification_id': id}),
       'appointment' => fromData({'appointment_id': id}),
+      'applicationTasks' when number(id) != null => PushDestination._(
+        NotificationTarget.applicationTasks,
+        id,
+      ),
+      'appointments' => const PushDestination._(
+        NotificationTarget.appointments,
+      ),
       'application' => fromData({'application_id': id}),
       'assigned' => fromData({
         'type': 'assigned',
         'assigned_notification_id': id,
       }),
+      'community'
+          when id != null &&
+              id.startsWith('@') &&
+              _slug.hasMatch(id.substring(1)) =>
+        PushDestination._(
+          NotificationTarget.community,
+          null,
+          null,
+          id.substring(1),
+        ),
       'community' => fromData({
         'type': 'community',
         'community_notification_id': id,
@@ -99,7 +192,26 @@ class PushDestination {
       }),
       _ => null,
     };
-    return destination?.payload == payload ? destination : null;
+    if (destination == null || destination.payload != fields.first) return null;
+    if (fields.length == 1) return destination;
+    if (fields.length != 2 ||
+        recordId(fields.last) == null ||
+        destination == chat ||
+        destination.communityId != null ||
+        destination.target == NotificationTarget.appointment ||
+        (id != null &&
+            destination.slug == null &&
+            destination.target != NotificationTarget.application &&
+            destination.target != NotificationTarget.applicationTasks)) {
+      return null;
+    }
+    return PushDestination._(
+      destination.target,
+      destination.id,
+      null,
+      destination.slug,
+      fields.last,
+    );
   }
 }
 
@@ -205,9 +317,10 @@ class InboxItem {
           id: id,
           title: _text(data['title']),
           group: group,
-          destination: PushDestination.fromData(
-            {...data}..remove('notification_id'),
-          ),
+          // The list BLoC marks the row ID read. Never mark a nested ID again.
+          destination: data.containsKey('link') || row.containsKey('link')
+              ? PushDestination._fromLink(data['link'] ?? row['link'])
+              : PushDestination.fromData({...data}..remove('notification_id')),
         );
     }
   }

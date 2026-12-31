@@ -90,12 +90,15 @@ class ScheduleCircle extends StatelessWidget {
 class ScheduleFooter extends StatelessWidget {
   const ScheduleFooter({
     required this.onTap,
-    this.view = false,
+    this.viewLabel,
+    this.review = false,
     this.loading = false,
     super.key,
   });
   final VoidCallback? onTap;
-  final bool view, loading;
+  final String? viewLabel;
+  bool get view => viewLabel != null;
+  final bool loading, review;
   @override
   Widget build(BuildContext context) => SafeArea(
     top: false,
@@ -112,7 +115,11 @@ class ScheduleFooter extends StatelessWidget {
     child: BaseElevatedButton(
       key: ValueKey(view ? 'schedule-view' : 'schedule-send'),
       onPressed: onTap,
-      label: view ? context.l10n.schedule_view : context.l10n.schedule_send,
+      label: view
+          ? viewLabel!
+          : review
+          ? context.l10n.booking_review
+          : context.l10n.schedule_send,
       loading: loading,
       iconSpacing: view ? 8 : 0,
       trailing: ScheduleStyles.chevron(
@@ -279,7 +286,7 @@ class ScheduleField extends StatelessWidget {
                   )
                 : Semantics(
                     label: label,
-                    button: true,
+                    button: onTap != null,
                     child: InkWell(
                       key: fieldKey,
                       onTap: onTap,

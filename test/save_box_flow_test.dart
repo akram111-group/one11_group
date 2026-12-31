@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -6,15 +7,19 @@ import 'package:dartz/dartz.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart' show FontLoader, rootBundle;
+import 'package:flutter/services.dart'
+    show FontLoader, PlatformException, rootBundle;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:local_auth/local_auth.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
+import 'package:one11_group/core/data/utils/storage/token_storage.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
 import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
+import 'package:one11_group/core/utils/biometric_utils.dart';
 import 'package:one11_group/core/utils/media_picker_utils.dart';
 import 'package:one11_group/features/account/domain/entities/safety_box_pin.dart';
 import 'package:one11_group/features/safety_box/domain/entities/save_box_file.dart';
@@ -25,6 +30,7 @@ import 'package:one11_group/injection.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../integration_test/fixtures/account_fixture.dart';
+import '../integration_test/fixtures/biometric_fixture.dart';
 import 'helpers/auth_harness.dart';
 import 'save_box_repository_test.dart' show TestFile;
 
@@ -32,6 +38,7 @@ class Repository implements SaveBoxRepository {
   int opens = 0, resets = 0, deletes = 0, locks = 0;
   bool wrong = true;
   int uploads = 0;
+  PlatformFile? lastUpload;
   bool readSuccess = false;
   int reads = 0;
   List<SaveBoxFile> files = const [
@@ -60,6 +67,7 @@ class Repository implements SaveBoxRepository {
   @override
   Future<Either<Failure, List<SaveBoxFile>>> upload(PlatformFile file) async {
     ++uploads;
+    lastUpload = file;
     return const Right([
       SaveBoxFile(id: 13, path: 'user-files/101/uploaded.pdf'),
     ]);
@@ -91,6 +99,27 @@ class Picker extends MediaPickerUtils {
     List<String>? extensions,
     bool multiple = false,
   }) async => files;
+}
+
+class _PhotoPicker extends Fake implements ImagePicker {
+  final sources = <ImageSource>[];
+  Future<XFile?> Function() result = () async => null;
+
+  @override
+  Future<XFile?> pickImage({
+    required ImageSource source,
+    double? maxWidth,
+    double? maxHeight,
+    int? imageQuality,
+    CameraDevice preferredCameraDevice = CameraDevice.rear,
+    bool requestFullMetadata = true,
+  }) {
+    sources.add(source);
+    expect(requestFullMetadata, isFalse);
+    expect(maxWidth, isNull);
+    expect(imageQuality, isNull);
+    return result();
+  }
 }
 
 void main() {
@@ -126,7 +155,9 @@ void main() {
     });
   }
 
+  late BiometricFixtureAuthenticator device;
   setUp(() {
+    device = BiometricFixtureAuthenticator();
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
   });
@@ -142,6 +173,8 @@ void main() {
       route: const SaveBoxRoute(),
       afterInjection: () async {
         await AccountDesignFixture.install();
+        await getIt.unregister<BiometricUtils>();
+        getIt.registerSingleton<BiometricUtils>(BiometricUtils(device));
         await getIt<AuthBloc>().signIn(
           const SessionTokens(accessToken: 'test-session'),
         );
@@ -180,6 +213,82 @@ void main() {
     await tester.enterText(field, value);
     await tester.pumpAndSettle();
   }
+
+  testWidgets('Forgot PIN verifies once before sending, even on double tap', (
+    tester,
+  ) async {
+    final repo = await open(tester);
+    final check = Completer<void>();
+    device.pending = check.future;
+    final button = find.byKey(const ValueKey('save-box-reset'));
+    await tester.tap(button);
+    await tester.tap(button);
+    await tester.pump();
+    expect(device.prompts, 1);
+    expect(device.biometricOnlyRequested, isFalse);
+    expect(repo.resets, 0);
+    check.complete();
+    await tester.pumpAndSettle();
+    expect(repo.resets, 1);
+    expect(find.textContaining('Check your email'), findsOneWidget);
+    expect(repo.opens, 0);
+  });
+
+  testWidgets('Forgot PIN is the only recovery action on the locked box', (
+    tester,
+  ) async {
+    final repo = await open(tester);
+    expect(find.byKey(const ValueKey('save-box-reset')), findsOneWidget);
+    expect(find.byKey(const ValueKey('save-box-use-reset-link')), findsNothing);
+    expect(find.text('Have a PIN reset link?'), findsNothing);
+    expect(repo.resets, 0);
+    expect(device.prompts, 0);
+  });
+
+  testWidgets(
+    'Only a device with no screen lock skips the email request check',
+    (tester) async {
+      final repo = await open(tester);
+      for (final code in [
+        LocalAuthExceptionCode.userCanceled,
+        LocalAuthExceptionCode.biometricLockout,
+        LocalAuthExceptionCode.noBiometricsEnrolled,
+        LocalAuthExceptionCode.deviceError,
+      ]) {
+        device.error = LocalAuthException(code: code);
+        await tap(tester, 'save-box-reset');
+        expect(repo.resets, 0);
+      }
+      device.error = null;
+      device.result = false;
+      await tap(tester, 'save-box-reset');
+      expect(repo.resets, 0);
+      device.error = const LocalAuthException(
+        code: LocalAuthExceptionCode.noCredentialsSet,
+      );
+      await tap(tester, 'save-box-reset');
+      expect(repo.resets, 1);
+      expect(repo.opens, 0);
+    },
+  );
+
+  testWidgets(
+    'A session change during verification cancels the email request',
+    (tester) async {
+      final repo = await open(tester);
+      final check = Completer<void>();
+      device.pending = check.future;
+      await tester.tap(find.byKey(const ValueKey('save-box-reset')));
+      await tester.pump();
+      expect(device.prompts, 1);
+      await getIt<AuthBloc>().signIn(
+        const SessionTokens(accessToken: 'different-session'),
+      );
+      check.complete();
+      await tester.pumpAndSettle();
+      expect(repo.resets, 0);
+    },
+  );
 
   testWidgets(
     'wrong PIN keeps locked; reset email does not unlock; valid PIN permits confirmed deletion',
@@ -230,6 +339,103 @@ void main() {
     expect(find.byKey(const ValueKey('save-box-upload')), findsNothing);
     expect(find.text('document.pdf'), findsNothing);
   });
+  Future<Repository> openUpload(
+    WidgetTester tester,
+    _PhotoPicker picker,
+  ) async {
+    final repository = await open(tester);
+    repository.wrong = false;
+    await getIt.unregister<MediaPickerUtils>();
+    getIt.registerSingleton<MediaPickerUtils>(MediaPickerUtils(picker));
+    await pin(tester, '0123');
+    await tap(tester, 'save-box-open');
+    await tap(tester, 'save-box-upload');
+    return repository;
+  }
+
+  for (final source in ImageSource.values) {
+    testWidgets(
+      '$source waits for Upload and streams the selected photo once',
+      (tester) async {
+        final picker = _PhotoPicker();
+        final repository = await openUpload(tester, picker);
+        final key = source == ImageSource.camera
+            ? 'save-box-camera'
+            : 'save-box-photos';
+        final bytes = Uint8List.fromList([255, 216, 255, 224, 1]);
+        final result = Completer<XFile?>();
+        picker.result = () => result.future;
+        await tap(tester, key);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        result.complete(XFile.fromData(bytes, path: 'scan.jpg'));
+        await tester.pumpAndSettle();
+        expect(picker.sources, [source]);
+        expect(find.text('scan.jpg'), findsOneWidget);
+        expect(repository.uploads, 0);
+        await tap(tester, 'save-box-confirm-upload');
+        expect(repository.uploads, 1);
+        final file = repository.lastUpload!;
+        expect(file.name, 'scan.jpg');
+        expect(await file.length(), bytes.length);
+        expect(
+          await file.readAsByteStream().expand((bytes) => bytes).toList(),
+          bytes,
+        );
+      },
+    );
+  }
+
+  testWidgets(
+    'camera errors, photo permissions, cancellation and size limit do not upload',
+    (tester) async {
+      final picker = _PhotoPicker();
+      final repository = await openUpload(tester, picker);
+      await tap(tester, 'save-box-photos');
+      expect(find.byKey(const ValueKey('save-box-remove')), findsNothing);
+      for (final (source, code, message) in [
+        ('camera', 'camera_access_denied', 'Allow camera access'),
+        ('camera', 'no_available_camera', 'The camera is unavailable'),
+        ('photos', 'photo_access_denied', 'Allow photo access'),
+      ]) {
+        picker.result = () async => throw PlatformException(code: code);
+        await tap(tester, 'save-box-$source');
+        expect(find.textContaining(message), findsOneWidget);
+      }
+      for (final size in [0, SaveBoxFile.limit]) {
+        picker.result = () async =>
+            XFile.fromData(Uint8List(0), path: 'scan.jpg', length: size);
+        await tap(tester, 'save-box-photos');
+        expect(find.textContaining('Choose a nonempty file'), findsOneWidget);
+        expect(find.byKey(const ValueKey('save-box-remove')), findsNothing);
+      }
+      picker.result = () async =>
+          XFile.fromData(Uint8List(10), path: 'retry.png');
+      await tap(tester, 'save-box-photos');
+      expect(find.text('retry.png'), findsOneWidget);
+      await tap(tester, 'save-box-remove');
+      expect(find.text('retry.png'), findsNothing);
+      await tap(tester, 'save-box-dismiss');
+      expect(repository.uploads, 0);
+    },
+  );
+
+  testWidgets('signing out discards the pending camera result', (tester) async {
+    final result = Completer<XFile?>();
+    final picker = _PhotoPicker()..result = () => result.future;
+    final repository = await openUpload(tester, picker);
+    await tap(tester, 'save-box-camera');
+    await getIt<AuthBloc>().signOut();
+    await tester.pumpAndSettle();
+    result.complete(XFile.fromData(Uint8List(10), path: 'late.jpg'));
+    await tester.pumpAndSettle();
+    expect(find.text('late.jpg'), findsNothing);
+    expect(repository.uploads, 0);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'upload cancel makes no request; selected file replaces the list; background locks',
     (tester) async {
@@ -301,6 +507,7 @@ void main() {
       await tap(tester, 'save-box-open');
       await capture(tester, 'vault-${language.name}');
       await tap(tester, 'save-box-upload');
+      await capture(tester, 'sources-${language.name}');
       await tap(tester, 'save-box-pick');
       await capture(tester, 'upload-${language.name}');
       await tap(tester, 'save-box-dismiss');
@@ -339,7 +546,15 @@ void main() {
       final repo = Repository()
         ..wrong = false
         ..readSuccess = true;
-      final bloc = SaveBoxBloc(repository: repo);
+      final auth = AuthBloc(
+        storage: TokenStorage(BiometricFixtureSecureStorage()),
+      );
+      addTearDown(auth.close);
+      final bloc = SaveBoxBloc(
+        repository: repo,
+        auth: auth,
+        biometrics: BiometricUtils(device),
+      );
       addTearDown(bloc.close);
       bloc.add(SaveBoxOpenRequested('0123'));
       await bloc.stream.firstWhere((s) => s is SaveBoxSuccessful);

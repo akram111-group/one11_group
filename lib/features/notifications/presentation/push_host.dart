@@ -143,7 +143,7 @@ class _PushHostState extends State<PushHost> with WidgetsBindingObserver {
   void _openDestination(PushDestination destination) {
     if (!mounted || _push.auth.state == AuthStatus.unauthenticated) return;
     _pending = destination;
-    if (destination != PushDestination.chat) {
+    if (destination != PushDestination.chat && destination.generalId == null) {
       unawaited(_push.refreshInbox(reload: false));
     }
     _deliverPending();

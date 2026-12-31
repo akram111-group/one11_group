@@ -26,4 +26,11 @@ abstract class CalculatorRemoteDataSource {
   @POST('program-calculator')
   @Extra({AuthInterceptor.skipAuth: true})
   Future<HttpResponse<dynamic>> calculate(@Body() Map<String, dynamic> body);
+
+  @GET('export/service/program-calculator')
+  @DioResponseType(ResponseType.stream)
+  @Extra({AuthInterceptor.skipAuth: true})
+  Future<HttpResponse<dynamic>> exportPdf(
+    @Queries() Map<String, dynamic> query,
+  );
 }

@@ -18,7 +18,8 @@ class CalculatorSelectionBloc
     : _cache = PublicCatalogueCache(calculatorRepository),
       super(const CalculatorSelectionInitial(), storage: catalogueStorage()) {
     on<CalculatorSelectionRequested>(_onRequested);
-    on<CalculatorProgrammeSelected>(_onCalculatorProgrammeSelected);
+    on<CalculatorProgrammeSelected>(_onProgrammeToggled);
+    on<CalculatorAllProgrammesToggled>(_onAllToggled);
   }
 
   final PublicCatalogueCache<CalculatorCatalogue> _cache;
@@ -46,12 +47,7 @@ class CalculatorSelectionBloc
     );
     return catalogue == null
         ? null
-        : CalculatorSelectionSuccessful(
-            CalculatorSelectionData(
-              catalogue: catalogue,
-              selectedId: catalogue.defaultId,
-            ),
-          );
+        : CalculatorSelectionSuccessful(CalculatorSelectionData(catalogue));
   }
 
   @override
@@ -82,17 +78,16 @@ class CalculatorSelectionBloc
     Emitter<CalculatorSelectionState> emit,
   ) async {
     if (isClosed || state is CalculatorSelectionLoading) return;
-    final previousId = state.data?.selectedId;
-    emit(CalculatorSelectionLoading(state.data));
-    final result = (await calculatorRepository.getCatalogue()).map((catalogue) {
-      final preferred = previousId ?? catalogue.defaultId;
-      return CalculatorSelectionData(
-        catalogue: catalogue,
-        selectedId: catalogue.programmes.any((p) => p.id == preferred)
-            ? preferred
-            : null,
-      );
-    });
+    final previous = state.data;
+    emit(CalculatorSelectionLoading(previous));
+    final result = (await calculatorRepository.getCatalogue()).map(
+      (catalogue) => CalculatorSelectionData(
+        catalogue,
+        selection: previous == null || previous.catalogue.programmes.isEmpty
+            ? null
+            : previous.selectedIds,
+      ),
+    );
     if (isClosed || emit.isDone) return;
     result.fold(
       (failure) => emit(CalculatorSelectionFailure(failure, state.data)),
@@ -100,23 +95,38 @@ class CalculatorSelectionBloc
     );
   }
 
-  void _onCalculatorProgrammeSelected(
+  void _onProgrammeToggled(
     CalculatorProgrammeSelected event,
     Emitter<CalculatorSelectionState> emit,
   ) {
-    final id = event.id;
-
     final data = state.data;
-    if (isClosed ||
-        data == null ||
+    if (data == null ||
         state is CalculatorSelectionLoading ||
-        !data.catalogue.programmes.any((p) => p.id == id) ||
-        data.selectedId == id) {
+        !data.catalogue.programmes.any((p) => p.id == event.id)) {
       return;
     }
+    final ids = {...data.selectedIds};
+    if (!ids.remove(event.id)) ids.add(event.id);
     emit(
       CalculatorSelectionSuccessful(
-        CalculatorSelectionData(catalogue: data.catalogue, selectedId: id),
+        CalculatorSelectionData(data.catalogue, selection: ids),
+      ),
+    );
+  }
+
+  void _onAllToggled(
+    CalculatorAllProgrammesToggled event,
+    Emitter<CalculatorSelectionState> emit,
+  ) {
+    final data = state.data;
+    if (data == null || state is CalculatorSelectionLoading) return;
+    final all = data.catalogue.programmes.map((p) => p.id).toSet();
+    emit(
+      CalculatorSelectionSuccessful(
+        CalculatorSelectionData(
+          data.catalogue,
+          selection: data.selectedIds.containsAll(all) ? <String>{} : all,
+        ),
       ),
     );
   }

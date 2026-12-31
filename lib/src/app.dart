@@ -66,8 +66,8 @@ class _AppState extends State<App> {
 
   void _openPinResetLink(Uri link) {
     if (!mounted || _resetLinkOpen) return;
-    final token = PinResetToken.fromInput(
-      link.toString(),
+    final token = PinResetToken.fromLink(
+      link,
       Uri.parse(getIt<Configuration>().baseUrl),
     );
     if (token == null) return;
@@ -85,6 +85,8 @@ class _AppState extends State<App> {
         _resetLinkOpen = false;
       }
     });
+    // A warm link may arrive while the app is idle with no frame scheduled.
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   @override

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dartz/dartz.dart';
 import 'package:one11_group/features/calculator/domain/entities/calculator_estimate.dart';
 import 'package:one11_group/features/calculator/data/datasources/local/calculator_estimate_design_content.dart';
@@ -17,6 +19,13 @@ class CalculatorFixture implements CalculatorRepository {
   CalculatorEstimateOutcome? estimateOutcome;
   Failure? estimateFailure;
   CalculatorEstimateRequest? lastEstimateRequest;
+  @override
+  Future<Either<Failure, Uint8List>> exportPdf(
+    CalculatorEstimateRequest request, {
+    required Map<String, int> selectedTypes,
+    required String language,
+  }) async => const Left(ServerFailure(errorCode: ServerErrorCode.invalidData));
+
   @override
   Future<Either<Failure, CalculatorEstimateOutcome>> getEstimate(
     CalculatorEstimateRequest request,

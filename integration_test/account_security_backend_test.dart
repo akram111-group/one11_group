@@ -111,9 +111,8 @@ void main() {
         await binding.takeScreenshot('security-reset-link-ios-$suffix');
         await submit();
         expect(fixture.resetCalls, 1);
-        await binding.takeScreenshot('security-reset-complete-ios-$suffix');
-        await submit();
         expect(find.byType(SafetyBoxPinScreen), findsOneWidget);
+        await binding.takeScreenshot('security-reset-complete-ios-$suffix');
         await enter('pin-new', '0042');
         await enter('pin-confirm', '0042');
         FocusManager.instance.primaryFocus?.unfocus();

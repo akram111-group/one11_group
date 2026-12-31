@@ -139,7 +139,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     preview = await pumpAuthApp(
       tester,
-      route: const HomeRoute(children: [AppointmentsRoute()]),
+      route: HomeRoute(children: [AppointmentsRoute()]),
       language: arabic ? LanguageEnum.arabic : LanguageEnum.english,
       theme: arabic ? ThemeMode.dark : ThemeMode.light,
       catalogueFixtures: false,
@@ -194,6 +194,61 @@ void main() {
     );
     await tap(tester, find.text(local.okButtonLabel));
   }
+
+  for (final arabic in [false, true]) {
+    testWidgets(
+      'clock shows both periods on a 24-hour device, Arabic=$arabic',
+      (tester) async {
+        final dispatcher = tester.binding.platformDispatcher;
+        dispatcher.alwaysUse24HourFormatTestValue = true;
+        addTearDown(dispatcher.clearAlwaysUse24HourTestValue);
+        await open(tester, arabic: arabic);
+        await tap(tester, key('schedule-time'));
+        final picker = find.byType(TimePickerDialog);
+        final local = MaterialLocalizations.of(tester.element(picker));
+        expect(find.text(local.anteMeridiemAbbreviation), findsOneWidget);
+        expect(find.text(local.postMeridiemAbbreviation), findsOneWidget);
+        await capture(tester, arabic ? 'clock-ar' : 'clock-en');
+        await tap(tester, find.text(local.okButtonLabel));
+        final morning = local.formatTimeOfDay(
+          const TimeOfDay(hour: 10, minute: 0),
+        );
+        expect(find.text(morning), findsOneWidget);
+        await tap(tester, key('schedule-time'));
+        await tap(tester, find.text(local.postMeridiemAbbreviation));
+        await tap(tester, find.text(local.cancelButtonLabel));
+        expect(find.text(morning), findsOneWidget);
+        expect(writes(), isEmpty);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets(
+    'afternoon clock entry preserves minutes in the service request',
+    (tester) async {
+      await open(tester);
+      await fill(tester);
+      await tap(tester, key('schedule-time'));
+      final picker = find.byType(TimePickerDialog);
+      final local = MaterialLocalizations.of(tester.element(picker));
+      await tap(tester, find.text('PM'));
+      await tap(tester, find.byIcon(Icons.keyboard_outlined));
+      final fields = find.descendant(
+        of: picker,
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(fields.first, '3');
+      await tester.enterText(fields.last, '25');
+      await tester.pumpAndSettle();
+      await capture(tester, 'clock-input');
+      await tap(tester, find.text(local.okButtonLabel));
+      expect(find.text('3:25 PM'), findsOneWidget);
+      await tap(tester, key('schedule-send'));
+      final form = writes().single.data as FormData;
+      expect(Map.fromEntries(form.fields)['time'], '15:25');
+    },
+  );
 
   testWidgets(
     'new service request from Calendar needs no linked application, returns reference and reloads',
@@ -322,6 +377,8 @@ void main() {
       await open(tester);
       await tap(tester, key('schedule-physical'));
       await tester.enterText(key('schedule-location'), 'Office A');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
       await tap(tester, key('schedule-virtual'));
       await fill(tester);
       post = () async => json({}, status: 503);
@@ -341,6 +398,8 @@ void main() {
     tester,
   ) async {
     await open(tester);
+    await tap(tester, key('schedule-service'));
+    await tap(tester, find.text('Immigration'));
     tester.view.physicalSize = const Size(568, 320);
     tester.view.viewInsets = const FakeViewPadding(bottom: 180);
     addTearDown(tester.view.resetViewInsets);
@@ -356,8 +415,19 @@ void main() {
   testWidgets('options retry and sign-out clear the form', (tester) async {
     unavailable = true;
     await open(tester);
+    expect(key('schedule-agent'), findsOneWidget);
+    expect(
+      http.requests.where(
+        (r) =>
+            r.path == 'appointment-form' ||
+            r.path == 'service-form/upload-limits',
+      ),
+      isEmpty,
+    );
+    await tap(tester, key('schedule-service'));
     unavailable = false;
     await tap(tester, find.text('Try again'));
+    await tap(tester, find.text('Immigration'));
     expect(key('schedule-form'), findsOneWidget);
     await tap(tester, key('schedule-country'));
     await tester.enterText(key('selection-search'), '1340');

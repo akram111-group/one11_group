@@ -6,7 +6,7 @@
 
 | Frame | Screen |
 |---|---|
-| `1106:3362` | Country browser, search and advisor action |
+| `1106:3362` | Country browser, country field and advisor action |
 | `1106:3482` | Filterable listings and property cards |
 | `1106:3908` | Property details, gallery, location and fixed enquiry action |
 
@@ -15,9 +15,9 @@ Original source assets: 56 SVG icons and nine photos, all non-empty, unchanged a
 ## Navigation and interaction
 
 - Home's Real Estate card and Services > Real Estate open `/real-estate`.
-- Tap the search field to choose from the app's full country directory. The sheet matches English and Arabic names, country codes, common abbreviations and city or community terms from available properties. Typing filters locally. Clearing shows all choices again.
-- Selecting a row closes the picker and opens `/real-estate/countries/:countryId`. Back returns to the country cards. A country without inventory keeps its name and flag and hides the count and filters. Choose another country opens the picker again. Talk to an advisor opens the general property enquiry draft.
-- A filter with no matches keeps the filters available. Show all properties restores the full list for the current country. If the entire catalogue is empty, the country search and advisor action remain available.
+- Enter a country directly on the Real Estate screen. English and Arabic names, two-letter country codes and common abbreviations filter the cards locally. Clearing the field restores the available markets.
+- Tap a country card or press Go on a single match to open `/real-estate/countries/:countryId`. Back preserves the input. Choose another country clears it and focuses the field. Countries without inventory keep their name and flag and hide the count and filters.
+- A filter with no matches keeps the filters available. Show all properties restores the full list for the current country. If the entire catalogue is empty, the country field and advisor action remain available.
 - Quick filters and the shared filter sheet use the same All / For sale / For rent / Apartment / Villa / House selection. Dismissing the sheet retains the selection. Counts reflect visible results.
 - Property photos and card information open `/real-estate/properties/:propertyId`. Back preserves listing filters and position.
 - The app omits the Figma favorite controls by request. No saved-property data is read, written or deleted.
@@ -31,7 +31,7 @@ Original source assets: 56 SVG icons and nine photos, all non-empty, unchanged a
 
 The 111 Group Postman collection documents public country filtering with `GET /api/properties?country={code}&page={page}&per_page=50` and details with `GET /api/properties/{slug-or-id}`. The app first reads the unfiltered pages to group countries, then requests the selected country. Search, status and property type filters run locally. The list response supplies a single `photo` and omits the gallery total. The detail response supplies `photos`. The app removes duplicate URLs before counting photos. Cards can swipe if the list supplies an array in future.
 
-The public `GET /api/countries` endpoint returned only Greece on development. The picker uses the existing `country_picker` directory, enriched with listing counts from the property catalogue. The main browse cards continue to reflect available inventory. A public request for `country=AE` returned an empty page.
+The public `GET /api/countries` endpoint returned only Greece on development. The field uses the existing `country_picker` directory, enriched with listing counts from the property catalogue. The main browse cards continue to reflect available inventory. A public request for `country=AE` returned an empty page.
 
 At review time the development API returned six apartments for sale in Greece. The catalogue, country filter and all six detail requests succeeded. Only Riviera Suites Faliro supplied two images. The other five supplied one each. The app requests a gallery only when opening a property. Managed photos use `GET /api/open-file?file={path}` so the card and gallery can reuse a cached image.
 

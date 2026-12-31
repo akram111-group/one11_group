@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 
-import '../../../../core/data/utils/configuration.dart';
 import '../../../../core/domain/entities/failures.dart';
 import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../../core/presentation/routes/app_router.dart';
@@ -16,6 +15,7 @@ import '../../../../core/presentation/widgets/fields/password_field.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
+import '../../../../core/utils/ext/device_confirmation_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../injection.dart';
 import '../../../auth/presentation/ui-models/registration_password_validator.dart';
@@ -66,8 +66,7 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
   );
   final _oldPin = TextEditingController(),
       _newPin = TextEditingController(),
-      _confirmPin = TextEditingController(),
-      _link = TextEditingController();
+      _confirmPin = TextEditingController();
   final _oldFocus = FocusNode(),
       _newFocus = FocusNode(),
       _confirmFocus = FocusNode();
@@ -79,7 +78,6 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
   void initState() {
     super.initState();
     _lastAuth = getIt<AuthBloc>().state;
-    _link.text = widget.initialToken?.value ?? '';
     for (final control in _form.controls.values) {
       _edits.add(
         control.valueChanges.listen((_) {
@@ -100,7 +98,7 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
       unawaited(edit.cancel());
     }
     _form.dispose();
-    for (final c in [_oldPin, _newPin, _confirmPin, _link]) {
+    for (final c in [_oldPin, _newPin, _confirmPin]) {
       c.clear();
       c.dispose();
     }
@@ -110,17 +108,13 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
     super.dispose();
   }
 
-  PinResetToken? get _token => PinResetToken.fromInput(
-    _link.text,
-    Uri.parse(getIt<Configuration>().baseUrl),
-  );
   bool get _valid => switch (widget.action) {
     AccountSecurityAction.password => _form.valid,
     AccountSecurityAction.changePin =>
       _oldPin.text.length == 4 &&
           _newPin.text.length == 4 &&
           _confirmPin.text == _newPin.text,
-    AccountSecurityAction.confirmPinReset => _token != null,
+    AccountSecurityAction.confirmPinReset => widget.initialToken != null,
   };
   void _submit() {
     if (_bloc.state is AccountSecurityLoading ||
@@ -148,7 +142,13 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
           ),
         );
       case AccountSecurityAction.confirmPinReset:
-        _bloc.add(AccountSecurityResetConfirmed(_token!));
+        _bloc.add(
+          AccountSecurityResetConfirmed(
+            widget.initialToken!,
+            reason: context.l10n.security_reset_biometric_reason,
+            sessionRevision: getIt<AuthBloc>().revision,
+          ),
+        );
     }
   }
 
@@ -163,7 +163,10 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
   }
 
   void _result(AccountSecurityState state) {
-    if (state is AccountSecurityFailure) {
+    if (state is AccountSecurityResetBlocked) {
+      final message = state.confirmation.resetMessage(context.l10n);
+      if (message != null) getIt<NavigationService>().showMessage(message);
+    } else if (state is AccountSecurityFailure) {
       final failure = state.failure;
       if (failure is ServerFailure) {
         for (final entry in _form.controls.entries) {
@@ -193,9 +196,9 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
       _oldPin.clear();
       _newPin.clear();
       _confirmPin.clear();
-      _link.clear();
       if (widget.action == AccountSecurityAction.confirmPinReset) {
         setState(() => _resetDone = true);
+        context.router.push(const SafetyBoxPinRoute());
       } else {
         getIt<NavigationService>().showMessage(
           widget.action == AccountSecurityAction.password
@@ -289,7 +292,6 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
         _oldPin.clear();
         _newPin.clear();
         _confirmPin.clear();
-        _link.clear();
         context.router.root.replaceAll([SignInRoute()]);
       }
       setState(() => _lastAuth = status);
@@ -383,33 +385,10 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
                               if (_confirmPin.text.isNotEmpty &&
                                   _newPin.text != _confirmPin.text)
                                 Text(context.l10n.pin_match_error),
-                              TextButton(
-                                key: const ValueKey('security-use-reset-link'),
-                                onPressed: () => context.router.push(
-                                  AccountSecurityRoute(
-                                    action:
-                                        AccountSecurityAction.confirmPinReset,
-                                  ),
-                                ),
-                                child: Text(
-                                  context.l10n.security_have_reset_link,
-                                ),
-                              ),
                             ],
                           ),
-                          AccountSecurityAction.confirmPinReset => TextField(
-                            key: const ValueKey('security-reset-link'),
-                            controller: _link,
-                            obscureText: true,
-                            autocorrect: false,
-                            enableSuggestions: false,
-                            textDirection: TextDirection.ltr,
-                            decoration: PersonalDetailsStyles.field(
-                              context,
-                              hint: context.l10n.security_reset_link,
-                            ),
-                            onChanged: (_) => setState(() {}),
-                          ),
+                          AccountSecurityAction.confirmPinReset =>
+                            const SizedBox.shrink(),
                         },
                 ),
                 footer: SizedBox(

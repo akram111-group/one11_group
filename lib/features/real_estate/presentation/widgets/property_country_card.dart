@@ -16,6 +16,25 @@ class PropertyCountryCard extends StatelessWidget {
   final VoidCallback onPressed;
   @override
   Widget build(BuildContext context) {
+    if (country.propertyCount == 0) {
+      return Material(
+        color: context.colors.accountCardSurface,
+        borderRadius: BorderRadius.circular(16.wMin),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          key: ValueKey('property-country-${country.id}'),
+          onTap: onPressed,
+          leading: ExcludeSemantics(
+            child: Text(country.flag, style: context.titleMedium),
+          ),
+          title: Text(
+            PropertyStyles.label(context, country.name),
+            style: PropertyStyles.text(context, AppTypography.propertyCountry),
+          ),
+          trailing: const Icon(Icons.chevron_right),
+        ),
+      );
+    }
     final prefix = switch (country.id.toLowerCase()) {
       'ae' || 'uae' => 'uae',
       'tr' || 'turkiye' => 'turkiye',

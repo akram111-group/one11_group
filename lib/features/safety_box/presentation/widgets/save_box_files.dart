@@ -140,10 +140,12 @@ class SaveBoxFileCard extends StatelessWidget {
     required this.onTap,
     this.dark = false,
     this.remove = false,
+    this.leading,
   });
   final SaveBoxFile file;
   final VoidCallback? onTap;
   final bool dark, remove;
+  final Widget? leading;
   @override
   Widget build(BuildContext context) {
     final a = Assets.icons.svg.safetyBox;
@@ -164,7 +166,7 @@ class SaveBoxFileCard extends StatelessWidget {
             child: Row(
               children: [
                 const SizedBox(width: 2),
-                _FileIcon(dark: dark),
+                leading ?? _FileIcon(dark: dark),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(

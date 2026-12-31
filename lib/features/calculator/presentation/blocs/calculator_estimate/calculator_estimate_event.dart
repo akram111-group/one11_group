@@ -8,6 +8,12 @@ final class CalculatorEstimateRequested extends CalculatorEstimateEvent {
 }
 
 final class CalculatorOptionSelected extends CalculatorEstimateEvent {
-  CalculatorOptionSelected(this.index);
+  CalculatorOptionSelected(this.index, {this.programmeId});
+  final String? programmeId;
   final int index;
+}
+
+final class CalculatorEstimateRetryRequested extends CalculatorEstimateEvent {
+  CalculatorEstimateRetryRequested(this.request);
+  final CalculatorEstimateRequest request;
 }

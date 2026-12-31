@@ -314,7 +314,7 @@ class _HomeViewState extends State<_HomeView> {
       HomeDestination.services => const ServicesRoute(),
       HomeDestination.applications => const ApplicationsRoute(),
       HomeDestination.appointments ||
-      HomeDestination.calendar => const AppointmentsRoute(),
+      HomeDestination.calendar => AppointmentsRoute(),
       HomeDestination.account => const AccountRoute(),
       _ => null,
     };

@@ -23,10 +23,18 @@ class CalculatorHouseholdDraft {
 }
 
 class RelativeDetails {
-  const RelativeDetails(this.group, {this.age, this.childRelation});
+  const RelativeDetails(
+    this.group, {
+    this.age,
+    this.childRelation,
+    this.sameNationality = true,
+    this.nationality,
+  });
   final CalculatorFamilyMember group;
   final int? age;
   final String? childRelation;
+  final bool sameNationality;
+  final CalculatorNationality? nationality;
   String? get relationship => switch (group) {
     CalculatorFamilyMember.spouse => 'spouse',
     CalculatorFamilyMember.parent => 'parent',
@@ -44,6 +52,7 @@ class RelativeDetails {
 
   bool get valid =>
       validAge &&
+      (sameNationality || nationality != null) &&
       relationship != null &&
       (group == CalculatorFamilyMember.spouse ||
           group == CalculatorFamilyMember.parent ||
@@ -75,4 +84,23 @@ class CalculatorEstimateRequest {
   });
   final CalculatorApplicantDetails applicant;
   final CalculatorHouseholdDraft household;
+
+  /// Each calculation must carry one scalar programme ID, even for Select all.
+  List<CalculatorEstimateRequest> get individualRequests {
+    if (applicant.additionalProgrammes.isEmpty) return [this];
+    return [
+      for (final programme in [
+        applicant.programme,
+        ...applicant.additionalProgrammes,
+      ])
+        CalculatorEstimateRequest(
+          applicant: CalculatorApplicantDetails(
+            programme: programme,
+            nationality: applicant.nationality,
+            age: applicant.age,
+          ),
+          household: household,
+        ),
+    ];
+  }
 }

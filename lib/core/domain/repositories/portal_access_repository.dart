@@ -28,8 +28,14 @@ enum PortalFeature {
       roles.any((this == calendar ? calendarRoles : supportRoles).contains);
 }
 
+/// The calendar can request the client-only feed using the same verified profile.
+class PortalGrant {
+  const PortalGrant({this.clientId});
+  final int? clientId;
+}
+
 abstract interface class PortalAccessRepository {
-  Future<Either<Failure, Unit>> check(
+  Future<Either<Failure, PortalGrant>> check(
     PortalFeature feature, {
     bool reuseGuardCheck = false,
   });

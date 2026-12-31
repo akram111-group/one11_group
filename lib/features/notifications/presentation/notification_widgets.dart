@@ -201,7 +201,9 @@ class NotificationRow extends StatelessWidget {
         ? colors.gold700
         : colors.gold500;
     final icon = switch (item.destination.target) {
-      NotificationTarget.appointment => Icons.calendar_today_outlined,
+      NotificationTarget.appointment ||
+      NotificationTarget.appointments => Icons.calendar_today_outlined,
+      NotificationTarget.applicationTasks => Icons.task_alt_outlined,
       NotificationTarget.assigned => Icons.assignment_outlined,
       NotificationTarget.community => Icons.groups_outlined,
       NotificationTarget.application => null,

@@ -308,6 +308,7 @@ void main() {
       http.handler = (r) async => json([
         {
           'programm_id': 8,
+          'programm_type_id': 19,
           'cost': r'$10,000',
           'en_type_name': 'Example',
           'en_breakdown': ['<p>Fees &amp; taxes</p>'],
@@ -320,6 +321,7 @@ void main() {
           (await repo.getEstimate(family)).getOrElse(() => fail('quote'))
               as ProgrammeQuote;
       expect(quote.costs.single.arabicLines, ['Fees & taxes']);
+      expect(quote.costs.single.typeId, 19);
       expect(http.requests.last.path, 'program-calculator');
       expect(http.requests.last.data, {
         'programm_id': 8,
@@ -335,6 +337,41 @@ void main() {
           (await repo.getEstimate(family)).getOrElse(() => fail('denial'))
               as ProgrammeIneligible;
       expect(denied.arabicMessage, 'غير مؤهل');
+      await signIn();
+      const pdf = '%PDF-1.4\nfixture\n%%EOF';
+      http.handler = (r) async => ResponseBody.fromString(pdf, 200);
+      final exported = await repo.exportPdf(
+        family,
+        selectedTypes: {'8': 19, '12': 33},
+        language: 'ar',
+      );
+      expect(exported.getOrElse(() => fail('PDF')), pdf.codeUnits);
+      final export = http.requests.last;
+      expect(export.method, 'GET');
+      expect(export.path, 'export/service/program-calculator');
+      expect(export.headers['Authorization'], isNull);
+      expect(export.uri.queryParameters, {
+        'lang': 'ar',
+        'nationality_id': '12',
+        'age': '33',
+        'selected_program_ids[0]': '8',
+        'selected_program_type_ids[0]': '19',
+        'selected_program_ids[1]': '12',
+        'selected_program_type_ids[1]': '33',
+        'family_members[0][relationship]': 'daughter',
+        'family_members[0][age]': '10',
+      });
+      for (final bad in ['<html>Error</html>', '%PDF-1.4 incomplete']) {
+        http.handler = (r) async => ResponseBody.fromString(bad, 200);
+        expect(
+          (await repo.exportPdf(
+            family,
+            selectedTypes: {'8': 19},
+            language: 'en',
+          )).isLeft(),
+          isTrue,
+        );
+      }
     },
   );
   test(

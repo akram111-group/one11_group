@@ -13,6 +13,7 @@ class AppointmentScheduleBloc
   AppointmentScheduleBloc({required this.repository})
     : super(const ScheduleInitial()) {
     on<ScheduleFetchRequested>(_onFetchRequested);
+    on<ScheduleServicesRequested>(_onServicesRequested);
     on<ScheduleSubmitRequested>(_onSubmitRequested);
   }
   final AppointmentScheduleRepository repository;
@@ -26,6 +27,25 @@ class AppointmentScheduleBloc
     if (emit.isDone) return;
     result.fold(
       (failure) => emit(ScheduleLoadFailure(failure)),
+      (options) => emit(ScheduleReady(options)),
+    );
+  }
+
+  Future<void> _onServicesRequested(
+    ScheduleServicesRequested event,
+    Emitter<AppointmentScheduleState> emit,
+  ) async {
+    final ready = state;
+    if (ready is! ScheduleReady ||
+        ready.loadingServices ||
+        ready.options.services.isNotEmpty) {
+      return;
+    }
+    emit(ScheduleReady(ready.options, loadingServices: true));
+    final result = await repository.loadServices();
+    if (emit.isDone || isClosed) return;
+    result.fold(
+      (failure) => emit(ScheduleReady(ready.options, servicesFailure: failure)),
       (options) => emit(ScheduleReady(options)),
     );
   }

@@ -3,10 +3,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import '../../../../core/domain/entities/failures.dart';
 import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
+import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/widgets/base_empty_widget.dart';
 import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/presentation/widgets/base_sheet/base_sheet.dart';
+import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
 import '../../../../core/theme/app_radius.dart';
+import '../../../../core/utils/app_share_utils.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../injection.dart';
 import '../blocs/appointment_details/appointment_details_bloc.dart';
@@ -16,8 +19,7 @@ import '../blocs/appointments/appointments_bloc.dart';
 import 'appointments_styles.dart';
 
 class AppointmentDetailsSheet extends StatelessWidget {
-  const AppointmentDetailsSheet._(this.request, this.revision, {this.calendar});
-  final AppointmentsBloc? calendar;
+  const AppointmentDetailsSheet._(this.request, this.revision);
   final AppointmentDetailsFetchRequested request;
   final int revision;
 
@@ -41,13 +43,10 @@ class AppointmentDetailsSheet extends StatelessWidget {
     );
   }
 
-  static Future<Appointment?> show(
-    BuildContext context,
-    Appointment event,
-  ) async {
+  static Future<void> show(BuildContext context, Appointment event) async {
     final calendar = context.read<AppointmentsBloc>();
     final auth = getIt<AuthBloc>();
-    if (auth.state != AuthStatus.authenticated) return null;
+    if (auth.state != AuthStatus.authenticated) return;
     final revision = auth.revision;
     final request = AppointmentDetailsFetchRequested(
       id: event.id,
@@ -55,13 +54,13 @@ class AppointmentDetailsSheet extends StatelessWidget {
       appointment: event,
       calendar: calendar,
     );
-    return BaseSheet.show<Appointment>(
+    return BaseSheet.show<void>(
       context,
       useRootNavigator: true,
       showDragHandle: true,
       builder: (_) => BlocProvider(
         create: (_) => getIt<AppointmentDetailsBloc>()..add(request),
-        child: AppointmentDetailsSheet._(request, revision, calendar: calendar),
+        child: AppointmentDetailsSheet._(request, revision),
       ),
     );
   }
@@ -127,52 +126,113 @@ class AppointmentDetailsSheet extends StatelessWidget {
     final l = context.l10n;
     final advisor = value.advisorLabel(locale == 'ar');
     final application = value.subId ?? value.mainId;
-    final fields = {
-      if (application != null) l.appointments_application: '#$application',
+    final title = AppointmentsStyles.title(context, value);
+    final summary = {
       l.appointments_date: DateFormat.yMMMMEEEEd(
         locale,
       ).format(value.displayStart),
-      l.appointments_time: DateFormat.Hm(locale).format(value.displayStart),
+      l.appointments_time: AppointmentsStyles.appointmentTime(
+        context,
+        value.displayStart,
+      ),
+      if (value.format case final format?)
+        l.booking_method: AppointmentsStyles.meetingType(context, format),
+      if (advisor.isNotEmpty) l.appointments_assigned: advisor,
       if (value.status.isNotEmpty)
         l.appointments_status: AppointmentsStyles.status(context, value),
-      if (advisor.isNotEmpty) l.appointments_assigned: advisor,
     };
-    return Container(
-      decoration: BoxDecoration(
-        color: context.colors.accountCardSurface,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: context.colors.outline),
-      ),
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            AppointmentsStyles.title(context, value),
-            style: context.titleMedium,
+    final fields = {
+      if (application != null) l.appointments_application: '#$application',
+      ...summary,
+      if (advisor.isEmpty)
+        l.appointments_assigned: l.appointments_agent_unknown,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: context.colors.accountCardSurface,
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            border: Border.all(color: context.colors.outline),
           ),
-          for (final field in fields.entries) ...[
-            const SizedBox(height: 14),
-            Text(
-              field.key,
-              style: context.bodySmall?.copyWith(
-                color: context.colors.accountSupportingText,
-              ),
-            ),
-            const SizedBox(height: 3),
-            Text(field.value, style: context.bodyMedium),
-          ],
-          if (calendar != null &&
-              value.canRequestChange(calendar!.state.nowUtc)) ...[
-            const SizedBox(height: 18),
-            OutlinedButton(
-              key: const ValueKey('appointment-reschedule'),
-              onPressed: () => Navigator.of(context).pop(value),
-              child: Text(l.booking_change),
-            ),
-          ],
-        ],
-      ),
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(title, style: context.titleMedium),
+              for (final field in fields.entries) ...[
+                const SizedBox(height: 14),
+                Text(
+                  field.key,
+                  style: context.bodySmall?.copyWith(
+                    color: context.colors.accountSupportingText,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(field.value, style: context.bodyMedium),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        _ShareAppointment(
+          revision: revision,
+          text: [
+            '111 Group · $title',
+            '',
+            for (final entry in summary.entries) '${entry.key}: ${entry.value}',
+          ].join('\n'),
+        ),
+      ],
     );
   }
+}
+
+class _ShareAppointment extends StatefulWidget {
+  const _ShareAppointment({required this.text, required this.revision});
+  final String text;
+  final int revision;
+
+  @override
+  State<_ShareAppointment> createState() => _ShareAppointmentState();
+}
+
+class _ShareAppointmentState extends State<_ShareAppointment> {
+  bool _sharing = false;
+
+  bool get _canShare {
+    final auth = getIt<AuthBloc>();
+    return auth.state == AuthStatus.authenticated &&
+        auth.revision == widget.revision;
+  }
+
+  Future<void> _share() async {
+    if (_sharing || !_canShare) return;
+    setState(() => _sharing = true);
+    try {
+      await getIt<AppShareUtils>().shareText(context, widget.text);
+    } on Exception {
+      if (mounted) {
+        getIt<NavigationService>().showMessage(
+          context.l10n.something_went_wrong_message,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => BaseElevatedButton.primary(
+    key: const ValueKey('appointment-share'),
+    onPressed: _sharing ? null : _share,
+    leading: Icon(
+      Theme.of(context).platform == TargetPlatform.iOS
+          ? Icons.ios_share_rounded
+          : Icons.share_outlined,
+      size: 20,
+    ),
+    label: context.l10n.appointments_share,
+  );
 }

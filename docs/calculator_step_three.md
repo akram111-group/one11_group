@@ -12,6 +12,14 @@ with the main applicant only. Adding family members reveals age and relationship
 fields below the total so the API receives details for each person. Back retains
 the draft. See my estimate opens the result screen.
 
+Each spouse, child and parent defaults to the main applicant’s nationality.
+Unchecking the box reveals the searchable nationality list from step two.
+A selection is then required for that person. Checking the box again clears
+the separate selection. These choices stay in the calculator draft. The
+estimate API uses only the main applicant’s nationality and receives only
+age and relationship for each relative. The form explains this limitation
+when a separate nationality is requested.
+
 ## Original asset mapping
 
 All files below are unchanged SVG exports under assets/icons/svg/calculator.

@@ -8,6 +8,7 @@ import 'package:dio/dio.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
+import 'package:one11_group/features/account/presentation/widgets/account_settings_row.dart';
 import 'package:one11_group/features/notifications/presentation/push_host.dart';
 import 'package:one11_group/features/notifications/presentation/push_alerts.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -18,6 +19,7 @@ import '../integration_test/fixtures/appointments_fixture.dart';
 import 'package:one11_group/features/appointments/domain/entities/appointment.dart';
 import 'package:one11_group/features/appointments/domain/repositories/appointments_repository.dart';
 import 'package:one11_group/features/applications/data/repositories/design_applications_repository.dart';
+import 'package:one11_group/features/applications/domain/entities/application.dart';
 import 'package:one11_group/features/applications/domain/repositories/applications_repository.dart';
 import 'package:one11_group/features/applications/presentation/screens/application_detail_screen.dart';
 import 'helpers/auth_harness.dart';
@@ -33,6 +35,55 @@ import 'package:one11_group/core/utils/notifications/firebase_messaging_service.
 import 'package:one11_group/features/notifications/data/notification_api.dart';
 import 'package:one11_group/features/notifications/presentation/blocs/notifications_list/notifications_list_bloc.dart';
 import 'package:one11_group/features/notifications/presentation/blocs/push/push_bloc.dart';
+
+class _Applications extends DesignApplicationsRepository {
+  @override
+  Future<Either<Failure, ApplicationRecord>> getApplication(
+    String id, {
+    String? familyRoot,
+  }) async {
+    if (id != '42') return super.getApplication(id, familyRoot: familyRoot);
+    return Right(
+      ApplicationRecord(
+        id: id,
+        title: 'Test application',
+        arabicTitle: '',
+        status: ApplicationStatus.inProgress,
+        owner: DesignApplicationsRepository.ahmed,
+        submitted: DateTime.utc(2026, 1, 1),
+        type: '',
+        arabicType: '',
+        note: '',
+        arabicNote: '',
+        stages: const [
+          ApplicationStage(
+            'Review',
+            '',
+            ApplicationStageState.released,
+            tasks: [
+              ApplicationTask(
+                stageId: 1,
+                id: 1,
+                title: 'Confirm address',
+                arabicTitle: '',
+                review: TaskReview.submitted,
+                upload: false,
+              ),
+              ApplicationTask(
+                stageId: 1,
+                id: 2,
+                title: 'Attach photo',
+                arabicTitle: '',
+                review: TaskReview.pending,
+                upload: true,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 class _Calendar extends AppointmentsFixture {
   int details = 0;
@@ -63,12 +114,14 @@ class _Membership implements CommunityBrowseRepository {
         BrowsableCommunity(
           id: 3,
           name: 'Member group',
+          slug: 'investors-club',
           arabicName: 'المجموعة',
           membersCount: 4,
         ),
         BrowsableCommunity(
           id: 4,
           name: 'Private group',
+          slug: 'private',
           arabicName: '',
           membersCount: 7,
         ),
@@ -117,6 +170,7 @@ class _Plugin extends Fake implements FlutterLocalNotificationsPlugin {
 
 class _Messaging extends Fake implements FirebaseMessagingService {
   AuthorizationStatus status = AuthorizationStatus.authorized;
+  AuthorizationStatus? permissionResponse;
   final refresh = StreamController<String>.broadcast();
   final foreground = StreamController<RemoteMessage>.broadcast();
   final opened = StreamController<RemoteMessage>.broadcast();
@@ -124,8 +178,9 @@ class _Messaging extends Fake implements FirebaseMessagingService {
   Stream<RemoteMessage> get foregroundMessages => foreground.stream;
   @override
   Stream<RemoteMessage> get openedMessages => opened.stream;
+  Completer<RemoteMessage?>? launch;
   @override
-  Future<RemoteMessage?> initialMessage() async => null;
+  Future<RemoteMessage?> initialMessage() async => launch?.future;
 
   String? nextToken = 'test-token';
   String? apple = 'test-apns';
@@ -134,6 +189,7 @@ class _Messaging extends Fake implements FirebaseMessagingService {
   @override
   Future<NotificationSettings> requestPermission() async {
     prompts++;
+    status = permissionResponse ?? status;
     return _Settings(status);
   }
 
@@ -403,6 +459,72 @@ void main() {
   );
 
   test(
+    'general tap uses a single current-session receipt and refreshes the count',
+    () async {
+      await auth.signIn(session);
+      final revision = auth.revision;
+      controller.add(GeneralNotificationOpened(revision - 1, uuid));
+      controller.add(GeneralNotificationOpened(revision, '42'));
+      final updated = controller.stream.firstWhere(
+        (state) => state.unreadCount == 3,
+      );
+      controller.add(GeneralNotificationOpened(revision, uuid));
+      controller.add(GeneralNotificationOpened(revision, uuid));
+      await updated;
+      expect(firstRead, isTrue);
+      expect(unread, 3);
+      await auth.signOut();
+      controller.add(GeneralNotificationOpened(revision, uuid));
+      await drain();
+      final receipt = requests
+          .where((r) => r.path == 'notifications/mark-as-read')
+          .single;
+      expect(receipt.method, 'GET');
+      expect(receipt.queryParameters, {'notification_id': uuid});
+    },
+  );
+
+  test('an unconfirmed general read keeps the server count', () async {
+    await auth.signIn(session);
+    failRead = true;
+    final updated = controller.stream.firstWhere(
+      (state) => state.unreadCount == 4,
+    );
+    controller.add(GeneralNotificationOpened(auth.revision, uuid));
+    await updated;
+    expect(firstRead, isFalse);
+    expect(unread, 4);
+  });
+
+  for (final slug in ['investors-club', 'private', 'unknown']) {
+    test('community notification checks membership for $slug', () async {
+      await auth.signIn(session);
+      final bloc = NotificationsListBloc(
+        scope: NotificationsListScope(
+          push: controller,
+          revision: auth.revision,
+          feed: InboxFeed.community,
+          destination: PushDestination.fromData({
+            'scope': 'general',
+            'link': '/community/$slug?tab=announcements',
+            'notification_id': uuid,
+          }),
+        ),
+        communityRepository: _Membership(),
+      );
+      addTearDown(bloc.close);
+      await bloc.refreshFirstPage();
+      if (slug == 'investors-club') {
+        expect(bloc.state.community, 3);
+        expect(bloc.state.items.single.title, 'Community event');
+      } else {
+        expect(bloc.state.open, PushDestination.latest);
+        expect(requests, isEmpty);
+      }
+    });
+  }
+
+  test(
     'inbox paging deduplicates records and keeps confirmed reads across refresh',
     () async {
       await auth.signIn(session);
@@ -524,6 +646,34 @@ void main() {
       });
     },
   );
+  test(
+    'Profile defaults on once and respects an opt-out across sessions',
+    () async {
+      await auth.signIn(session);
+      expect(await controller.applyProfileDefault(user), PushResult.success);
+      expect(controller.enabledFor(user), isTrue);
+      expect(sdk.prompts, 0);
+      expect(await controller.applyProfileDefault(user), PushResult.cancelled);
+      expect(await controller.setEnabled(user, false), PushResult.success);
+      await auth.signOut();
+      await auth.signIn(session);
+      expect(await controller.applyProfileDefault(user), PushResult.cancelled);
+      expect(controller.enabledFor(user), isFalse);
+      expect(sdk.tokenCalls, 1);
+    },
+  );
+  test('Default cannot override denied notification permission', () async {
+    await auth.signIn(session);
+    sdk.status = AuthorizationStatus.denied;
+    expect(await controller.applyProfileDefault(user), PushResult.denied);
+    expect(controller.enabled, isFalse);
+    await auth.signOut();
+    await auth.signIn(session);
+    expect(await controller.applyProfileDefault(user), PushResult.cancelled);
+    expect(sdk.prompts, 1);
+    expect(sdk.tokenCalls, 0);
+    expect(requests, isEmpty);
+  });
   test('missing token reports a stage without sharing credentials', () async {
     await auth.signIn(session);
     sdk.nextToken = null;
@@ -1197,12 +1347,19 @@ void main() {
         afterInjection: () async {
           await AccountDesignFixture.install();
           await getIt<AuthBloc>().signIn(session);
+          dio.interceptors.removeWhere((i) => i is AuthInterceptor);
+          dio.interceptors.insert(
+            0,
+            AuthInterceptor(
+              getIt<TokenStorage>(),
+              getIt<AuthBloc>(),
+              dio.options.baseUrl,
+            ),
+          );
           await getIt.unregister<AppointmentsRepository>();
           getIt.registerSingleton<AppointmentsRepository>(calendar);
           await getIt.unregister<ApplicationsRepository>();
-          getIt.registerSingleton<ApplicationsRepository>(
-            DesignApplicationsRepository(),
-          );
+          getIt.registerSingleton<ApplicationsRepository>(_Applications());
         },
       );
       unawaited(controller.close());
@@ -1254,6 +1411,52 @@ void main() {
             .applicationId,
         '12',
       );
+      unawaited(
+        NotificationInbox.show(
+          context,
+          controller,
+          destination: PushDestination.fromData({
+            'scope': 'general',
+            'link': '/portal/appointment-management',
+            'notification_id': uuid,
+          }),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const PageStorageKey('appointments-list-scroll')),
+        findsOneWidget,
+      );
+      expect(firstRead, isTrue);
+      expect(unread, 3);
+      unawaited(
+        NotificationInbox.show(
+          context,
+          controller,
+          destination: PushDestination.fromData({
+            'scope': 'general',
+            'link': '/portal/application-management/application/42/show-tasks',
+          }),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<ApplicationDetailScreen>(
+              find.byType(ApplicationDetailScreen),
+            )
+            .applicationId,
+        '42',
+      );
+      expect(find.byKey(const ValueKey('application-tasks')), findsOneWidget);
+      expect(find.text('Confirm address'), findsOneWidget);
+      expect(find.text('Attach photo'), findsOneWidget);
+      expect(find.byKey(const ValueKey('application-upload-1')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('application-upload-2')),
+        findsOneWidget,
+      );
+      expect(unread, 3);
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
@@ -1327,50 +1530,136 @@ void main() {
     });
   }
 
+  Future<_Alerts> pumpPushHost(
+    WidgetTester tester, {
+    bool optedIn = false,
+  }) async {
+    PackageInfo.setMockInitialValues(
+      appName: '111 Group',
+      packageName: 'test',
+      version: '1',
+      buildNumber: '1',
+      buildSignature: '',
+    );
+    addTearDown(resetInjection);
+    final alerts = _Alerts();
+    await pumpAuthApp(
+      tester,
+      route: const HomeRoute(children: [AccountRoute()]),
+      afterInjection: () async {
+        await AccountDesignFixture.install();
+        if (optedIn) {
+          await getIt<SharedPreferences>().setInt('one11.dev.push.owner', 101);
+        }
+        await getIt.unregister<CommunityBrowseRepository>();
+        getIt.registerSingleton<CommunityBrowseRepository>(_Membership());
+        await getIt<AuthBloc>().signIn(session);
+        await getIt.unregister<FirebaseMessagingService>();
+        getIt.registerSingleton<FirebaseMessagingService>(sdk);
+        dio.interceptors.removeWhere((i) => i is AuthInterceptor);
+        dio.interceptors.insert(
+          0,
+          AuthInterceptor(
+            getIt<TokenStorage>(),
+            getIt<AuthBloc>(),
+            dio.options.baseUrl,
+          ),
+        );
+        await getIt.unregister<Dio>();
+        getIt.registerSingleton<Dio>(dio);
+      },
+      wrapApp: (app) =>
+          PushHost(platform: 'android', alerts: alerts, child: app),
+    );
+    return alerts;
+  }
+
+  testWidgets(
+    'launch, background and foreground taps read only the opened general notification',
+    (tester) async {
+      sdk.launch = Completer<RemoteMessage?>();
+      final alerts = await pumpPushHost(tester, optedIn: true);
+      expect(getIt<PushBloc>().enabledFor(101), isTrue);
+      RemoteMessage notice(String link, String id) => RemoteMessage(
+        notification: const RemoteNotification(
+          title: 'Test notice',
+          body: 'Example',
+        ),
+        data: {'scope': 'general', 'link': link, 'notification_id': id},
+      );
+      Iterable<Object?> receipts() => requests
+          .where((r) => r.path == 'notifications/mark-as-read')
+          .map((r) => r.queryParameters['notification_id']);
+      const second = '9d3f0c1e-0000-4000-8000-000000000002';
+      const third = '9d3f0c1e-0000-4000-8000-000000000003';
+      expect(receipts(), isEmpty);
+      sdk.launch!.complete(notice('/portal/assigned-notifications', uuid));
+      await tester.pumpAndSettle();
+      expect(find.text('Assigned notice'), findsOneWidget);
+      expect(receipts(), [uuid]);
+      expect(readAssigned, isFalse);
+      sdk.opened.add(
+        notice('/community/investors-club?tab=announcements', second),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Community event'), findsOneWidget);
+      expect(readCommunity, isFalse);
+      expect(receipts(), [uuid, second]);
+      sdk.foreground.add(notice('/portal/client-letters', third));
+      await tester.pumpAndSettle();
+      expect(receipts(), [uuid, second]);
+      expect(alerts.shown.single.count, 2);
+      alerts.open(
+        PushDestination.decode(alerts.shown.single.destination.payload)!,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('From API'), findsOneWidget);
+      expect(receipts(), [uuid, second, third]);
+      expect(find.byType(NotificationInbox), findsOneWidget);
+      expect(getIt<PushBloc>().unreadCount, 1);
+      await tester.tap(find.byKey(const ValueKey('notification-back')));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets('First profile visit asks once and the switch stays editable', (
+    tester,
+  ) async {
+    sdk.status = AuthorizationStatus.notDetermined;
+    sdk.permissionResponse = AuthorizationStatus.authorized;
+    await pumpPushHost(tester);
+    final row = find.byKey(
+      const ValueKey('account-row-notificationPreference'),
+    );
+    await Scrollable.ensureVisible(tester.element(row), alignment: 0.35);
+    await tester.pumpAndSettle();
+    bool enabled() => tester
+        .widget<AccountToggle>(
+          find.descendant(of: row, matching: find.byType(AccountToggle)),
+        )
+        .value;
+    expect(sdk.prompts, 1);
+    expect(enabled(), isTrue);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(enabled(), isFalse);
+    expect(sdk.prompts, 1);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(enabled(), isTrue);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets(
     'Account switch, bell and push taps use authenticated inbox data',
     (tester) async {
-      PackageInfo.setMockInitialValues(
-        appName: '111 Group',
-        packageName: 'test',
-        version: '1',
-        buildNumber: '1',
-        buildSignature: '',
-      );
-      addTearDown(resetInjection);
-      final alerts = _Alerts();
-      await pumpAuthApp(
-        tester,
-        route: const HomeRoute(children: [AccountRoute()]),
-        afterInjection: () async {
-          await AccountDesignFixture.install();
-          await getIt.unregister<CommunityBrowseRepository>();
-          getIt.registerSingleton<CommunityBrowseRepository>(_Membership());
-          await getIt<AuthBloc>().signIn(session);
-          await getIt.unregister<FirebaseMessagingService>();
-          getIt.registerSingleton<FirebaseMessagingService>(sdk);
-          dio.interceptors.removeWhere((i) => i is AuthInterceptor);
-          dio.interceptors.insert(
-            0,
-            AuthInterceptor(
-              getIt<TokenStorage>(),
-              getIt<AuthBloc>(),
-              dio.options.baseUrl,
-            ),
-          );
-          await getIt.unregister<Dio>();
-          getIt.registerSingleton<Dio>(dio);
-        },
-        wrapApp: (app) =>
-            PushHost(platform: 'android', alerts: alerts, child: app),
-      );
+      final alerts = await pumpPushHost(tester);
       expect(sdk.prompts, 0);
       final toggle = find.byKey(
         const ValueKey('account-row-notificationPreference'),
       );
       await Scrollable.ensureVisible(tester.element(toggle), alignment: 0.35);
-      await tester.pumpAndSettle();
-      await tester.tap(toggle);
       await tester.pumpAndSettle();
       expect(getIt<PushBloc>().enabledFor(101), isTrue);
       expect(requests.map((r) => r.path), [

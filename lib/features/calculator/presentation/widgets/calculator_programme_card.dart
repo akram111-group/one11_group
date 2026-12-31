@@ -32,10 +32,9 @@ class CalculatorProgrammeCard extends StatelessWidget {
       child: Icon(Icons.image_outlined, color: CalculatorStyles.muted(context)),
     );
     return Semantics(
-      button: true,
+      checked: selected,
       enabled: onSelected != null,
       onTap: onSelected,
-      selected: selected,
       label: '$title, $category, $price',
       child: ExcludeSemantics(
         child: DecoratedBox(
@@ -153,17 +152,20 @@ class CalculatorProgrammeCard extends StatelessWidget {
                     top: 10.0.hMax,
                     end: 10.0.wMin,
                     child: Container(
-                      width: 28.0.wMin,
-                      height: 28.0.wMin,
+                      width: 24.0.wMin,
+                      height: 24.0.wMin,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        shape: BoxShape.circle,
+                        borderRadius: BorderRadius.circular(7.0.r),
                         color: selected
                             ? context.colors.gold500
-                            : context.colors.blackAlpha25,
+                            : context.colors.surface,
                         border: selected
                             ? null
-                            : Border.all(color: context.colors.white, width: 2),
+                            : Border.all(
+                                color: context.colors.secondaryText,
+                                width: 1.5,
+                              ),
                       ),
                       child: selected
                           ? CalculatorStyles.icon(
@@ -175,29 +177,6 @@ class CalculatorProgrammeCard extends StatelessWidget {
                           : null,
                     ),
                   ),
-                  if (selected)
-                    PositionedDirectional(
-                      top: 12.0.hMax,
-                      start: 10.0.wMin,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: context.colors.gold500,
-                          borderRadius: BorderRadius.circular(AppRadius.pill.r),
-                        ),
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 8.0.wMin,
-                          vertical: 2.0.hMax,
-                        ),
-                        child: Text(
-                          context.l10n.calculator_selected.toUpperCase(),
-                          style: CalculatorStyles.text(
-                            context,
-                            AppTypography.calculatorSelected,
-                            color: context.colors.brown950,
-                          ),
-                        ),
-                      ),
-                    ),
                 ],
               ),
             ),

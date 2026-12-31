@@ -17,6 +17,15 @@ final class SaveBoxInitial extends SaveBoxState {
   const SaveBoxInitial();
 }
 
+final class SaveBoxResetEmailSent extends SaveBoxState {
+  const SaveBoxResetEmailSent();
+}
+
+final class SaveBoxResetBlocked extends SaveBoxState {
+  const SaveBoxResetBlocked(this.confirmation);
+  final DeviceConfirmation confirmation;
+}
+
 final class SaveBoxLoading extends SaveBoxState {
   const SaveBoxLoading([super.data]);
 }

@@ -8,3 +8,5 @@ final class CalculatorProgrammeSelected extends CalculatorSelectionEvent {
   CalculatorProgrammeSelected(this.id);
   final String id;
 }
+
+final class CalculatorAllProgrammesToggled extends CalculatorSelectionEvent {}

@@ -2,6 +2,15 @@
 
 Production `SuggestionRepositoryImpl` uses generated `POST submit-suggestion`, a public endpoint with `Accept: application/json` and no bearer attachment. Existing Home and Account dialogs share this repository.
 
+From Account, the sheet starts with the first name, email and mobile from the
+loaded profile. From Home, it reads the authenticated profile once and fills
+only untouched fields. Contact display works independently of the country
+picker in Personal Details. A missing calling code leaves the national number
+intact. A failed read offers a retry without clearing the user's edits.
+The message stays blank. Edits apply only to this submission. Guests start
+with an empty form and make no profile request.
+The app clears the form on sign-out and sends nothing until the user taps Send.
+
 The form maps first name to `name`, email to `email`, message to `body`, and optional mobile to normalized numeric `mobile`. Values are trimmed; mobile formatting characters are removed. Empty optional mobile is omitted. Name is required and limited to 255 characters; email and body are required and mobile is validated before sending.
 
 Only the documented HTTP 201 envelope with a positive submission ID confirms success. HTTP 422 validation keys map back to the form controls, retain entered values and permit correction. Busy submission prevents duplicates and disables controls; failures do not close the sheet or silently retry. Success closes the sheet and shows the existing localized confirmation.

@@ -21,9 +21,11 @@ import '../widgets/applications_styles.dart';
 class ApplicationDetailScreen extends StatelessWidget {
   const ApplicationDetailScreen({
     @PathParam('applicationId') required this.applicationId,
+    this.showTasks = false,
     super.key,
   });
   final String applicationId;
+  final bool showTasks;
   @override
   Widget build(BuildContext context) => ApplicationSession(
     builder: (authenticated) => BlocProvider(
@@ -38,6 +40,7 @@ class ApplicationDetailScreen extends StatelessWidget {
       },
       child: _ApplicationDetail(
         id: applicationId,
+        showTasks: showTasks,
         authenticated: authenticated,
       ),
     ),
@@ -45,9 +48,13 @@ class ApplicationDetailScreen extends StatelessWidget {
 }
 
 class _ApplicationDetail extends StatefulWidget {
-  const _ApplicationDetail({required this.id, required this.authenticated});
+  const _ApplicationDetail({
+    required this.id,
+    required this.authenticated,
+    required this.showTasks,
+  });
   final String id;
-  final bool authenticated;
+  final bool authenticated, showTasks;
   @override
   State<_ApplicationDetail> createState() => _ApplicationDetailState();
 }
@@ -257,6 +264,17 @@ class _ApplicationDetailState extends State<_ApplicationDetail> {
                                           CircularProgressIndicator.adaptive(),
                                     )
                                   else ...[
+                                    if (widget.showTasks) ...[
+                                      ApplicationDocumentsPanel(
+                                        key: const ValueKey(
+                                          'application-tasks',
+                                        ),
+                                        item: item,
+                                        refresh: _refresh,
+                                        content: ApplicationPanelContent.tasks,
+                                      ),
+                                      SizedBox(height: 12.0.hMax),
+                                    ],
                                     _ApplicationSummary(item: item),
                                     SizedBox(height: 12.0.hMax),
                                     ApplicationPanel(
@@ -387,6 +405,11 @@ class _ApplicationDetailState extends State<_ApplicationDetail> {
                                       if (_section == _Section.documents)
                                         ApplicationDocumentsPanel(
                                           key: ObjectKey(item),
+                                          content: widget.showTasks
+                                              ? ApplicationPanelContent
+                                                    .documents
+                                              : ApplicationPanelContent
+                                                    .documentsAndUploads,
                                           item: item,
                                           refresh: _refresh,
                                         )

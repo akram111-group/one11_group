@@ -45,6 +45,7 @@ abstract class ProfileRemoteDataSource {
   @Extra({AuthInterceptor.requiresAuth: true})
   Future<HttpResponse<BaseResponse<dynamic>>> confirmPinReset(
     @Query('token') String token,
+    @Extras() Map<String, dynamic> session,
   );
 
   @POST('profile/nationality')

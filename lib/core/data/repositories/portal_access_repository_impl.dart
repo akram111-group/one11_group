@@ -10,9 +10,9 @@ class PortalAccessRepositoryImpl implements PortalAccessRepository {
   PortalAccessRepositoryImpl(this.auth, this.account);
   final AuthBloc auth;
   final AccountRepository account;
-  int? _calendarGrant;
+  ({int revision, PortalGrant grant})? _calendarGrant;
   @override
-  Future<Either<Failure, Unit>> check(
+  Future<Either<Failure, PortalGrant>> check(
     PortalFeature feature, {
     bool reuseGuardCheck = false,
   }) async {
@@ -27,9 +27,11 @@ class PortalAccessRepositoryImpl implements PortalAccessRepository {
       // A mounted tab can reload after sign-in without entering the route guard.
       // Consume a matching guard check once, otherwise verify the new profile.
       if (feature == PortalFeature.calendar) {
-        final authorized = _calendarGrant == revision;
+        final cached = _calendarGrant;
         _calendarGrant = null;
-        if (reuseGuardCheck && authorized) return const Right(unit);
+        if (reuseGuardCheck && cached != null && cached.revision == revision) {
+          return Right(cached.grant);
+        }
       }
       final profile = await account.getOverview();
       if (revision != auth.revision || auth.state != AuthStatus.authenticated) {
@@ -41,10 +43,19 @@ class PortalAccessRepositoryImpl implements PortalAccessRepository {
             ServerFailure(errorCode: ServerErrorCode.forbidden),
           );
         }
+        final clientOnly =
+            feature == PortalFeature.calendar &&
+            value.roles.contains('Client') &&
+            !value.roles.any(
+              (role) =>
+                  role != 'Client' &&
+                  PortalFeature.calendarRoles.contains(role),
+            );
+        final grant = PortalGrant(clientId: clientOnly ? value.userId : null);
         if (feature == PortalFeature.calendar && !reuseGuardCheck) {
-          _calendarGrant = revision;
+          _calendarGrant = (revision: revision, grant: grant);
         }
-        return const Right(unit);
+        return Right(grant);
       });
     } on Exception {
       return const Left(CacheFailure());

@@ -304,7 +304,10 @@ class _AccountBodyState extends State<_AccountBody> {
       if (_suggestionOpen) return;
       _suggestionOpen = true;
       try {
-        await SuggestionSheet.show(context);
+        await SuggestionSheet.show(
+          context,
+          profile: widget.guest ? null : data,
+        );
       } finally {
         _suggestionOpen = false;
       }
@@ -471,12 +474,18 @@ class _AccountBodyState extends State<_AccountBody> {
               child: widget.guest
                   ? _content(const AccountOverview.guest())
                   : BlocListener<AccountBloc, AccountState>(
-                      listenWhen: (_, state) =>
-                          state is AccountFailure && state.data != null,
-                      listener: (context, state) =>
+                      listener: (context, state) {
+                        if (state is AccountFailure && state.data != null) {
                           getIt<NavigationService>().showMessage(
-                            state.failure!.localizedMessage(context),
-                          ),
+                            state.failure.localizedMessage(context),
+                          );
+                        } else if (state is AccountSuccessful) {
+                          final id = state.data?.userId;
+                          if (id != null && _push != null) {
+                            unawaited(_push.applyProfileDefault(id));
+                          }
+                        }
+                      },
                       child: BlocBuilder<AccountBloc, AccountState>(
                         bloc: context.read<AccountBloc>(),
                         builder: (context, state) {

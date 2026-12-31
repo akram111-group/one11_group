@@ -176,6 +176,23 @@ class NotificationApi {
     return InboxPage(items, hasMore: more);
   }
 
+  Future<void> markGeneralRead(int revision, String id) async {
+    if (PushDestination.recordId(id) == null) {
+      throw const FormatException('Invalid notification');
+    }
+    // This backend GET writes state. Only call after an explicit user action.
+    final result = _body(
+      await _dio.get<dynamic>(
+        'notifications/mark-as-read',
+        queryParameters: {'notification_id': id},
+        options: _options(revision)..headers = {'Cache-Control': 'no-store'},
+      ),
+    );
+    if (result['message'] is! String) {
+      throw const FormatException('Unconfirmed read');
+    }
+  }
+
   Future<InboxItem> markRead(
     int revision,
     InboxFeed feed,
@@ -201,17 +218,7 @@ class NotificationApi {
         throw const FormatException('Unconfirmed read');
       }
     } else {
-      // This backend GET writes state. Only call after an explicit user action.
-      final result = _body(
-        await _dio.get<dynamic>(
-          'notifications/mark-as-read',
-          queryParameters: {'notification_id': id},
-          options: _options(revision)..headers = {'Cache-Control': 'no-store'},
-        ),
-      );
-      if (result['message'] is! String) {
-        throw const FormatException('Unconfirmed read');
-      }
+      await markGeneralRead(revision, id);
     }
     return item.asRead();
   }

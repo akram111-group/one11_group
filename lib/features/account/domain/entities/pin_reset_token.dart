@@ -6,17 +6,15 @@ class PinResetToken {
     }
   }
   final String value;
-  static PinResetToken? fromInput(String input, Uri apiBase) {
-    final text = input.trim();
-    if (RegExp(r'^[a-zA-Z0-9]{60}$').hasMatch(text)) return PinResetToken(text);
-    final uri = Uri.tryParse(text);
-    if (uri == null || uri.userInfo.isNotEmpty || uri.hasFragment) return null;
+
+  static PinResetToken? fromLink(Uri uri, Uri apiBase) {
+    if (uri.userInfo.isNotEmpty || uri.hasFragment) return null;
     final web =
         uri.scheme == 'https' &&
         uri.hasAuthority &&
         uri.host.isNotEmpty &&
         uri.origin == apiBase.origin &&
-        uri.path == '/portal/profile';
+        (uri.path == '/portal/profile' || uri.path == '/portal/profile/');
     final app =
         uri.scheme == 'one11group' &&
         uri.host == 'pin-reset' &&

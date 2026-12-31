@@ -1,7 +1,12 @@
+import 'dart:io' show IOException;
+import 'dart:typed_data';
+
 import 'package:dartz/dartz.dart';
+import 'package:dio/dio.dart' show ResponseBody;
 import 'package:injectable/injectable.dart';
 import '../../../../core/data/repositories/base_repository_impl.dart';
 import '../../../../core/data/utils/api_fields.dart';
+import '../../../../core/data/utils/file_download.dart';
 import '../../../../core/domain/entities/failures.dart';
 import '../../domain/repositories/calculator_repository.dart';
 import '../datasources/calculator_remote_datasource.dart';
@@ -124,6 +129,7 @@ class CalculatorRepositoryImpl extends BaseRepositoryImpl
         throw const FormatException('Unexpected programme');
       }
       final name = requiredText(r['en_type_name']);
+      final typeId = int.tryParse('${r['programm_type_id']}');
       final en = lines(r['en_breakdown']), ar = lines(r['ar_breakdown']);
       costs.add(
         ProgrammeCost(
@@ -132,10 +138,54 @@ class CalculatorRepositoryImpl extends BaseRepositoryImpl
           requiredText(r['cost']),
           en,
           ar.isEmpty ? en : ar,
+          typeId: typeId != null && typeId > 0 ? typeId : null,
         ),
       );
     }
     if (costs.isEmpty) return const CalculatorEstimateUnavailable();
     return ProgrammeQuote(costs);
+  });
+
+  @override
+  Future<Either<Failure, Uint8List>> exportPdf(
+    CalculatorEstimateRequest input, {
+    required Map<String, int> selectedTypes,
+    required String language,
+  }) => request(() async {
+    final members = input.household.members.toList();
+    final selected = selectedTypes.entries.toList();
+    if (selected.isEmpty || members.any((m) => !m.valid)) {
+      throw const FormatException('Invalid calculator export');
+    }
+    final response = await remote.exportPdf({
+      'lang': language == 'ar' ? 'ar' : 'en',
+      'nationality_id': positiveId(input.applicant.nationality.id),
+      'age': input.applicant.age,
+      for (var i = 0; i < selected.length; i++) ...{
+        'selected_program_ids[$i]': positiveId(selected[i].key),
+        'selected_program_type_ids[$i]': positiveId(selected[i].value),
+      },
+      for (var i = 0; i < members.length; i++) ...{
+        'family_members[$i][age]': members[i].age,
+        'family_members[$i][relationship]': members[i].relationship,
+      },
+    });
+    final body = apiBody(response);
+    if (body is! ResponseBody) throw const FormatException('Missing PDF');
+    final Uint8List bytes;
+    try {
+      bytes = await readBoundedBytes(body.stream, maxBytes: 10 * 1024 * 1024);
+    } on IOException {
+      throw const FormatException('Interrupted PDF download');
+    }
+    if (bytes.length < 10 ||
+        String.fromCharCodes(bytes, 0, 5) != '%PDF-' ||
+        !String.fromCharCodes(
+          bytes,
+          (bytes.length - 1024).clamp(0, bytes.length),
+        ).contains('%%EOF')) {
+      throw const FormatException('Invalid calculator PDF');
+    }
+    return bytes;
   });
 }

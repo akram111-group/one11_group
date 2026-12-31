@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../../../core/utils/notifications/firebase_messaging_service.dart';
 import '../../../data/notification_api.dart';
+import '../../../data/notification_preference.dart';
 import '../../../data/notifications_repository.dart';
 import '../unread_count/notification_unread_count_bloc.dart';
 
@@ -24,9 +25,35 @@ class PushBloc extends Bloc<PushEvent, PushState> {
     required this.prefs,
     required this.currentUser,
   }) : super(const PushState()) {
+    on<GeneralNotificationOpened>(_onGeneralOpened);
     on<PushRestoreRequested>(_onRestoreRequested);
     on<PushPreferenceChanged>(_onPreferenceChanged);
     on<_PushRegistrationChanged>(_onRegistrationChanged);
+  }
+
+  final _pendingReads = <(int, String)>{};
+
+  Future<void> _onGeneralOpened(
+    GeneralNotificationOpened event,
+    Emitter<PushState> emit,
+  ) async {
+    final key = (event.revision, event.id);
+    if (!_current(event.revision) ||
+        PushDestination.recordId(event.id) == null ||
+        !_pendingReads.add(key)) {
+      return;
+    }
+    try {
+      final result = await notificationsRepository.markGeneralRead(
+        event.revision,
+        event.id,
+      );
+      if (_current(event.revision) && !emit.isDone) {
+        await refreshInbox(reload: result.isRight());
+      }
+    } finally {
+      _pendingReads.remove(key);
+    }
   }
 
   Future<void> _onRestoreRequested(
@@ -69,6 +96,7 @@ class PushBloc extends Bloc<PushEvent, PushState> {
   int? _revision;
   int? _user;
   int? _syncingRevision;
+  int? _profileRevision;
   String? _latestRefresh;
   bool _retryRegistration = false;
   bool _leaving = false;
@@ -196,8 +224,9 @@ class PushBloc extends Bloc<PushEvent, PushState> {
       }
       final settings = await messaging.settings();
       if (!_current(revision)) return PushResult.cancelled;
-      if (!_allowed(settings)) {
+      if (!_allowed(settings) || !prefs.notificationsWanted(owner)) {
         _forget();
+        await prefs.saveNotificationsWanted(owner, false);
         try {
           return await _remove(revision);
         } on Exception {
@@ -215,6 +244,24 @@ class PushBloc extends Bloc<PushEvent, PushState> {
   bool _allowed(NotificationSettings settings) =>
       settings.authorizationStatus == AuthorizationStatus.authorized ||
       settings.authorizationStatus == AuthorizationStatus.provisional;
+
+  /// Only opening a signed-in profile may initiate first-time setup.
+  /// Background restores and inbox reads must never show permission prompts.
+  Future<PushResult> applyProfileDefault(int user) {
+    final revision = auth.revision;
+    if (user <= 0 ||
+        !_current(revision) ||
+        _busy ||
+        _profileRevision == revision ||
+        prefs.containsKey(_ownerKey) ||
+        !prefs.notificationsWanted(user)) {
+      return Future.value(PushResult.cancelled);
+    }
+    _profileRevision = revision;
+    final event = PushPreferenceChanged(revision, user, true, automatic: true);
+    add(event);
+    return event.result.future;
+  }
 
   Future<PushResult> setEnabled(int user, bool value) {
     if (user <= 0 || !_current(auth.revision) || _busy) {
@@ -239,11 +286,40 @@ class PushBloc extends Bloc<PushEvent, PushState> {
     try {
       final result = await _queue(() async {
         if (!_current(revision)) return PushResult.cancelled;
-        if (!event.enabled) return _remove(revision);
-        final settings = await messaging.requestPermission();
+        final user = event.userId;
+        if (!event.enabled) {
+          final removed = await _remove(revision);
+          if (!await prefs.saveNotificationsWanted(user, false)) {
+            return PushResult.failed;
+          }
+          return removed;
+        }
+        if (event.automatic &&
+            (prefs.containsKey(_ownerKey) ||
+                !prefs.notificationsWanted(user))) {
+          return PushResult.cancelled;
+        }
+        var settings = event.automatic ? await messaging.settings() : null;
         if (!_current(revision)) return PushResult.cancelled;
-        if (!_allowed(settings)) return PushResult.denied;
-        return _syncToken(revision, event.userId, report: true);
+        if (settings == null ||
+            settings.authorizationStatus == AuthorizationStatus.notDetermined ||
+            (api.platform == 'android' && !_allowed(settings))) {
+          settings = await messaging.requestPermission();
+        }
+        if (!_current(revision)) return PushResult.cancelled;
+        if (!_allowed(settings)) {
+          await prefs.saveNotificationsWanted(user, false);
+          return PushResult.denied;
+        }
+        final result = await _syncToken(
+          revision,
+          user,
+          report: !event.automatic,
+        );
+        if (result == PushResult.success && _current(revision)) {
+          await prefs.saveNotificationsWanted(user, true);
+        }
+        return result;
       });
       event.result.complete(result);
     } finally {

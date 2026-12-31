@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../core/presentation/routes/app_router.dart';
+import '../../../core/presentation/routes/portal_access_guard.dart';
 import '../../../core/utils/ext/build_context_ext.dart';
 import '../../../injection.dart';
 import '../../account/presentation/blocs/account/account_bloc.dart';
@@ -33,24 +34,52 @@ class NotificationInbox extends StatefulWidget {
 
   static bool _record(PushDestination destination) =>
       destination.target == NotificationTarget.application ||
+      destination.target == NotificationTarget.applicationTasks ||
+      destination.target == NotificationTarget.appointments ||
       destination.target == NotificationTarget.appointment;
 
   static Future<void> _openRecord(
     BuildContext context,
     PushDestination destination,
   ) async {
+    if (destination.target == NotificationTarget.appointments) {
+      final auth = getIt<AuthBloc>();
+      final revision = auth.revision;
+      await getIt<PortalAccessGuard>().openTab(context, () {
+        if (auth.revision != revision ||
+            auth.state != AuthStatus.authenticated) {
+          return;
+        }
+        unawaited(
+          getIt<AppRouter>().navigate(
+            HomeRoute(
+              children: [
+                AppointmentsRoute(initialList: true, key: UniqueKey()),
+              ],
+            ),
+          ),
+        );
+      });
+      return;
+    }
     final id = destination.id;
     if (id == null) return;
     if (destination.target == NotificationTarget.appointment) {
       await AppointmentDetailsSheet.showById(context, id);
-    } else if (destination.target == NotificationTarget.application) {
+    } else if (destination.target == NotificationTarget.application ||
+        destination.target == NotificationTarget.applicationTasks) {
       await getIt<AppRouter>().navigate(
         HomeRoute(
           children: [
             ApplicationsRoute(
               children: [
                 const ApplicationsOverviewRoute(),
-                ApplicationDetailRoute(applicationId: id),
+                ApplicationDetailRoute(
+                  applicationId: id,
+                  showTasks:
+                      destination.target == NotificationTarget.applicationTasks,
+                  key: UniqueKey(),
+                ),
               ],
             ),
           ],
@@ -68,6 +97,9 @@ class NotificationInbox extends StatefulWidget {
   }) async {
     if (push.auth.state != AuthStatus.authenticated) return;
     final revision = push.auth.revision;
+    if (destination.generalId case final id?) {
+      push.add(GeneralNotificationOpened(revision, id));
+    }
     final current = _open;
     final inbox = NotificationInbox._(
       push: push,

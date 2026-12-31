@@ -32,13 +32,14 @@ import 'appointment_schedule_screen.dart';
 
 @RoutePage()
 class AppointmentsScreen extends StatefulWidget {
-  const AppointmentsScreen({super.key});
+  const AppointmentsScreen({this.initialList = false, super.key});
+  final bool initialList;
   @override
   State<AppointmentsScreen> createState() => _AppointmentsScreenState();
 }
 
 class _AppointmentsScreenState extends State<AppointmentsScreen> {
-  bool _listView = false;
+  late bool _listView = widget.initialList;
   @override
   void initState() {
     super.initState();
@@ -104,8 +105,7 @@ class _AppointmentsViewState extends State<_AppointmentsView>
     if (_detailsOpen || widget.guest) return;
     _detailsOpen = true;
     try {
-      final original = await AppointmentDetailsSheet.show(context, event);
-      if (original != null && mounted) await _book(original);
+      await AppointmentDetailsSheet.show(context, event);
     } finally {
       _detailsOpen = false;
     }
@@ -134,36 +134,37 @@ class _AppointmentsViewState extends State<_AppointmentsView>
 
   bool _booking = false;
 
-  Future<void> _book([Appointment? original]) async {
+  Future<void> _book() async {
     if (widget.guest) return _signIn();
     if (_booking) return;
     _booking = true;
     final calendar = context.read<AppointmentsBloc>();
     try {
-      if (original == null) {
-        final existing = await AppointmentScheduleScreen.open(
-          context,
-          selected: calendar.state.selectedDay,
-          onSubmitted: (day) {
-            if (mounted) {
-              if (widget.listView) _view(false);
-              calendar.add(AppointmentsDayRequested(day));
-            }
-          },
-        );
-        if (!mounted || existing != true) return;
-      }
-      final result = await AppointmentBookingScreen.open(
+      final revision = getIt<AuthBloc>().revision;
+      final path = await AppointmentScheduleScreen.open(
         context,
         selected: calendar.state.selectedDay,
-        original: original,
+        onSubmitted: (day) {
+          if (mounted) {
+            if (widget.listView) _view(false);
+            calendar.add(AppointmentsDayRequested(day));
+          }
+        },
       );
-      if (mounted && result != null) {
+      if (!mounted || path == null || getIt<AuthBloc>().revision != revision) {
+        return;
+      }
+      final result =
+          path.result ??
+          await AppointmentBookingScreen.open(
+            context,
+            selected: calendar.state.selectedDay,
+            method: path.method,
+          );
+      if (mounted && result != null && getIt<AuthBloc>().revision == revision) {
         final (day, outcome) = result;
         final l = context.l10n;
-        if (outcome == AppointmentRequestResult.submitted) {
-          getIt<NavigationService>().showMessage(l.booking_sent);
-        } else {
+        if (outcome == AppointmentRequestResult.uncertain) {
           await showDialog<void>(
             context: context,
             builder: (context) => AlertDialog(
@@ -300,6 +301,22 @@ class _AppointmentsViewState extends State<_AppointmentsView>
                           ),
                         ),
                       ),
+                      if (!failed && state.calendar.data?.partial == true)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              24.wMin,
+                              16,
+                              24.wMin,
+                              0,
+                            ),
+                            child: Text(
+                              context.l10n.appointments_partial,
+                              textAlign: TextAlign.center,
+                              style: context.bodyMedium,
+                            ),
+                          ),
+                        ),
                       if (failed)
                         SliverFillRemaining(
                           hasScrollBody: false,

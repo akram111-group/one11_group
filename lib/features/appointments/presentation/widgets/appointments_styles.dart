@@ -11,6 +11,19 @@ abstract final class AppointmentsStyles {
     return label.isEmpty ? context.l10n.appointments_generic : label;
   }
 
+  static String meetingType(
+    BuildContext context,
+    AppointmentFormat format, {
+    bool compact = false,
+  }) => switch (format) {
+    AppointmentFormat.videoCall => context.l10n.appointments_video,
+    AppointmentFormat.officeVisit =>
+      compact
+          ? context.l10n.appointments_office_short
+          : context.l10n.appointments_office,
+    AppointmentFormat.phoneCall => context.l10n.booking_phone,
+  };
+
   static String status(BuildContext context, Appointment event) =>
       statusLabel(context, event.status);
 
@@ -18,6 +31,9 @@ abstract final class AppointmentsStyles {
     final l = context.l10n;
     return switch (status.toLowerCase()) {
       'pending' => l.appointments_pending,
+      'proposed' => l.appointments_proposed,
+      'underreview' || 'under_review' || 'under review' => l.app_status_review,
+      'unapproved' || 'unapprove' => l.appointments_unapproved,
       'confirmed' => l.appointments_confirmed,
       'cancelled' || 'canceled' => l.appointments_cancelled,
       'completed' => l.appointments_completed,
@@ -61,6 +77,16 @@ abstract final class AppointmentsStyles {
   );
   static String locale(BuildContext context) =>
       Localizations.localeOf(context).languageCode;
+  // Keep the form, calendar and shared summaries consistent with the picker
+  // even when the device uses a 24-hour clock.
+  static String time(BuildContext context, TimeOfDay value) =>
+      MaterialLocalizations.of(
+        context,
+      ).formatTimeOfDay(value, alwaysUse24HourFormat: false);
+
+  static String appointmentTime(BuildContext context, DateTime officeTime) =>
+      time(context, TimeOfDay.fromDateTime(officeTime));
+
   static String month(BuildContext context, DateTime value) =>
       DateFormat.yMMMM(locale(context)).format(value);
   static String selectedDay(BuildContext context, DateTime value) =>

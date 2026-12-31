@@ -42,7 +42,7 @@ Future<void> loadAuthFonts() async {
 
 Future<GlobalKey> pumpAuthApp(
   WidgetTester tester, {
-  required PageRouteInfo route,
+  required PageRouteInfo? route,
   LanguageEnum language = LanguageEnum.english,
   ThemeMode theme = ThemeMode.light,
   Future<void> Function()? afterInjection,
@@ -86,7 +86,7 @@ Future<GlobalKey> pumpAuthApp(
     ),
   );
   await tester.pumpAndSettle();
-  unawaited(getIt<AppRouter>().push(route));
+  if (route != null) unawaited(getIt<AppRouter>().push(route));
   if (settleRoute) {
     await tester.pumpAndSettle();
   } else {

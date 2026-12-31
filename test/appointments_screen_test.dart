@@ -39,7 +39,7 @@ void main() {
     final repo = fixture ?? AppointmentsFixture();
     await pumpAuthApp(
       tester,
-      route: const HomeRoute(children: [AppointmentsRoute()]),
+      route: HomeRoute(children: [AppointmentsRoute()]),
       language: language,
       theme: theme,
       afterInjection: () async {

@@ -43,8 +43,12 @@ iOS. Push integration requires the development flavor and the `group-bd58e`
 Firebase project. Automatic Crashlytics collection is disabled in the Android
 dev debug manifest. The local tests use simulated messaging and HTTP responses.
 
-- Sign in and turn on **Account → Notifications** to request permission.
-  The switch turns on after the server confirms the device registration.
+- Notifications default to on for signed-in profiles. Opening Account initiates
+  device setup when needed. A saved opt-out or permission denial prevents
+  automatic re-registration. The user can enable alerts again from Account
+  or the inbox. The preference is stored per account on this installation.
+  With Firebase disabled the switch saves only this local preference.
+  With Firebase enabled the switch reflects confirmed device registration.
   On iOS the app waits for the APNs token before requesting an FCM token.
 - Registration and token refresh use `POST chat/device-tokens/register`.
   Disabling or signing out calls `POST chat/device-tokens/remove`. Offline logout
@@ -85,15 +89,8 @@ dev debug manifest. The local tests use simulated messaging and HTTP responses.
   like buttons use `POST user-community/notifications/{id}/read` and
   `POST user-community/notifications/{id}/like`. Likes are toggles. The app
   waits for the server and does not automatically replay a failed toggle.
-- For direct navigation include a positive numeric `application_id` or
-  `appointment_id` in FCM data. Applications use the guarded client detail route.
-  Appointments open a read-only detail sheet after the ID is matched against
-  the authorized calendar. For a community announcement send
-  `community_notification_id` and `social_community_id`. For an assigned or
-  general notice send the corresponding UUID as `assigned_notification_id`
-  or `notification_id`. The inbox highlights matching records. An automatic
-  lookup reads up to five pages, then offers manual pagination. Unknown
-  messages open Latest. The app ignores arbitrary payload URLs.
+- General pushes follow the [tap routing table](#notification-tap-routing).
+  Older payloads with explicit record IDs retain their previous routes.
 - Chat retains the read-only first page of `GET chat/notifications`. Chat
   access and delivery require `chat.access`.
 - Use an FCM `notification` with `title` and `body` for visible alerts. Send
@@ -119,7 +116,38 @@ dev debug manifest. The local tests use simulated messaging and HTTP responses.
   development profile supports Push Notifications and that Firebase has the
   correct APNs key before testing on an iPhone.
 
-Run `flutter test test/push_notifications_test.dart` for local checks.
+### Notification tap routing
+
+The backend samples in `mobile-fcm-payload-samples.pdf` use string values in
+`data`. For `scope=general`, the app chooses the screen using `link`. It never
+opens that path in a browser. The notification title and body are display text.
+
+| PDF samples | Link | Mobile destination |
+| --- | --- | --- |
+| 1, 2 | `/portal/application-management/application/{id}` | Application details |
+| 3 | `/portal/application-management/application-approval/{id}` | Latest. Corporate assignments with an ordinary application link open details. |
+| 4 | `/portal/appointment-management` | Appointments list after the calendar access check |
+| 5–7 | `/portal/application-management/application/{id}/show-tasks` | Tasks at the top of application details, with upload controls for eligible tasks |
+| 8 | `/portal/client-letters` | Latest |
+| 9 | `/community/{slug}?tab=announcements` | Announcements for the matching joined community. An unknown or unjoined slug opens Latest. Without a slug the app prefers the active joined community. |
+| 10 | `/portal/assigned-notifications` | Assigned notifications |
+| 11–15 | User details, price requests, shipments, leave balance and employee letters | Latest |
+| 16–22 | Chat payloads without general scope | Read-only Chat feed. Conversation navigation, contact requests and Chat read receipts are deferred. |
+
+Other paths, including `/portal`, open Latest. The app looks for the matching
+notification in up to five pages. Further pages are available manually.
+
+Opening a general push sends its UUID to
+`GET /api/notifications/mark-as-read?notification_id=…` in the authenticated
+session. The app refreshes the server count. The UUID belongs to the general
+notification. Assigned and community items use their own read actions.
+Opening a general inbox row uses the row ID once, even if the row embeds FCM data.
+
+The backend currently sends no pushes for payment events, document status,
+appointment changes or reminders, support replies or OTPs.
+
+Run `flutter test test/notification_payload_test.dart test/push_notifications_test.dart`
+for local routing, delivery simulation and read checks.
 
 ## Activate links when One11 URLs are known
 

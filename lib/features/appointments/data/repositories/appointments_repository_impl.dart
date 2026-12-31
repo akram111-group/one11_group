@@ -14,7 +14,7 @@ import '../models/appointment_model.dart';
 typedef _Events = Either<Failure, List<Appointment>>;
 
 /// One instance per AppointmentsBloc. Calendar, selected day and List share
-/// a single authenticated response, discarded with the screen/session.
+/// a single set of events, discarded with the screen/session.
 @Injectable(as: AppointmentsRepository)
 class AppointmentsRepositoryImpl extends BaseRepositoryImpl
     implements AppointmentsRepository {
@@ -26,6 +26,7 @@ class AppointmentsRepositoryImpl extends BaseRepositoryImpl
   final PortalAccessRepository access;
   final int _revision;
   List<Appointment>? _events;
+  bool _partial = false;
   Future<_Events>? _loading;
   static const _cancelled = ServerFailure(errorCode: ServerErrorCode.cancelled);
   static const _missing = ServerFailure(errorCode: ServerErrorCode.notFound);
@@ -48,6 +49,51 @@ class AppointmentsRepositoryImpl extends BaseRepositoryImpl
     return body['data'];
   }
 
+  Future<_Events> _loadEvents(PortalGrant grant) async {
+    final clientId = grant.clientId;
+    final calendar = request(
+      () async =>
+          AppointmentModel.calendar(_data(await remote.calendar(_session))),
+    );
+    if (clientId == null) {
+      _partial = false;
+      return calendar;
+    }
+    // Run both GETs concurrently, after the same session and role check.
+    final (primary, direct) = await (
+      calendar,
+      request(() async => _data(await remote.clientAppointments(_session))),
+    ).wait;
+    if (!_current) return const Left(_cancelled);
+    return primary.flatMap((items) {
+      _Events incomplete() {
+        _partial = true;
+        return Right(items);
+      }
+
+      return direct.fold(
+        (failure) {
+          if (failure case ServerFailure(
+            errorCode: ServerErrorCode.unauthenticated ||
+                ServerErrorCode.forbidden,
+          )) {
+            return Left(failure);
+          }
+          return incomplete();
+        },
+        (data) {
+          try {
+            final merged = AppointmentModel.withDirect(items, data, clientId);
+            _partial = merged.partial;
+            return Right(merged.items);
+          } on FormatException {
+            return incomplete();
+          }
+        },
+      );
+    });
+  }
+
   Future<_Events> _fetch() async {
     final allowed = await access.check(
       PortalFeature.calendar,
@@ -56,12 +102,7 @@ class AppointmentsRepositoryImpl extends BaseRepositoryImpl
     if (!_current) return const Left(_cancelled);
     final result = await allowed.fold<Future<_Events>>(
       (failure) async => Left(failure),
-      (_) async {
-        return request(
-          () async =>
-              AppointmentModel.calendar(_data(await remote.calendar(_session))),
-        );
-      },
+      _loadEvents,
     );
     if (!_current) return const Left(_cancelled);
     result.fold((failure) {
@@ -95,6 +136,7 @@ class AppointmentsRepositoryImpl extends BaseRepositoryImpl
   }) async => (await getList(refresh: refresh)).map(
     (items) => AppointmentMonth(
       month: month,
+      partial: _partial,
       days: {
         for (final event in items)
           if (AppointmentDates.sameMonth(month, event.displayStart))

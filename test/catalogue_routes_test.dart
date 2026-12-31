@@ -210,6 +210,10 @@ void main() {
     await open(
       tester,
       CalculatorHouseholdRoute(
+        nationalities: const [
+          CalculatorNationality('12', 'Example', 'Example'),
+          CalculatorNationality('13', 'Qatar', 'قطر'),
+        ],
         applicant: CalculatorApplicantDetails(
           programme: CalculatorProgramme(
             id: '1',
@@ -228,8 +232,17 @@ void main() {
     await tester.enterText(find.byType(TextFormField), '31');
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
+    const picker = 'family-spouse-0-nationality';
+    expect(find.byKey(const ValueKey(picker)), findsNothing);
+    await tap(tester, 'family-spouse-0-same');
+    await tap(tester, 'calculator-continue');
+    expect(adapter.requests, isEmpty);
+    await tap(tester, picker);
+    await tap(tester, 'nationality-13');
+    expect(find.text('Qatar'), findsOneWidget);
     await tap(tester, 'calculator-continue');
     expect(find.text('Includes fees'), findsOneWidget);
+    expect(adapter.requests.single.data['nationality_id'], 12);
     expect(adapter.requests.single.data['familyMembers'], [
       {'age': 31, 'relationship': 'spouse'},
     ]);
@@ -305,22 +318,24 @@ void main() {
           HydratedBloc.storage = null;
         });
         await open(tester, const RealEstateRoute(), language: language);
-        await tap(tester, 'property-search');
-        final search = find.byKey(const ValueKey('selection-search'));
+        final search = find.byKey(const ValueKey('property-country-field'));
+        await tester.tap(search);
+        await tester.pumpAndSettle();
+        expect(find.byType(BottomSheet), findsNothing);
         await tester.enterText(search, 'Greece');
         await tester.pumpAndSettle();
         expect(
-          find.byKey(const ValueKey('property-choice-gr')),
+          find.byKey(const ValueKey('property-country-gr')),
           findsOneWidget,
         );
-        expect(find.byKey(const ValueKey('property-choice-GR')), findsNothing);
+        expect(find.byKey(const ValueKey('property-country-GR')), findsNothing);
         await tester.enterText(search, arabic ? 'UAE' : 'الامارات');
         await tester.pumpAndSettle();
         expect(
           adapter.requests.where((r) => r.path == 'properties'),
           hasLength(1),
         );
-        await tap(tester, 'property-choice-AE');
+        await tap(tester, 'property-country-AE');
         expect(adapter.requests.last.queryParameters['country'], 'AE');
         expect(
           find.textContaining(
@@ -343,13 +358,12 @@ void main() {
           findsOneWidget,
         );
         await tap(tester, 'property-empty-action');
-        expect(
-          find.byKey(const ValueKey('property-country-picker')),
-          findsOneWidget,
-        );
+        expect(search, findsOneWidget);
+        expect(tester.widget<TextField>(search).controller!.text, isEmpty);
+        expect(find.byType(BottomSheet), findsNothing);
         await tester.enterText(search, 'Greece');
         await tester.pumpAndSettle();
-        await tap(tester, 'property-choice-gr');
+        await tap(tester, 'property-country-gr');
         expect(adapter.requests.last.queryParameters['country'], 'gr');
         await tap(tester, 'property-back');
         expect(

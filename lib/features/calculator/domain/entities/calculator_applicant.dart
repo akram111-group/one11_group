@@ -40,10 +40,12 @@ class CalculatorApplicantDraft {
 class CalculatorApplicantDetails {
   const CalculatorApplicantDetails({
     required this.programme,
+    this.additionalProgrammes = const [],
     required this.nationality,
     required this.age,
   });
   final CalculatorProgramme programme;
+  final List<CalculatorProgramme> additionalProgrammes;
   final CalculatorNationality nationality;
   final int age;
 }

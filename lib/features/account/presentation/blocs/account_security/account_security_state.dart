@@ -15,6 +15,11 @@ final class AccountSecurityLoading extends AccountSecurityState {
   const AccountSecurityLoading([super.data]);
 }
 
+final class AccountSecurityResetBlocked extends AccountSecurityState {
+  const AccountSecurityResetBlocked(this.confirmation);
+  final DeviceConfirmation confirmation;
+}
+
 final class AccountSecuritySuccessful extends AccountSecurityState {
   const AccountSecuritySuccessful(Unit super.data);
 }

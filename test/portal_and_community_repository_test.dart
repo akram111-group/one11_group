@@ -21,7 +21,9 @@ class _Account implements AccountRepository {
   int loads = 0;
   Future<void>? pending;
   @override
-  Future<Either<Failure, AccountOverview>> getOverview() async {
+  Future<Either<Failure, AccountOverview>> getOverview({
+    bool reuseRecent = false,
+  }) async {
     loads++;
     if (pending != null) await pending;
     return Right(

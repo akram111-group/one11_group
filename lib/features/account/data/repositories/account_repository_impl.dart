@@ -1,10 +1,12 @@
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/data/repositories/base_repository_impl.dart';
 import '../../../../core/data/utils/configuration.dart';
 import '../../../../core/domain/entities/failures.dart';
 import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
+import '../../../notifications/data/notification_preference.dart';
 import '../../../safety_box/domain/entities/safety_box_pin_status.dart';
 import '../../domain/entities/account_overview.dart';
 import '../../domain/entities/personal_details.dart';
@@ -17,7 +19,8 @@ import '../models/profile_model.dart';
 @LazySingleton(as: AccountRepository)
 class AccountRepositoryImpl extends BaseRepositoryImpl
     implements AccountRepository {
-  AccountRepositoryImpl(this.remote, this.configuration, this.auth);
+  AccountRepositoryImpl(this.remote, this.configuration, this.auth, this.prefs);
+  final SharedPreferences prefs;
   final ProfileRemoteDataSource remote;
   final Configuration configuration;
   final AuthBloc auth;
@@ -56,17 +59,34 @@ class AccountRepositoryImpl extends BaseRepositoryImpl
   // together. Share only a read already in progress for this exact session.
   ({int revision, Future<ProfileModel> response})? _pendingProfile;
 
+  // Only form prefills opt in. Authorization checks always use the default
+  // fresh read. Never persist a profile or reuse it across auth revisions.
+  ({int revision, Stopwatch age, AccountOverview value})? _recentOverview;
+
   Future<ProfileModel> _readProfile(int revision, {bool fresh = false}) {
     final pending = _pendingProfile;
     if (!fresh && pending != null && pending.revision == revision) {
       return pending.response;
     }
     late final Future<ProfileModel> response;
-    response = _fetch().whenComplete(() {
-      if (identical(_pendingProfile?.response, response)) {
-        _pendingProfile = null;
-      }
-    });
+    _recentOverview = null;
+    response = _fetch()
+        .then((profile) {
+          if (auth.revision == revision &&
+              identical(_pendingProfile?.response, response)) {
+            _recentOverview = (
+              revision: revision,
+              age: Stopwatch()..start(),
+              value: profile.overview,
+            );
+          }
+          return profile;
+        })
+        .whenComplete(() {
+          if (identical(_pendingProfile?.response, response)) {
+            _pendingProfile = null;
+          }
+        });
     _pendingProfile = (revision: revision, response: response);
     return response;
   }
@@ -91,8 +111,21 @@ class AccountRepositoryImpl extends BaseRepositoryImpl
   }
 
   @override
-  Future<Either<Failure, AccountOverview>> getOverview() =>
-      _scoped((revision) async => (await _readProfile(revision)).overview);
+  Future<Either<Failure, AccountOverview>> getOverview({
+    bool reuseRecent = false,
+  }) => _scoped((revision) async {
+    final recent = _recentOverview;
+    final profile =
+        reuseRecent &&
+            recent != null &&
+            recent.revision == revision &&
+            recent.age.elapsed < const Duration(seconds: 30)
+        ? recent.value
+        : (await _readProfile(revision)).overview;
+    return profile.withPreferences(
+      notifications: prefs.notificationsWanted(profile.userId!),
+    );
+  });
   @override
   Future<Either<Failure, PersonalDetails>> getPersonalDetails() =>
       _scoped((revision) async => (await _readProfile(revision)).details);
@@ -142,8 +175,23 @@ class AccountRepositoryImpl extends BaseRepositoryImpl
   Future<Either<Failure, AccountOverview>> updatePreferences({
     bool? biometricSignIn,
     bool? notifications,
-  }) async =>
-      const Left(ServerFailure(errorCode: ServerErrorCode.serviceUnavailable));
+  }) async {
+    if (notifications == null || biometricSignIn != null) {
+      return const Left(
+        ServerFailure(errorCode: ServerErrorCode.serviceUnavailable),
+      );
+    }
+    // Builds without a push host can still remember the account's preference.
+    return _scoped((revision) async {
+      final profile = await _readProfile(revision);
+      if (auth.revision != revision ||
+          !await prefs.saveNotificationsWanted(profile.userId, notifications)) {
+        throw const FormatException('Could not save notification preference');
+      }
+      return profile.overview.withPreferences(notifications: notifications);
+    });
+  }
+
   @override
   Future<Either<Failure, SafetyBoxPinStatus>> saveSafetyBoxPin(
     SafetyBoxPin pin,

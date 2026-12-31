@@ -63,6 +63,7 @@ class CommunityBrowseRepositoryImpl extends BaseRepositoryImpl
           BrowsableCommunity(
             id: id,
             name: name.trim(),
+            slug: row['slug'] is String ? (row['slug'] as String).trim() : null,
             arabicName: arabic is String ? arabic.trim() : '',
             membersCount: count,
           ),

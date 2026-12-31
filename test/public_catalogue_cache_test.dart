@@ -506,13 +506,15 @@ void main() {
       ]);
       final first = calculator()..add(CalculatorSelectionRequested());
       await first.stream.firstWhere((s) => s is CalculatorSelectionSuccessful);
-      expect(first.state.data!.selectedId, '8');
+      expect(first.state.data!.selectedIds, {'8'});
       first.add(CalculatorProgrammeSelected('7'));
-      await first.stream.firstWhere((s) => s.data?.selectedId == '7');
+      await first.stream.firstWhere(
+        (s) => s.data?.selectedIds.contains('7') == true,
+      );
       await first.close();
       final restored = calculator();
       addTearDown(restored.close);
-      expect(restored.state.data!.selectedId, '8');
+      expect(restored.state.data!.selectedIds, {'8'});
       expect(
         restored.state.data!.catalogue.programmes
             .singleWhere((item) => item.id == '7')

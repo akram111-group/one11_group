@@ -93,11 +93,11 @@ void main() {
       );
       await tap('property-empty-action');
       await tester.enterText(
-        find.byKey(const ValueKey('selection-search')),
+        find.byKey(const ValueKey('property-country-field')),
         rtl ? 'اليونان' : 'Greece',
       );
       await tester.pumpAndSettle();
-      await tap('property-choice-greece');
+      await tap('property-country-greece');
       await capture('real-estate-listing-$suffix');
       final listingPosition = tester
           .state<ScrollableState>(

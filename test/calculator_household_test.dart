@@ -31,6 +31,7 @@ void main() {
     await pumpAuthApp(
       tester,
       route: CalculatorHouseholdRoute(
+        nationalities: repo.applicantOptions.nationalities,
         applicant: CalculatorApplicantDetails(
           programme: repo.catalogue.programmes.first,
           nationality: repo.applicantOptions.nationalities.first,
@@ -95,6 +96,53 @@ void main() {
       }
     }
   }
+  testWidgets('Family nationality choices stay independent in the draft', (
+    tester,
+  ) async {
+    final fixture = CalculatorFixture();
+    final members = CalculatorFamilyMember.values;
+    fixture.householdOptions = CalculatorHouseholdOptions(
+      maximumCounts: fixture.householdOptions.maximumCounts,
+      requiresDetails: true,
+      initialDraft: CalculatorHouseholdDraft(
+        {for (final member in members) member: 1},
+        details: {
+          for (final member in members)
+            (member, 0): RelativeDetails(
+              member,
+              age: member == CalculatorFamilyMember.childUnder18 ? 9 : 27,
+              childRelation: 'daughter',
+            ),
+        },
+      ),
+    );
+    CalculatorEstimateRequest? request;
+    await open(
+      tester,
+      fixture: fixture,
+      onEstimate: (value) => request = value,
+    );
+    Future<void> tap(String key) async {
+      final target = find.byKey(ValueKey(key));
+      await reveal(tester, target);
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    for (final member in members) {
+      final key = 'family-${member.name}-0';
+      expect(find.byKey(ValueKey('$key-nationality')), findsNothing);
+      await tap('$key-same');
+      await tap('$key-nationality');
+      await tap('nationality-QA');
+    }
+    await tap('family-childUnder18-0-same');
+    await tap('calculator-continue');
+    final relatives = request!.household.members.toList();
+    expect(relatives.map((m) => m.nationality?.id), ['QA', null, 'QA', 'QA']);
+    expect(relatives[1].sameNationality, isTrue);
+    expect(request!.applicant.nationality.id, 'AE');
+  });
   testWidgets('Counters update total and exact typed estimate handoff', (
     tester,
   ) async {

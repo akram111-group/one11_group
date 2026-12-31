@@ -30,7 +30,7 @@ void main() {
       await settings.stream.first;
       settings.add(SettingsThemeChanged(ThemeMode.light));
       await settings.stream.first;
-      CalculatorProgramme? chosen;
+      List<CalculatorProgramme>? chosen;
       unawaited(
         getIt<AppRouter>().push(
           CalculatorRoute(onContinue: (programme) => chosen = programme),
@@ -64,7 +64,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(button);
       await tester.pumpAndSettle();
-      expect(chosen!.id, 'antigua-barbuda');
+      expect(chosen!.map((p) => p.id), ['st-kitts-nevis', 'antigua-barbuda']);
       settings.add(SettingsLanguageChanged(LanguageEnum.arabic));
       await settings.stream.first;
       settings.add(SettingsThemeChanged(ThemeMode.dark));

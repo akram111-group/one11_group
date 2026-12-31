@@ -1,10 +1,15 @@
 import 'dart:async';
 import 'package:dartz/dartz.dart' hide State;
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
+import 'package:one11_group/core/data/models/session_tokens.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
+import 'package:one11_group/features/account/domain/entities/account_overview.dart';
+import 'package:one11_group/features/account/domain/repositories/account_repository.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/core/presentation/widgets/buttons/base_elevated_button.dart';
@@ -13,7 +18,20 @@ import 'package:one11_group/features/suggestion/domain/repositories/suggestion_r
 import 'package:one11_group/features/suggestion/presentation/widgets/suggestion_sheet.dart';
 import 'package:one11_group/injection.dart';
 import '../integration_test/fixtures/suggestion_fixture.dart';
+import '../integration_test/fixtures/account_fixture.dart';
+import '../integration_test/fixtures/content_backend_fixture.dart';
 import 'helpers/auth_harness.dart';
+
+class _SlowProfile extends AccountDesignFixture {
+  final ready = Completer<void>();
+  @override
+  Future<Either<Failure, AccountOverview>> getOverview({
+    bool reuseRecent = false,
+  }) async {
+    await ready.future;
+    return super.getOverview();
+  }
+}
 
 class _DelayedSuggestion extends SuggestionFixture {
   final response = Completer<Either<Failure, Unit>>();
@@ -39,6 +57,9 @@ void main() {
     ThemeMode theme = ThemeMode.light,
     SuggestionFixture? fixture,
     bool account = false,
+    AccountDesignFixture? profile,
+    ContentFixtureAdapter? http,
+    bool signedIn = false,
   }) async {
     final repo = fixture ?? SuggestionFixture();
     await pumpAuthApp(
@@ -47,8 +68,18 @@ void main() {
       language: language,
       theme: theme,
       afterInjection: () async {
+        if (http != null) getIt<Dio>().httpClientAdapter = http;
         await getIt.unregister<SuggestionRepository>();
         getIt.registerSingleton<SuggestionRepository>(repo);
+        if (profile != null) {
+          await getIt.unregister<AccountRepository>();
+          getIt.registerSingleton<AccountRepository>(profile);
+        }
+        if (signedIn) {
+          await getIt<AuthBloc>().signIn(
+            const SessionTokens(accessToken: 'fixture'),
+          );
+        }
       },
     );
     final button = find.byKey(
@@ -104,6 +135,137 @@ void main() {
     await tester.tap(button);
     await tester.pumpAndSettle();
   }
+
+  String value(WidgetTester tester, String key) =>
+      tester.widget<EditableText>(field('suggestion-$key')).controller.text;
+
+  for (final account in [false, true]) {
+    testWidgets(
+      'Signed-in suggestion prefills editable contacts from ${account ? "Account" : "Home"}',
+      (tester) async {
+        final profile = AccountDesignFixture();
+        final repo = await open(
+          tester,
+          profile: profile,
+          signedIn: true,
+          account: account,
+        );
+        expect(profile.loads, 1);
+        expect(profile.detailsLoads, 0);
+        expect(value(tester, 'name'), 'Angel');
+        expect(value(tester, 'email'), 'angel@example.com');
+        expect(value(tester, 'mobile'), '+971501234567');
+        expect(value(tester, 'message'), isEmpty);
+        expect(repo.sends, 0);
+        await tester.enterText(field('suggestion-name'), 'New name');
+        await tester.enterText(field('suggestion-message'), 'A suggestion');
+        await send(tester);
+        expect(repo.last?.firstName, 'New name');
+        expect(repo.last?.mobile, '+971501234567');
+        expect(profile.detailsSaves, 0);
+      },
+    );
+  }
+  testWidgets('Guest suggestion never reads personal details', (tester) async {
+    final profile = AccountDesignFixture();
+    await open(tester, profile: profile);
+    expect(profile.detailsLoads, 0);
+    expect(profile.loads, 0);
+    for (final key in ['name', 'email', 'mobile']) {
+      expect(value(tester, key), isEmpty);
+    }
+  });
+  testWidgets(
+    'A slow profile preserves edits and intentionally cleared fields',
+    (tester) async {
+      final profile = _SlowProfile();
+      await open(tester, profile: profile, signedIn: true);
+      await tester.enterText(field('suggestion-name'), 'Already typed');
+      await tester.enterText(field('suggestion-mobile'), '123');
+      await tester.enterText(field('suggestion-mobile'), '');
+      profile.ready.complete();
+      await tester.pumpAndSettle();
+      expect(value(tester, 'name'), 'Already typed');
+      expect(value(tester, 'mobile'), isEmpty);
+      expect(value(tester, 'email'), 'angel@example.com');
+    },
+  );
+  testWidgets('Profile failure still allows a manual suggestion', (
+    tester,
+  ) async {
+    final profile = AccountDesignFixture()..loadFailure = const CacheFailure();
+    final repo = await open(tester, profile: profile, signedIn: true);
+    expect(value(tester, 'email'), isEmpty);
+    expect(
+      find.byKey(const ValueKey('suggestion-contact-retry')),
+      findsOneWidget,
+    );
+    await fill(tester);
+    await send(tester);
+    expect(repo.sends, 1);
+  });
+  for (final account in [true, false]) {
+    testWidgets(
+      'Real profile parser fills all contacts with an unlisted calling code (Account=$account)',
+      (tester) async {
+        final http = ContentFixtureAdapter()
+          ..handler = (_) async => ContentFixtureAdapter.json({
+            'message': '',
+            'data': {
+              'id': 123,
+              'name': 'Test Name',
+              'lastName': 'Client',
+              'email': 'profile@example.com',
+              'areaCode': 962,
+              'mobile': '0791234567',
+            },
+          });
+        final repo = await open(
+          tester,
+          signedIn: true,
+          account: account,
+          http: http,
+        );
+        expect(value(tester, 'name'), 'Test Name');
+        expect(value(tester, 'email'), 'profile@example.com');
+        expect(value(tester, 'mobile'), '+962791234567');
+        expect(value(tester, 'message'), isEmpty);
+        expect(
+          http.requests.where((r) => r.uri.path == '/api/profile'),
+          hasLength(1),
+        );
+        expect(repo.sends, 0);
+      },
+    );
+  }
+  testWidgets('Retry fills saved fields without overwriting typed feedback', (
+    tester,
+  ) async {
+    final profile = AccountDesignFixture()..loadFailure = const CacheFailure();
+    await open(tester, profile: profile, signedIn: true);
+    await tester.enterText(field('suggestion-message'), 'My idea');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    profile.loadFailure = null;
+    final retry = find.byKey(const ValueKey('suggestion-contact-retry'));
+    await reveal(tester, retry);
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(value(tester, 'name'), 'Angel');
+    expect(value(tester, 'message'), 'My idea');
+    expect(retry, findsNothing);
+  });
+  testWidgets('Signing out dismisses a populated suggestion', (tester) async {
+    final repo = await open(
+      tester,
+      profile: AccountDesignFixture(),
+      signedIn: true,
+    );
+    await getIt<AuthBloc>().signOut();
+    await tester.pumpAndSettle();
+    expect(find.byType(SuggestionSheet), findsNothing);
+    expect(repo.sends, 0);
+  });
 
   testWidgets('Arabic contact fields keep RTL layout and LTR values', (
     tester,

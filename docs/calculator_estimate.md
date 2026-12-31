@@ -12,6 +12,29 @@ and optional `familyMembers`. Each member has an age and relationship. The
 response contains an eligibility message or a list of options. Selecting another
 option updates the existing quote locally. Retry uses the original request.
 
+For multiple countries, the app sends one request per programme, with up to
+three concurrent calculations. The API expects a scalar `programm_id`.
+Array input can return HTTP 200 with only the first country and an inconsistent
+cost. Each result uses the same applicant and household details. Country rows
+show the selected investment option and its quoted total in catalogue order.
+Expand a row to review its breakdown or change its option. Eligibility and
+errors are specific to each country. Retry requests only the failed programme.
+
+## Share PDF
+
+When the estimates finish loading, Share PDF opens the system share sheet
+with a single PDF attachment. The user chooses a compatible destination.
+The public `GET /api/export/service/program-calculator` endpoint recalculates
+the selected options. The app sends indexed `selected_program_ids` and
+`selected_program_type_ids` using the quote's `programm_type_id`, the
+current language, main applicant nationality and age, and each relative's
+age and relationship under `family_members`.
+
+Only quotes with a valid selected type are included. Partial comparisons
+show the number included. No PDF is offered without an exportable quote.
+The app checks the downloaded PDF signature, end marker and size before
+opening the share sheet. No link or credentials are shared.
+
 Back retains the household draft. Close returns to the original screen.
 Start over discards the draft. Consultation opens the Appointments calendar
 through its sign-in and role checks. It creates no booking.

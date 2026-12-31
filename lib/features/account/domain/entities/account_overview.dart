@@ -6,6 +6,11 @@ class AccountOverview {
   const AccountOverview({
     required this.name,
     required this.email,
+    this.firstName = '',
+    this.lastName = '',
+    this.areaCode = '',
+    this.nationalNumber = '',
+    this.mobile = '',
     this.userId,
     this.roles = const {},
     this.avatar,
@@ -14,12 +19,19 @@ class AccountOverview {
     this.passwordChangedMonthsAgo,
     this.pinStatus,
     this.biometricSignInEnabled = false,
-    this.notificationsEnabled = false,
+    this.notificationsEnabled = true,
     this.hasUnreadNotifications = false,
   });
-  const AccountOverview.guest() : this(name: '', email: '');
+  const AccountOverview.guest()
+    : this(name: '', email: '', notificationsEnabled: false);
 
-  final String name, email;
+  final String name,
+      firstName,
+      lastName,
+      email,
+      mobile,
+      areaCode,
+      nationalNumber;
   final int? userId;
   final Set<String> roles;
   final Uri? avatar;
@@ -35,7 +47,12 @@ class AccountOverview {
     bool? notifications,
   }) => AccountOverview(
     name: name,
+    firstName: firstName,
+    lastName: lastName,
+    areaCode: areaCode,
+    nationalNumber: nationalNumber,
     email: email,
+    mobile: mobile,
     userId: userId,
     roles: roles,
     avatar: avatar,

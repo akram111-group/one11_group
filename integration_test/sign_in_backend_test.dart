@@ -9,10 +9,12 @@ import 'package:one11_group/features/settings/presentation/blocs/settings/settin
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
 import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
+import 'package:one11_group/core/utils/biometric_utils.dart';
 import 'package:one11_group/features/auth/domain/entities/sign_in_result.dart';
 import 'package:one11_group/injection.dart';
 import 'package:one11_group/main.dart' as application;
 import 'package:one11_group/src/app.dart';
+import 'fixtures/biometric_fixture.dart';
 import 'fixtures/sign_in_fixture.dart';
 import 'fixtures/verification_fixture.dart';
 import 'fixtures/logout_http_fixture.dart';
@@ -191,6 +193,14 @@ void main() {
       await binding.takeScreenshot('visa-nationality-ios');
       await getIt<AppRouter>().maybePop();
       await tester.pumpAndSettle();
+      final originalBiometrics = getIt<BiometricUtils>();
+      final device = BiometricFixtureAuthenticator();
+      await getIt.unregister<BiometricUtils>();
+      getIt.registerSingleton<BiometricUtils>(BiometricUtils(device));
+      addTearDown(() async {
+        await getIt.unregister<BiometricUtils>();
+        getIt.registerSingleton<BiometricUtils>(originalBiometrics);
+      });
       unawaited(getIt<AppRouter>().push(const SaveBoxRoute()));
       await tester.pumpAndSettle();
       await enter('save-box-pin', '0000');
@@ -208,6 +218,11 @@ void main() {
       expect(find.text('document.pdf'), findsNothing);
       await tap('save-box-lock');
       await tap('save-box-reset');
+      expect(device.prompts, 1);
+      expect(
+        logoutHttp.requests.where((r) => r.uri.path == '/api/pin-reset'),
+        hasLength(1),
+      );
       expect(find.byKey(const ValueKey('save-box-pin')), findsOneWidget);
       expect(find.byKey(const ValueKey('save-box-upload')), findsNothing);
       final pinRequests = logoutHttp.requests

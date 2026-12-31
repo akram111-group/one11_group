@@ -4,12 +4,14 @@ import 'package:auto_route/auto_route.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
+import '../../../../core/utils/ext/device_confirmation_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../core/utils/media_picker_utils.dart';
 import '../../../../injection.dart';
@@ -127,11 +129,22 @@ class _SaveBoxViewState extends State<_SaveBoxView>
     super.dispose();
   }
 
-  Future<PlatformFile?> _pick() async {
-    if (_picking) return null;
+  Future<PlatformFile?> _pick(SaveBoxUploadSource source) async {
+    final generation = _generation;
+    if (_picking || !_current(generation)) return null;
     _picking = true;
     try {
-      return (await getIt<MediaPickerUtils>().pickFiles()).firstOrNull;
+      final picker = getIt<MediaPickerUtils>();
+      final file = switch (source) {
+        SaveBoxUploadSource.camera => await picker.pickDocumentImage(
+          ImageSource.camera,
+        ),
+        SaveBoxUploadSource.photos => await picker.pickDocumentImage(
+          ImageSource.gallery,
+        ),
+        SaveBoxUploadSource.file => (await picker.pickFiles()).firstOrNull,
+      };
+      return _current(generation) ? file : null;
     } finally {
       _picking = false;
     }
@@ -227,6 +240,10 @@ class _SaveBoxViewState extends State<_SaveBoxView>
     child: BlocConsumer<SaveBoxBloc, SaveBoxState>(
       listener: (context, state) {
         if (state is SaveBoxFileReady) unawaited(_export(state));
+        if (state is SaveBoxResetBlocked) {
+          final message = state.confirmation.resetMessage(context.l10n);
+          if (message != null) getIt<NavigationService>().showMessage(message);
+        }
         _pinEdited = false;
         if (state is SaveBoxFailure && state.data?.unlocked == true) {
           getIt<NavigationService>().showMessage(
@@ -270,7 +287,7 @@ class _SaveBoxViewState extends State<_SaveBoxView>
                       child: Semantics(
                         liveRegion: true,
                         child: Text(
-                          state is SaveBoxSuccessful && bloc.resettingPin
+                          state is SaveBoxResetEmailSent
                               ? l.save_box_reset_sent
                               : l.save_box_pin_hint,
                           style: boxHint(context),
@@ -283,7 +300,15 @@ class _SaveBoxViewState extends State<_SaveBoxView>
                         key: const ValueKey('save-box-reset'),
                         onPressed: busy
                             ? null
-                            : () => bloc.add(SaveBoxPinResetRequested()),
+                            : () {
+                                _focus.unfocus();
+                                bloc.add(
+                                  SaveBoxPinResetRequested(
+                                    reason: l.save_box_reset_reason,
+                                    sessionRevision: _revision,
+                                  ),
+                                );
+                              },
                         child: Text(
                           l.save_box_forgot_pin,
                           style: boxHint(context).copyWith(

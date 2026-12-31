@@ -144,7 +144,7 @@ void main() {
   }
 
   testWidgets(
-    'countries, city search and navigation lead to the correct property',
+    'inline country entry and navigation lead to the correct property',
     (tester) async {
       await open(tester);
       final spain = find.byKey(const ValueKey('property-country-spain'));
@@ -160,16 +160,23 @@ void main() {
       expect(spain, findsOneWidget);
       countries.jumpTo(0);
       await tester.pumpAndSettle();
-      await tap(tester, 'property-search');
-      expect(find.byKey(const ValueKey('property-choice-AF')), findsOneWidget);
-      await tester.enterText(find.byType(EditableText), 'Athens');
+      final field = find.byKey(const ValueKey('property-country-field'));
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.text('Enter country'), findsOneWidget);
+      await tester.enterText(field, 'Athens');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('No matching country'), findsOneWidget);
+      await tester.enterText(field, ' GreEcE ');
       await tester.pumpAndSettle();
       expect(
-        find.byKey(const ValueKey('property-choice-greece')),
+        find.byKey(const ValueKey('property-country-greece')),
         findsOneWidget,
       );
-      expect(find.byKey(const ValueKey('property-choice-uae')), findsNothing);
-      await tap(tester, 'property-choice-greece');
+      expect(find.byKey(const ValueKey('property-country-uae')), findsNothing);
+      await tester.testTextInput.receiveAction(TextInputAction.go);
+      await tester.pumpAndSettle();
       expect(
         find.byType(PropertyCard, skipOffstage: false).evaluate().length,
         lessThan(4),

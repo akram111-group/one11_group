@@ -1,15 +1,18 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
 import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
+import 'package:one11_group/core/utils/app_links/app_links_utils.dart';
 import 'package:one11_group/features/account/domain/entities/pin_reset_token.dart';
 import 'package:one11_group/features/account/presentation/screens/account_security_screen.dart';
 import 'package:one11_group/features/account/presentation/screens/safety_box_pin_screen.dart';
@@ -19,6 +22,16 @@ import '../integration_test/fixtures/account_security_fixture.dart';
 import '../integration_test/fixtures/account_fixture.dart';
 import '../integration_test/fixtures/sign_in_fixture.dart';
 import 'helpers/auth_harness.dart';
+
+class _EmailLinks implements AppLinksUtils {
+  _EmailLinks(this.initial);
+  final Uri? initial;
+  final events = StreamController<Uri>.broadcast();
+  @override
+  Future<Uri?> initialLink() async => initial;
+  @override
+  Stream<Uri> get links => events.stream;
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -176,6 +189,10 @@ void main() {
     'PIN change requires current PIN and matching confirmation, normalizes Arabic digits',
     (tester) async {
       final fixture = await open(tester, AccountSecurityAction.changePin);
+      expect(
+        find.byKey(const ValueKey('security-use-reset-link')),
+        findsNothing,
+      );
       expect(await enabled(tester), isFalse);
       await enter(tester, 'new_pin', '٠٠٤٢');
       await enter(tester, 'confirm_pin', '٠٠٤٢');
@@ -192,61 +209,227 @@ void main() {
       await enter(tester, 'old_pin', '٠٠١٢');
       await submit(tester);
       expect(fixture.pinCalls, 2);
+      expect(fixture.device.prompts, 0);
       expect(fixture.oldPin, '0012');
       expect(fixture.newPin, '0042');
       expect(tester.takeException(), isNull);
     },
   );
   testWidgets(
-    'reset never submits on open or invalid link; success offers new PIN creation',
+    'reset without an email token has no manual entry and cannot submit',
     (tester) async {
       final fixture = await open(tester, AccountSecurityAction.confirmPinReset);
       expect(fixture.resetCalls, 0);
       expect(await enabled(tester), isFalse);
-      await enter(
-        tester,
-        'security-reset-link',
-        'https://other.test/portal/profile?token=$resetToken',
+      expect(find.byKey(const ValueKey('security-reset-link')), findsNothing);
+      expect(fixture.device.prompts, 0);
+    },
+  );
+  testWidgets('confirming the emailed link opens new PIN creation', (
+    tester,
+  ) async {
+    final fixture = await open(
+      tester,
+      AccountSecurityAction.confirmPinReset,
+      token: PinResetToken(resetToken),
+    );
+    expect(fixture.resetCalls, 0);
+    expect(fixture.device.prompts, 0);
+    await submit(tester);
+    expect(fixture.device.prompts, 1);
+    expect(fixture.device.biometricOnlyRequested, isFalse);
+    expect(fixture.resetCalls, 1);
+    expect(fixture.resetToken, resetToken);
+    expect(find.byKey(const ValueKey('security-reset-link')), findsNothing);
+    expect(find.byType(SafetyBoxPinScreen), findsOneWidget);
+    expect(find.byKey(const ValueKey('pin-use-reset-link')), findsNothing);
+    await enter(tester, 'pin-new', '0042');
+    await enter(tester, 'pin-confirm', '0042');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    final save = find.byKey(const ValueKey('pin-save'));
+    if (save.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        save,
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const ValueKey('account-editor-scroll')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
-      expect(await enabled(tester), isFalse);
-      await enter(
+    }
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('account-screen')), findsOneWidget);
+    expect(find.byType(AccountSecurityScreen), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets(
+    'A device credential can confirm reset without enrolled biometrics',
+    (tester) async {
+      final fixture = await open(
         tester,
-        'security-reset-link',
-        'https://app111.mutant.ae/portal/profile?token=$resetToken',
+        AccountSecurityAction.confirmPinReset,
+        token: PinResetToken(resetToken),
       );
+      fixture.device.types = [];
+      fixture.device.error = const LocalAuthException(
+        code: LocalAuthExceptionCode.userCanceled,
+      );
+      await submit(tester);
+      expect(fixture.device.biometricOnlyRequested, isFalse);
       expect(fixture.resetCalls, 0);
+      fixture.device.error = null;
       await submit(tester);
       expect(fixture.resetCalls, 1);
       expect(fixture.resetToken, resetToken);
-      expect(find.byKey(const ValueKey('security-reset-link')), findsNothing);
-      await submit(tester);
-      expect(find.byType(SafetyBoxPinScreen), findsOneWidget);
-      await enter(tester, 'pin-new', '0042');
-      await enter(tester, 'pin-confirm', '0042');
-      FocusManager.instance.primaryFocus?.unfocus();
-      await tester.pumpAndSettle();
-      final save = find.byKey(const ValueKey('pin-save'));
-      if (save.evaluate().isEmpty) {
-        await tester.scrollUntilVisible(
-          save,
-          200,
-          scrollable: find
-              .descendant(
-                of: find.byKey(const ValueKey('account-editor-scroll')),
-                matching: find.byType(Scrollable),
-              )
-              .first,
-        );
-      }
-      await tester.ensureVisible(save);
-      await tester.pumpAndSettle();
-      await tester.tap(save);
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('account-screen')), findsOneWidget);
-      expect(find.byType(AccountSecurityScreen), findsNothing);
-      expect(tester.takeException(), isNull);
     },
   );
+  testWidgets(
+    'No screen lock still requires explicit email link verification',
+    (tester) async {
+      final fixture = await open(
+        tester,
+        AccountSecurityAction.confirmPinReset,
+        token: PinResetToken(resetToken),
+      );
+      fixture.device.error = const LocalAuthException(
+        code: LocalAuthExceptionCode.noCredentialsSet,
+      );
+      expect(fixture.device.prompts, 0);
+      expect(fixture.resetCalls, 0);
+      fixture.failure = const ServerFailure(
+        errorCode: ServerErrorCode.wrongInput,
+      );
+      await submit(tester);
+      expect(fixture.resetCalls, 1);
+      expect(fixture.resetToken, resetToken);
+      expect(await enabled(tester), isTrue);
+      fixture.failure = null;
+      await submit(tester);
+      expect(fixture.resetCalls, 2);
+      expect(find.byKey(const ValueKey('security-reset-link')), findsNothing);
+      expect(find.byType(SafetyBoxPinScreen), findsOneWidget);
+    },
+  );
+  testWidgets(
+    'Cancelled, failed or unavailable device checks never consume a reset link',
+    (tester) async {
+      final fixture = await open(
+        tester,
+        AccountSecurityAction.confirmPinReset,
+        token: PinResetToken(resetToken),
+      );
+      for (final code in [
+        LocalAuthExceptionCode.userCanceled,
+        LocalAuthExceptionCode.userRequestedFallback,
+        LocalAuthExceptionCode.systemCanceled,
+        LocalAuthExceptionCode.deviceError,
+        LocalAuthExceptionCode.timeout,
+        LocalAuthExceptionCode.unknownError,
+        LocalAuthExceptionCode.noBiometricHardware,
+        LocalAuthExceptionCode.noBiometricsEnrolled,
+        LocalAuthExceptionCode.temporaryLockout,
+        LocalAuthExceptionCode.biometricLockout,
+      ]) {
+        fixture.device.error = LocalAuthException(code: code);
+        await submit(tester);
+        expect(fixture.resetCalls, 0);
+        expect(await enabled(tester), isTrue);
+      }
+      fixture.device.error = null;
+      fixture.device.result = false;
+      await submit(tester);
+      expect(fixture.resetCalls, 0);
+      fixture.device.result = true;
+      fixture.failure = const ServerFailure(errorCode: ServerErrorCode.timeout);
+      await submit(tester);
+      expect(fixture.resetCalls, 1);
+      final prompts = fixture.device.prompts;
+      fixture.failure = null;
+      await submit(tester);
+      expect(fixture.device.prompts, prompts + 1);
+      expect(fixture.resetCalls, 2);
+      expect(fixture.resetToken, resetToken);
+    },
+  );
+  testWidgets(
+    'Changing accounts during a prompt discards even a successful scan',
+    (tester) async {
+      final fixture = await open(
+        tester,
+        AccountSecurityAction.confirmPinReset,
+        token: PinResetToken(resetToken),
+      );
+      final pending = Completer<void>();
+      fixture.device.pending = pending.future;
+      await reveal(tester);
+      final target = find.byKey(const ValueKey('security-submit'));
+      await tester.tap(target);
+      await tester.tap(target);
+      await tester.pump();
+      expect(fixture.device.prompts, 1);
+      expect(fixture.resetCalls, 0);
+      await getIt<AuthBloc>().signIn(
+        const SessionTokens(accessToken: 'other-fixture-session'),
+      );
+      pending.complete();
+      await tester.pumpAndSettle();
+      expect(fixture.resetCalls, 0);
+      expect(await enabled(tester), isTrue);
+    },
+  );
+  for (final cold in [true, false]) {
+    testWidgets(
+      'Email opens PIN recovery once on ${cold ? "cold" : "warm"} launch',
+      (tester) async {
+        final uri = Uri.https('app111.mutant.ae', '/portal/profile/', {
+          'token': resetToken,
+        });
+        final source = _EmailLinks(cold ? uri : null);
+        addTearDown(source.events.close);
+        late AccountSecurityFixture fixture;
+        await pumpAuthApp(
+          tester,
+          route: null,
+          afterInjection: () async {
+            fixture = await AccountSecurityFixture.install();
+            await AccountDesignFixture.install();
+            await getIt<AuthBloc>().signIn(
+              const SessionTokens(accessToken: 'signed-in-test'),
+            );
+            await getIt.unregister<AppLinksUtils>();
+            getIt.registerSingleton<AppLinksUtils>(source);
+          },
+        );
+        final router = getIt<AppRouter>();
+        if (!cold) {
+          source.events.add(uri.replace(host: 'app.111group.ae'));
+          source.events.add(Uri.https('app111.mutant.ae', '/portal/profile/'));
+          await tester.pumpAndSettle();
+          expect(router.current.name, isNot(AccountSecurityRoute.name));
+        }
+        source.events.add(uri);
+        source.events.add(uri);
+        await tester.pumpAndSettle();
+        expect(
+          router.stack.where((page) => page.name == AccountSecurityRoute.name),
+          hasLength(1),
+        );
+        expect(field('security-reset-link'), findsNothing);
+        expect(fixture.resetCalls, 0);
+        expect(fixture.device.prompts, 0);
+        await submit(tester);
+        expect(fixture.resetToken, resetToken);
+        expect(fixture.resetCalls, 1);
+        expect(find.byType(SafetyBoxPinScreen), findsOneWidget);
+      },
+    );
+  }
   testWidgets('reset link survives sign in and is not executed automatically', (
     tester,
   ) async {
@@ -282,11 +465,14 @@ void main() {
     await tester.tap(target);
     await tester.pumpAndSettle();
     expect(getIt<AppRouter>().current.name, AccountSecurityRoute.name);
-    expect(
-      tester.widget<EditableText>(field('security-reset-link')).controller.text,
-      resetToken,
-    );
+    expect(field('security-reset-link'), findsNothing);
     expect(fixture.resetCalls, 0);
+    expect(fixture.device.prompts, 0);
+    await submit(tester);
+    expect(fixture.device.prompts, 1);
+    expect(fixture.resetCalls, 1);
+    expect(fixture.resetToken, resetToken);
+    expect(find.byType(SafetyBoxPinScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   for (final action in AccountSecurityAction.values) {

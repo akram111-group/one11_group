@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/data/utils/configuration.dart';
 import 'package:one11_group/core/data/utils/network/interceptor/auth_interceptor.dart';
@@ -77,6 +78,7 @@ void main() {
   late AccountRepositoryImpl repository;
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({});
     storage = TokenStorage(const FlutterSecureStorage());
     auth = AuthBloc(storage: storage);
     await auth.signIn(const SessionTokens(accessToken: 'profile-test-token'));
@@ -92,6 +94,7 @@ void main() {
       ProfileRemoteDataSource(dio, Config()),
       Config(),
       auth,
+      await SharedPreferences.getInstance(),
     );
   });
   tearDown(() async {
@@ -131,6 +134,25 @@ void main() {
     },
   );
 
+  test(
+    'notification preference defaults on and retains opt-out per account',
+    () async {
+      Future<bool> enabled() async => (await repository.getOverview())
+          .getOrElse(() => fail('profile'))
+          .notificationsEnabled;
+      expect(await enabled(), isTrue);
+      expect(
+        (await repository.updatePreferences(notifications: false)).isRight(),
+        isTrue,
+      );
+      expect(await enabled(), isFalse);
+      adapter.profile['id'] = 102;
+      expect(await enabled(), isTrue);
+      adapter.profile['id'] = 101;
+      expect(await enabled(), isFalse);
+      expect(adapter.requests.every((r) => r.method == 'GET'), isTrue);
+    },
+  );
   test('a new session never joins a pending profile request', () async {
     adapter.wait = Completer<void>();
     final first = repository.getOverview();
@@ -176,6 +198,28 @@ void main() {
       expect(profile.nationalNumber, '0501234567');
       expect(profile.dateOfBirth, isNull);
       expect(profile.country, DialingCountry.uae);
+    },
+  );
+  test(
+    'Account contact fields are independent of the profile editor country list',
+    () async {
+      for (final row in <(Object?, Object?, String)>[
+        (null, '0501234567', '0501234567'),
+        ('962', '0791234567', '+962791234567'),
+        (971, 501234567, '+971501234567'),
+        ('+971', '971501234567', '+971501234567'),
+        ('971', '+971 50 123 4567', '+971501234567'),
+        ('971', null, ''),
+      ]) {
+        adapter.profile['areaCode'] = row.$1;
+        adapter.profile['mobile'] = row.$2;
+        final profile = (await repository.getOverview()).getOrElse(
+          () => fail('profile'),
+        );
+        expect(profile.firstName, 'Sample');
+        expect(profile.email, 'client@example.com');
+        expect(profile.mobile, row.$3);
+      }
     },
   );
   test(

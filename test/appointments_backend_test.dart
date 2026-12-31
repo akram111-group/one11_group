@@ -40,7 +40,7 @@ void main() {
       .first;
 
   test(
-    'one authenticated GET serves concurrent views and UAE dates across UTC midnight',
+    'one authenticated GET per feed serves concurrent views and UAE dates across UTC midnight',
     () async {
       api.events.add(
         AppointmentsBackendFixture.event(id: 22, start: '2027-03-02 00:05:00'),
@@ -53,11 +53,115 @@ void main() {
       expect(second.startsAtUtc, DateTime.utc(2027, 3, 1, 20, 5));
       expect(second.displayStart.day, 2);
       expect((await list).toOption().toNullable(), hasLength(2));
-      expect(requests.single.path, 'calendar');
-      expect(requests.single.method, 'GET');
-      expect(requests.single.queryParameters, isEmpty);
-      expect(requests.single.headers['Authorization'], startsWith('Bearer '));
-      expect(requests.single.headers['Accept'], 'application/json');
+      expect(
+        requests.map((r) => r.path),
+        unorderedEquals(['calendar', 'all-applications-appointment']),
+      );
+      for (final request in requests) {
+        expect(request.method, 'GET');
+        expect(request.queryParameters, isEmpty);
+        expect(request.headers['Authorization'], startsWith('Bearer '));
+        expect(request.headers['Accept'], 'application/json');
+      }
+    },
+  );
+
+  test(
+    'direct request is visible once on its UAE day, list and details without a second lookup',
+    () async {
+      api.directRows = [
+        AppointmentsBackendFixture.direct(),
+        AppointmentsBackendFixture.direct()..['id'] = '62',
+        AppointmentsBackendFixture.direct(id: 21),
+        AppointmentsBackendFixture.direct(id: 63)..['application_id'] = 31,
+      ];
+      final day = DateTime.utc(2027, 3, 2);
+      final month = (await repo.getMonth(day)).toOption().toNullable()!;
+      expect(month.days, {1, 2});
+      expect(month.partial, isFalse);
+      final list = (await repo.getList()).toOption().toNullable()!;
+      expect(list.map((item) => item.id), ['21', '62']);
+      expect(list.first.mainId, '10001');
+      final event = (await repo.getDay(day)).toOption().toNullable()!.single;
+      expect(event.startsAtUtc, DateTime.utc(2027, 3, 2, 11, 25));
+      expect(event.status, 'pending');
+      expect(event.format, AppointmentFormat.videoCall);
+      expect(
+        (await repo.getDetails(event)).toOption().toNullable(),
+        same(event),
+      );
+      expect(requests, hasLength(2));
+      api.directRows.first['status'] = 'approved';
+      api.directRows = [api.directRows.first];
+      expect(
+        (await repo.getList(
+          refresh: true,
+        )).toOption().toNullable()!.last.status,
+        'approved',
+      );
+    },
+  );
+
+  test('staff never request the client payload', () async {
+    fixture.session.account.overview = const AccountOverview(
+      name: 'Staff',
+      email: '',
+      userId: 101,
+      roles: {'Manager'},
+    );
+    expect((await first()).id, '21');
+    expect(requests.single.path, 'calendar');
+  });
+
+  test(
+    'unexpected client, foreign and malformed records never leak into either view',
+    () async {
+      final day = DateTime.utc(2027, 3, 2);
+      api.clientId = 102;
+      api.directRows = [AppointmentsBackendFixture.direct()];
+      expect((await first()).id, '21');
+      expect((await repo.getDay(day)).toOption().toNullable(), isEmpty);
+      api.clientId = 101;
+      api.directRows.addAll([
+        AppointmentsBackendFixture.direct(id: 71)..['user_id'] = 102,
+        AppointmentsBackendFixture.direct(id: 72)..['date'] = '2027-02-30',
+      ]);
+      final month = (await repo.getMonth(
+        day,
+        refresh: true,
+      )).toOption().toNullable()!;
+      expect(month.partial, isTrue);
+      expect(
+        (await repo.getList()).toOption().toNullable()!.map(
+          (event) => event.id,
+        ),
+        ['21', '62'],
+      );
+    },
+  );
+
+  test(
+    'direct feed failures keep calendar records and recover on refresh',
+    () async {
+      final day = DateTime.utc(2027, 3, 2);
+      api.directStatus = 503;
+      expect(
+        (await repo.getMonth(day)).toOption().toNullable()!.partial,
+        isTrue,
+      );
+      expect((await first()).id, '21');
+      api.directStatus = 200;
+      api.directRows = [AppointmentsBackendFixture.direct()];
+      expect(
+        (await repo.getMonth(
+          day,
+          refresh: true,
+        )).toOption().toNullable()!.partial,
+        isFalse,
+      );
+      expect((await repo.getDay(day)).toOption().toNullable()!.single.id, '62');
+      api.directStatus = 403;
+      expect((await repo.getList(refresh: true)).isLeft(), isTrue);
     },
   );
 
@@ -132,7 +236,7 @@ void main() {
         utcOffsetMinutes: 240,
       );
       expect((await repo.getDetails(other)).isLeft(), isTrue);
-      expect(requests, hasLength(1));
+      expect(requests, hasLength(2));
     },
   );
 
@@ -195,7 +299,7 @@ void main() {
       await pumpEventQueue();
       bloc.add(AppointmentsMonthChanged(-1));
       await pumpEventQueue();
-      expect(requests, hasLength(1));
+      expect(requests, hasLength(2));
       api.events = [AppointmentsBackendFixture.event(id: 45)];
       bloc.add(AppointmentsRefreshRequested());
       await pumpEventQueue();
@@ -213,7 +317,7 @@ void main() {
       expect(bloc.state.calendar.data!.days, isEmpty);
       expect(bloc.state.day.data, isEmpty);
       expect(bloc.state.list.data, isEmpty);
-      expect(requests, hasLength(4));
+      expect(requests, hasLength(8));
     },
   );
 
@@ -238,7 +342,7 @@ void main() {
       expect(bloc.state.day.data, isNull);
       expect(bloc.state.calendar.data, isNull);
       expect((await bloc.details(event)).isLeft(), isTrue);
-      expect(requests, hasLength(1));
+      expect(requests, hasLength(2));
     },
   );
 
@@ -262,7 +366,7 @@ void main() {
       expect((await repo.getDetails(event)).isLeft(), isTrue);
       expect(fixture.session.auth.state, AuthStatus.unauthenticated);
       await repo.getDetails(event);
-      expect(requests, hasLength(2));
+      expect(requests, hasLength(3));
     },
   );
 
@@ -289,7 +393,7 @@ void main() {
         (await getIt<AppointmentsRepository>().getDetails(event)).isLeft(),
         isTrue,
       );
-      expect(requests, hasLength(2));
+      expect(requests, hasLength(3));
     },
   );
 }

@@ -76,6 +76,33 @@ abstract final class AppointmentModel {
     return (_text(value['en_name']), _text(value['ar_name']));
   }
 
+  static AppointmentFormat? _format(Object? type) =>
+      switch (type is String ? type.trim().toLowerCase() : null) {
+        'virtual' => AppointmentFormat.videoCall,
+        'physical' => AppointmentFormat.officeVisit,
+        'phone' => AppointmentFormat.phoneCall,
+        _ => null,
+      };
+
+  static (String, int?) _agent(Map row) {
+    final user = row['company_user'];
+    if (user is! Map || user['name'] is! String) return ('', null);
+    final name = _text(user['name']);
+    if (name.isEmpty) return ('', null);
+    final rawId = user['id'] ?? row['company_id'];
+    if (rawId == null) return (name, null);
+    try {
+      final id = _id(rawId);
+      if (row['company_id'] != null && _id(row['company_id']) != id) {
+        return ('', null);
+      }
+      return (name, id);
+    } on FormatException {
+      // A display name alone is insufficient for a reschedule request.
+      return (name, null);
+    }
+  }
+
   static List<Appointment> calendar(Object? data) {
     if (data is! List) throw const FormatException('Invalid calendar');
     final events = <Appointment>[];
@@ -94,9 +121,12 @@ abstract final class AppointmentModel {
           ? _reference(row['appSubId'])
           : null;
       final (name, ar) = _service(row['service']);
+      final (advisor, _) = _agent(row);
       events.add(
         Appointment(
           id: id.toString(),
+          advisor: advisor,
+          format: _format(row['type']),
           mainId: main,
           subId: sub,
           title: name.isEmpty ? ar : name,
@@ -108,6 +138,55 @@ abstract final class AppointmentModel {
       );
     }
     return List.unmodifiable(events);
+  }
+
+  /// The client payload also contains nested applications and user profiles.
+  /// Only its top-level, client-owned appointments belong in the direct feed.
+  static ({List<Appointment> items, bool partial}) withDirect(
+    List<Appointment> calendar,
+    Object? data,
+    int clientId,
+  ) {
+    if (data is! Map ||
+        _id(data['id']) != clientId ||
+        data['appointments'] is! List) {
+      throw const FormatException('Invalid client appointment feed');
+    }
+    final events = {for (final event in calendar) event.id: event};
+    var partial = false;
+    for (final row in data['appointments'] as List) {
+      try {
+        if (row is! Map || _id(row['user_id']) != clientId) {
+          partial = true;
+          continue;
+        }
+        if (row['application_id'] != null) continue;
+        final id = _id(row['id']).toString();
+        final existing = events[id];
+        // A linked calendar event is authoritative for its application reference.
+        if (existing?.linked == true) continue;
+        final (name, ar) = _service(row['service']);
+        final (agent, _) = _agent(row);
+        final status = _text(row['status']);
+        events[id] = Appointment(
+          id: id,
+          title: name.isNotEmpty ? name : existing?.title ?? ar,
+          arabicTitle: ar.isNotEmpty ? ar : existing?.arabicTitle ?? '',
+          startsAtUtc: _start('${_text(row['date'])} ${_text(row['time'])}'),
+          utcOffsetMinutes: AppointmentDates.officeOffset.inMinutes,
+          format: _format(row['type']) ?? existing?.format,
+          advisor: agent.isNotEmpty ? agent : existing?.advisor ?? '',
+          status: status.isNotEmpty ? status : existing?.status ?? '',
+        );
+      } on FormatException {
+        // One malformed request must not hide other valid appointments.
+        partial = true;
+      }
+    }
+    return (
+      items: List<Appointment>.unmodifiable(events.values),
+      partial: partial,
+    );
   }
 
   static Appointment? details(Object? data, Appointment event) {
@@ -128,11 +207,12 @@ abstract final class AppointmentModel {
       throw const FormatException('Appointment mismatch');
     }
     final (name, ar) = _service(data['service']);
-    final user = row['company_user'];
-    final advisor = user is Map ? _text(user['name']) : '';
+    final (advisor, advisorId) = _agent(row);
     final status = _text(row['status']);
     return Appointment(
       id: event.id,
+      advisorId: advisorId,
+      format: _format(row['type']) ?? event.format,
       applicationId: data['id'] == null ? null : _id(data['id']),
       mainId: event.mainId,
       subId: event.subId,

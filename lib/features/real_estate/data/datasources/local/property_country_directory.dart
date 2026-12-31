@@ -6,7 +6,7 @@ import '../../../../../core/data/utils/api_fields.dart';
 import '../../../domain/entities/property.dart';
 
 /// The public Real Estate catalogue only includes markets with inventory.
-/// Search can also select a country that has no listings yet.
+/// Country entry also supports countries that have no listings yet.
 abstract final class PropertyCountryDirectory {
   static final _english = CountryLocalizations(const Locale('en'));
   static final _arabic = CountryLocalizations(const Locale('ar'));
@@ -53,11 +53,10 @@ abstract final class PropertyCountryDirectory {
     return byCode.values.toList();
   }
 
-  static Iterable<String> searchTerms(PropertyCountry country) => [
+  static Iterable<String> countryNames(PropertyCountry country) => [
     country.name.english,
     country.name.arabic,
     country.id,
-    ...country.searchTerms,
     ...?_countries[country.id.toUpperCase()]?.searchTerms,
   ];
 }

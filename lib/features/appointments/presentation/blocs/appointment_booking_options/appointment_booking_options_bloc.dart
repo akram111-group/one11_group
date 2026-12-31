@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../../../core/domain/entities/failures.dart';
+import '../../../../account/domain/entities/account_overview.dart';
 import '../../../../applications/domain/entities/application.dart';
 import '../../../domain/entities/appointment.dart';
 import '../../../domain/repositories/appointment_booking_repository.dart';
@@ -28,6 +29,15 @@ class AppointmentBookingOptionsBloc
   ) async {
     final revision = ++_requestRevision;
     emit(AppointmentBookingOptionsLoading(state.data));
+    if (event.direct) {
+      final profile = await appointmentBookingRepository.client();
+      if (isClosed || emit.isDone || revision != _requestRevision) return;
+      profile.fold(
+        (failure) => emit(AppointmentBookingOptionsFailure(failure)),
+        (client) => emit(AppointmentBookingDirectReady(client)),
+      );
+      return;
+    }
     final result = await appointmentBookingRepository.options(
       original: event.original,
     );

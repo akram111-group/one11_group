@@ -40,12 +40,12 @@ class _HomeScreenState extends State<HomeScreen> {
     controller: _homeScroll,
     child: AutoTabsRouter(
       homeIndex: 0,
-      routes: const [
-        HomeOverviewRoute(),
-        ServicesRoute(),
-        ApplicationsRoute(),
+      routes: [
+        const HomeOverviewRoute(),
+        const ServicesRoute(),
+        const ApplicationsRoute(),
         AppointmentsRoute(),
-        AccountRoute(),
+        const AccountRoute(),
       ],
       builder: (context, child) {
         final router = AutoTabsRouter.of(context);

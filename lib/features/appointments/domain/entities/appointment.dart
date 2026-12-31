@@ -1,4 +1,4 @@
-enum AppointmentFormat { videoCall, officeVisit }
+enum AppointmentFormat { videoCall, officeVisit, phoneCall }
 
 class Appointment {
   const Appointment({
@@ -10,6 +10,7 @@ class Appointment {
     this.format,
     this.advisor = '',
     this.arabicAdvisor = '',
+    this.advisorId,
     this.applicationId,
     this.mainId,
     this.subId,
@@ -19,6 +20,9 @@ class Appointment {
   final DateTime startsAtUtc;
   final int utcOffsetMinutes;
   final AppointmentFormat? format;
+  final int? advisorId;
+  bool get canRequestSameAgent =>
+      (advisorId ?? 0) > 0 && advisor.trim().isNotEmpty;
   // Only the details response supplies the application database key.
   final int? applicationId;
   // Public references may be prefixed codes, unlike the numeric database key.
@@ -49,11 +53,15 @@ class Appointment {
 }
 
 class AppointmentMonth {
-  AppointmentMonth({required DateTime month, required Set<int> days})
-    : month = AppointmentDates.month(month),
-      days = Set.unmodifiable(days);
+  AppointmentMonth({
+    required DateTime month,
+    required Set<int> days,
+    this.partial = false,
+  }) : month = AppointmentDates.month(month),
+       days = Set.unmodifiable(days);
   final DateTime month;
   final Set<int> days;
+  final bool partial;
 }
 
 abstract final class AppointmentDates {

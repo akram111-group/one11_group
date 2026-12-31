@@ -29,7 +29,7 @@ class AppointmentBookingBloc
     if (isClosed || emit.isDone) return;
     result.fold(
       (failure) => emit(AppointmentBookingFailure(failure)),
-      (data) => emit(AppointmentBookingSuccessful(data, event.request.day)),
+      (data) => emit(AppointmentBookingSuccessful(data, event.request)),
     );
   }
 }

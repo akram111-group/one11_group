@@ -26,13 +26,17 @@ String taskReviewText(BuildContext context, TaskReview state) {
   };
 }
 
+enum ApplicationPanelContent { documentsAndUploads, documents, tasks }
+
 class ApplicationDocumentsPanel extends StatefulWidget {
   const ApplicationDocumentsPanel({
     required this.item,
     required this.refresh,
+    this.content = ApplicationPanelContent.documentsAndUploads,
     super.key,
   });
   final ApplicationRecord item;
+  final ApplicationPanelContent content;
   final Future<void> Function() refresh;
 
   @override
@@ -182,16 +186,26 @@ class _ApplicationDocumentsPanelState extends State<ApplicationDocumentsPanel> {
     final item = widget.item;
     final l = context.l10n;
     final rtl = ApplicationsStyles.rtl(context);
+    final tasksOnly = widget.content == ApplicationPanelContent.tasks;
     final requests = item.stages
         .expand((stage) => stage.tasks)
-        .where((q) => q.acceptsFile);
+        .where(
+          (q) =>
+              tasksOnly ||
+              (widget.content == ApplicationPanelContent.documentsAndUploads &&
+                  q.acceptsFile),
+        );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (_busy && !_confirming) const LinearProgressIndicator(),
         _ItemsPanel(
-          title: l.applications_documents,
-          empty: l.applications_documents_empty,
+          title: tasksOnly ? l.applications_tasks : l.applications_documents,
+          empty: tasksOnly
+              ? (item.progressUnavailable
+                    ? l.intake_progress_error
+                    : l.applications_tasks_empty)
+              : l.applications_documents_empty,
           children: [
             for (final q in requests)
               Column(
@@ -201,59 +215,61 @@ class _ApplicationDocumentsPanelState extends State<ApplicationDocumentsPanel> {
                     title: q.label(rtl).isEmpty ? l.intake_task : q.label(rtl),
                     lines: [
                       taskReviewText(context, q.review),
-                      l.intake_file_help,
+                      if (q.acceptsFile) l.intake_file_help,
                     ],
                   ),
-                  OutlinedButton(
-                    key: ValueKey('application-upload-${q.id}'),
-                    onPressed: _busy ? null : () => _upload(task: q),
-                    child: Text(l.intake_upload),
-                  ),
+                  if (q.acceptsFile)
+                    OutlinedButton(
+                      key: ValueKey('application-upload-${q.id}'),
+                      onPressed: _busy ? null : () => _upload(task: q),
+                      child: Text(l.intake_upload),
+                    ),
                 ],
               ),
-            for (final doc in item.documents)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _Entry(
-                    title: doc.transfer
-                        ? l.app_transfer
-                        : doc.filename.isEmpty
-                        ? l.applications_document
-                        : doc.filename,
-                    lines: [
-                      switch (doc.review) {
-                        DocumentReview.pending => l.appointments_pending,
-                        DocumentReview.approved => l.app_status_approved,
-                        DocumentReview.rejected => l.appointments_rejected,
-                        DocumentReview.originalRequired =>
-                          l.applications_original_required,
-                        DocumentReview.unknown => l.app_status_unknown,
-                      },
-                      if (doc.comment.isNotEmpty) doc.comment,
-                    ],
-                  ),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      if (doc.storagePath != null)
-                        TextButton(
-                          key: ValueKey('application-download-${doc.id}'),
-                          onPressed: _busy ? null : () => _download(doc),
-                          child: Text(l.intake_download),
-                        ),
-                      if (doc.canReplace && !doc.transfer)
-                        TextButton(
-                          key: ValueKey('application-replace-${doc.id}'),
-                          onPressed: _busy
-                              ? null
-                              : () => _upload(document: doc),
-                          child: Text(l.intake_replace),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
+            if (!tasksOnly)
+              for (final doc in item.documents)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _Entry(
+                      title: doc.transfer
+                          ? l.app_transfer
+                          : doc.filename.isEmpty
+                          ? l.applications_document
+                          : doc.filename,
+                      lines: [
+                        switch (doc.review) {
+                          DocumentReview.pending => l.appointments_pending,
+                          DocumentReview.approved => l.app_status_approved,
+                          DocumentReview.rejected => l.appointments_rejected,
+                          DocumentReview.originalRequired =>
+                            l.applications_original_required,
+                          DocumentReview.unknown => l.app_status_unknown,
+                        },
+                        if (doc.comment.isNotEmpty) doc.comment,
+                      ],
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        if (doc.storagePath != null)
+                          TextButton(
+                            key: ValueKey('application-download-${doc.id}'),
+                            onPressed: _busy ? null : () => _download(doc),
+                            child: Text(l.intake_download),
+                          ),
+                        if (doc.canReplace && !doc.transfer)
+                          TextButton(
+                            key: ValueKey('application-replace-${doc.id}'),
+                            onPressed: _busy
+                                ? null
+                                : () => _upload(document: doc),
+                            child: Text(l.intake_replace),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
           ],
         ),
       ],

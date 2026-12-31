@@ -6,6 +6,10 @@ sealed class AppointmentBookingOptionsEvent {
 
 final class AppointmentBookingOptionsFetchRequested
     extends AppointmentBookingOptionsEvent {
-  const AppointmentBookingOptionsFetchRequested({required this.original});
+  const AppointmentBookingOptionsFetchRequested({
+    required this.original,
+    this.direct = false,
+  });
+  final bool direct;
   final Appointment? original;
 }

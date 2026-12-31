@@ -15,7 +15,9 @@ abstract interface class AccountRepository {
     PersonalDetails details, {
     ProfilePhotoUpload? photo,
   });
-  Future<Either<Failure, AccountOverview>> getOverview();
+  Future<Either<Failure, AccountOverview>> getOverview({
+    bool reuseRecent = false,
+  });
   Future<Either<Failure, AccountOverview>> updatePreferences({
     bool? biometricSignIn,
     bool? notifications,

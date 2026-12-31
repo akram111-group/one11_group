@@ -18,6 +18,7 @@ import '../../domain/entities/calculator_applicant.dart';
 import '../../domain/entities/calculator_household.dart';
 import '../blocs/calculator_household/calculator_household_bloc.dart';
 import '../widgets/calculator_family_counter.dart';
+import '../widgets/calculator_nationality_field.dart';
 import '../widgets/calculator_scaffold.dart';
 import '../widgets/calculator_styles.dart';
 
@@ -25,12 +26,14 @@ import '../widgets/calculator_styles.dart';
 class CalculatorHouseholdScreen extends StatefulWidget {
   const CalculatorHouseholdScreen({
     required this.applicant,
+    required this.nationalities,
     this.initialDraft,
     this.onDraftChanged,
     this.onEstimate,
     super.key,
   });
   final CalculatorApplicantDetails applicant;
+  final List<CalculatorNationality> nationalities;
   final CalculatorHouseholdDraft? initialDraft;
   final ValueChanged<CalculatorHouseholdDraft>? onDraftChanged;
   final ValueChanged<CalculatorEstimateRequest>? onEstimate;
@@ -154,11 +157,25 @@ class _CalculatorHouseholdScreenState extends State<CalculatorHouseholdScreen> {
                           _RelativeFields(
                             key: ValueKey((member, i)),
                             index: i,
+                            nationalities: widget.nationalities,
                             details:
                                 data.draft.details[(member, i)] ??
                                 RelativeDetails(member),
                             bloc: bloc,
                           ),
+                    if (data.options.requiresDetails &&
+                        data.draft.members.any((m) => !m.sameNationality))
+                      Padding(
+                        padding: EdgeInsets.only(top: 12.0.hMax),
+                        child: Text(
+                          context.l10n.calculator_nationality_note,
+                          style: CalculatorStyles.text(
+                            context,
+                            AppTypography.calculatorProgrammeDescription,
+                            color: context.colors.secondaryText,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
         );
@@ -171,10 +188,12 @@ class _RelativeFields extends StatelessWidget {
   const _RelativeFields({
     required super.key,
     required this.index,
+    required this.nationalities,
     required this.details,
     required this.bloc,
   });
   final int index;
+  final List<CalculatorNationality> nationalities;
   final RelativeDetails details;
   final CalculatorHouseholdBloc bloc;
   @override
@@ -184,8 +203,14 @@ class _RelativeFields extends StatelessWidget {
     final child =
         group == CalculatorFamilyMember.childUnder18 ||
         group == CalculatorFamilyMember.childAdult;
-    void edit({String? age, String? relation}) {
+    void edit({
+      String? age,
+      String? relation,
+      bool? sameNationality,
+      CalculatorNationality? nationality,
+    }) {
       final current = bloc.state.data!.draft.details[(group, index)] ?? details;
+      final same = sameNationality ?? current.sameNationality;
       bloc.add(
         CalculatorHouseholdMemberEdited(
           group,
@@ -194,6 +219,8 @@ class _RelativeFields extends StatelessWidget {
             group,
             age: age == null ? current.age : int.tryParse(age),
             childRelation: relation ?? current.childRelation,
+            sameNationality: same,
+            nationality: same ? null : nationality ?? current.nationality,
           ),
         ),
       );
@@ -259,6 +286,33 @@ class _RelativeFields extends StatelessWidget {
             ),
             onChanged: (v) => edit(age: v),
           ),
+          CheckboxListTile(
+            key: ValueKey('family-${group.name}-$index-same'),
+            value: details.sameNationality,
+            onChanged: (value) => edit(sameNationality: value),
+            controlAffinity: ListTileControlAffinity.leading,
+            activeColor: context.colors.gold500,
+            checkColor: context.colors.brown950,
+            checkboxShape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(5),
+            ),
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: Text(
+              t.calculator_same_nationality,
+              style: CalculatorStyles.text(
+                context,
+                AppTypography.calculatorFamilySummary,
+              ),
+            ),
+          ),
+          if (!details.sameNationality)
+            CalculatorNationalityField(
+              fieldId: 'family-${group.name}-$index-nationality',
+              nationalities: nationalities,
+              selected: details.nationality,
+              onSelected: (choice) => edit(nationality: choice),
+            ),
         ],
       ),
     );

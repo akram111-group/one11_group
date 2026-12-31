@@ -16,9 +16,11 @@ class CalculatorResultScaffold extends StatelessWidget {
     required this.onClose,
     required this.onRestart,
     required this.onConsultation,
+    this.shareButton,
     super.key,
   });
   final Widget body;
+  final Widget? shareButton;
   final VoidCallback onBack, onClose, onRestart;
   final VoidCallback? onConsultation;
   @override
@@ -183,6 +185,10 @@ class CalculatorResultScaffold extends StatelessWidget {
                                   ),
                                 ),
                               ),
+                              if (shareButton != null) ...[
+                                SizedBox(height: 12.0.hMax),
+                                shareButton!,
+                              ],
                               TextButton(
                                 key: const ValueKey('calculator-restart'),
                                 onPressed: onRestart,

@@ -14,8 +14,10 @@ class ProgrammeCost {
     this.arabicName,
     this.cost,
     this.lines,
-    this.arabicLines,
-  );
+    this.arabicLines, {
+    this.typeId,
+  });
+  final int? typeId;
   final String name, arabicName, cost;
   final List<String> lines, arabicLines;
 }

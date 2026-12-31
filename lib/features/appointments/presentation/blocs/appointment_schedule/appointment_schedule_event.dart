@@ -13,3 +13,7 @@ final class ScheduleSubmitRequested extends AppointmentScheduleEvent {
   final ScheduleRequest request;
   final ApplicationFile? document;
 }
+
+final class ScheduleServicesRequested extends AppointmentScheduleEvent {
+  const ScheduleServicesRequested();
+}

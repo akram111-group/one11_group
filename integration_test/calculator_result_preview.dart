@@ -20,7 +20,10 @@ Future<void> main() async {
     const HomeRoute(),
     CalculatorRoute(),
     CalculatorApplicantRoute(programme: applicant.programme),
-    CalculatorHouseholdRoute(applicant: applicant),
+    CalculatorHouseholdRoute(
+      applicant: applicant,
+      nationalities: CalculatorApplicantDesignContent.read().nationalities,
+    ),
     CalculatorResultRoute(
       request: CalculatorEstimateRequest(
         applicant: applicant,

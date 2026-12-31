@@ -10,6 +10,6 @@ Future<void> main() async {
   await installDesignAppointments();
   await WidgetsBinding.instance.endOfFrame;
   getIt<AppRouter>().replaceAll([
-    const HomeRoute(children: [AppointmentsRoute()]),
+    HomeRoute(children: [AppointmentsRoute()]),
   ]);
 }

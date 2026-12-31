@@ -53,10 +53,12 @@ tokens are written to preferences or secure storage.
 
 ## Emailed reset links
 
-“Have a PIN reset link?” is available in PIN setup/change. Paste the emailed
-`https://app111.mutant.ae/portal/profile?token=...` link or its opaque token.
-The parser accepts only the configured HTTPS origin and exact `/portal/profile`
-path, or `one11group://pin-reset?token=...`. Tokens must be 60 ASCII alphanumeric
+Tap “Forgot PIN?” on the locked Safety Box, then open the emailed link
+(`https://app111.mutant.ae/portal/profile/?token=...` in development).
+There is no manual entry for links or tokens.
+The parser accepts only the configured HTTPS origin and `/portal/profile`
+with or without the final slash, or `one11group://pin-reset?token=...`.
+Tokens must be 60 ASCII alphanumeric
 characters, matching the supplied reset-link contract. Empty, malformed,
 duplicate-token, credential-bearing, fragment and foreign-origin URLs are
 rejected before a request. The missing-token API variant is never called.
@@ -64,20 +66,43 @@ rejected before a request. The missing-token API variant is never called.
 Opening a link only presents a confirmation screen. The user must sign in if
 needed, then explicitly confirm using the link emailed to that account. Login
 and OTP return to the same screen without automatically submitting the token.
-Successful reset clears the input and offers “Create new PIN”, which opens the
-existing guarded setup flow. Completing setup then rebuilds the Account stack
+Forgot PIN requests system authentication before the app requests an email.
+Confirm PIN reset verifies again before consuming the link, even when the user
+arrives directly from a link. Both accept biometrics or the device passcode,
+PIN or pattern. This is independent of biometric sign-in.
+Only an explicit `noCredentialsSet` response permits email-only verification.
+Missing biometric hardware or enrollment alone does not imply an unlocked
+device. Cancellation, failed verification, lockout and unexpected errors leave
+the server token unused. Every retry checks the device again.
+The app checks the signed-in session revision before and after the prompt and
+binds the verification request to that session. Requesting the email, changing
+a known PIN and creating a first PIN are separate operations.
+After explicit confirmation and a successful profile check, the app opens
+the guarded new PIN form. Completing setup rebuilds the Account stack
 with fresh profile data and removes the reset/credential forms from history.
 
 The `one11group` scheme is registered for iOS and Android. AppLinks handles cold
 and warm link delivery and suppresses duplicate delivery while a reset screen
 opened from a link is active. Link values are not logged or persisted.
 
-The backend currently emails an HTTPS web link. Tapping that link directly into
-the mobile app still needs approved iOS Associated Domains/Android App Links and
-server-hosted association files, or an agreed backend email-link change. Those
-external domain settings have not been fabricated. Pasting the existing email
-link works without that deployment. URI scheme verification is a simulator
-check, not proof that production HTTPS app associations are deployed.
+### Development domain deployment
+
+The dev flavor declares iOS Universal Links and Android App Links for
+`app111.mutant.ae`. Staging and production do not claim this domain.
+Serve the two [development files](pin-reset-links/dev/) directly under
+`https://app111.mutant.ae/.well-known/` using their exact names. Both need
+HTTP 200, `Content-Type: application/json`, no redirect, no authentication
+and no Vue fallback. Keep the email URL on that host without a tracking redirect.
+The Android fingerprint is for this development signing certificate only.
+Never publish these files on the production domain.
+
+Check the [Apple association](https://app111.mutant.ae/.well-known/apple-app-site-association)
+and [Android association](https://app111.mutant.ae/.well-known/assetlinks.json)
+before retesting on a device. Allow time for platform caches to refresh.
+Use a fresh email and test with the app closed and already running.
+On older Android devices a profile URL without a token may launch the app.
+The app ignores that URL for PIN recovery. Until the domain is verified,
+the mail client may open the reset link on the website.
 
 ## Backend limits and validation
 

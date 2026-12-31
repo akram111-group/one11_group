@@ -163,7 +163,9 @@ class CalculatorScaffold extends StatelessWidget {
                                 ),
                               ),
                               if (body is! BaseErrorWidget) ...[
-                                SizedBox(height: 28.0.hMax),
+                                SizedBox(
+                                  height: step == 1 ? 16.0.hMax : 28.0.hMax,
+                                ),
                                 body,
                               ],
                             ],

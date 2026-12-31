@@ -19,6 +19,7 @@ import '../widgets/calculator_scaffold.dart';
 class CalculatorApplicantScreen extends StatefulWidget {
   const CalculatorApplicantScreen({
     required this.programme,
+    this.additionalProgrammes = const [],
     this.initialDraft,
     this.onDraftChanged,
     this.onContinue,
@@ -27,6 +28,7 @@ class CalculatorApplicantScreen extends StatefulWidget {
     super.key,
   });
   final CalculatorProgramme programme;
+  final List<CalculatorProgramme> additionalProgrammes;
   final CalculatorApplicantDraft? initialDraft;
   final ValueChanged<CalculatorApplicantDraft>? onDraftChanged;
   final ValueChanged<CalculatorApplicantDetails>? onContinue;
@@ -49,6 +51,7 @@ class _CalculatorApplicantScreenState extends State<CalculatorApplicantScreen> {
   Future<void> _continue(
     BuildContext context,
     CalculatorApplicantDetails details,
+    List<CalculatorNationality> nationalities,
   ) async {
     if (widget.onContinue case final callback?) {
       callback(details);
@@ -60,6 +63,7 @@ class _CalculatorApplicantScreenState extends State<CalculatorApplicantScreen> {
       await context.router.push(
         CalculatorHouseholdRoute(
           applicant: details,
+          nationalities: nationalities,
           initialDraft: _household,
           onDraftChanged: (draft) {
             _household = draft;
@@ -106,10 +110,11 @@ class _CalculatorApplicantScreenState extends State<CalculatorApplicantScreen> {
               : () {
                   final details = CalculatorApplicantDetails(
                     programme: widget.programme,
+                    additionalProgrammes: widget.additionalProgrammes,
                     nationality: data!.nationality!,
                     age: data.draft.age,
                   );
-                  _continue(context, details);
+                  _continue(context, details, data.options.nationalities);
                 },
           body: data != null
               ? CalculatorApplicantFields(

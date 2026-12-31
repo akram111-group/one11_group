@@ -15,6 +15,12 @@ final class AccountSecurityPinChangeRequested extends AccountSecurityEvent {
 }
 
 final class AccountSecurityResetConfirmed extends AccountSecurityEvent {
-  AccountSecurityResetConfirmed(this.token);
+  AccountSecurityResetConfirmed(
+    this.token, {
+    required this.reason,
+    required this.sessionRevision,
+  });
   final PinResetToken token;
+  final String reason;
+  final int sessionRevision;
 }

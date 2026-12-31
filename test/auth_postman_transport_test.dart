@@ -293,6 +293,7 @@ void main() {
         ProfileRemoteDataSource(dio, config),
         config,
         auth,
+        await SharedPreferences.getInstance(),
       ).getOverview();
       expect(result.isLeft(), isTrue);
       expect(
@@ -360,7 +361,12 @@ void main() {
       expect((await storage.read())!.accessToken, fixtureToken);
 
       final profileRemote = ProfileRemoteDataSource(dio, config);
-      final account = AccountRepositoryImpl(profileRemote, config, auth);
+      final account = AccountRepositoryImpl(
+        profileRemote,
+        config,
+        auth,
+        await SharedPreferences.getInstance(),
+      );
       final details = (await account.getPersonalDetails()).getOrElse(
         () => fail('Profile failed'),
       );
@@ -644,6 +650,7 @@ void main() {
           ProfileRemoteDataSource(dio, config),
           config,
           auth,
+          await SharedPreferences.getInstance(),
         );
         final details = (await account.getPersonalDetails()).getOrElse(
           () => fail('Profile failed'),
@@ -713,6 +720,7 @@ void main() {
         ProfileRemoteDataSource(dio, config),
         config,
         auth,
+        await SharedPreferences.getInstance(),
       ).getOverview();
       expect(result.isLeft(), isTrue);
       expect(await storage.read(), isNull);

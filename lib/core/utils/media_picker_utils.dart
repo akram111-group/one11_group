@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:injectable/injectable.dart';
@@ -12,6 +14,15 @@ class MediaPickerUtils {
 
   Future<XFile?> pickImage({ImageSource source = ImageSource.gallery}) =>
       _images.pickImage(source: source, imageQuality: 85, maxWidth: 2048);
+
+  /// Keep document photos at the resolution provided by the native picker.
+  Future<PlatformFile?> pickDocumentImage(ImageSource source) async {
+    final image = await _images.pickImage(
+      source: source,
+      requestFullMetadata: false,
+    );
+    return image == null ? null : _PickedImage(image);
+  }
 
   Future<List<PlatformFile>> pickFiles({
     List<String>? extensions,
@@ -29,4 +40,24 @@ class MediaPickerUtils {
       allowedExtensions: extensions,
     );
   }
+}
+
+/// Let the existing multipart uploader stream the native file without copying it.
+final class _PickedImage extends PlatformFile {
+  _PickedImage(this.xFile);
+
+  @override
+  final XFile xFile;
+  @override
+  String get name => xFile.name;
+  @override
+  Uri get uri => Uri.file(xFile.path);
+  @override
+  int? lengthSync() => null;
+  @override
+  Future<int> length() => xFile.length();
+  @override
+  Future<Uint8List> readAsBytes() => xFile.readAsBytes();
+  @override
+  Stream<Uint8List> readAsByteStream() => xFile.openRead();
 }

@@ -47,10 +47,27 @@ class AppointmentsBackendFixture {
   };
 
   List<Map<String, Object?>> events = [event()];
+  static Map<String, Object?> direct({int id = 62}) => {
+    'id': id,
+    'application_id': null,
+    'user_id': 101,
+    'date': '2027-03-02',
+    'time': '15:25:00',
+    'type': 'Virtual',
+    'status': 'pending',
+    'company_id': null,
+  };
+
+  List<Map<String, Object?>> directRows = [];
+  int clientId = 101, directStatus = 200;
   Object? details = detail();
   int calendarStatus = 200, detailStatus = 200;
   Future<ResponseBody> respond(RequestOptions request) async {
     switch (request.path) {
+      case 'all-applications-appointment':
+        return ContentFixtureAdapter.json({
+          'data': {'id': clientId, 'appointments': directRows},
+        }, status: directStatus);
       case 'calendar':
         return ContentFixtureAdapter.json({
           'data': events,

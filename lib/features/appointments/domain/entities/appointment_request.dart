@@ -1,5 +1,7 @@
 import 'appointment.dart';
 
+typedef AppointmentAgent = ({int id, String name});
+
 enum MeetingType { virtual, physical, phone }
 
 /// A request for a UAE wall time, distinct from a confirmed appointment.
@@ -12,13 +14,19 @@ class AppointmentRequest {
     required this.type,
     this.location = '',
     this.original,
+    this.agent,
   });
 
-  final int applicationId, hour, minute;
+  // A direct client request has no linked application.
+  final int? applicationId;
+  final int hour, minute;
   final DateTime day;
   final MeetingType type;
   final String location;
   final Appointment? original;
+  final AppointmentAgent? agent;
+  bool get requestSameAgent =>
+      original?.canRequestSameAgent == true && agent?.id == original!.advisorId;
 
   DateTime get officeTime =>
       DateTime.utc(day.year, day.month, day.day, hour, minute);
@@ -26,7 +34,8 @@ class AppointmentRequest {
       officeTime.subtract(AppointmentDates.officeOffset);
 
   bool validAt(DateTime now) =>
-      applicationId > 0 &&
+      (applicationId == null ? original == null : applicationId! > 0) &&
+      (agent == null || (agent!.id > 0 && agent!.name.trim().isNotEmpty)) &&
       day.weekday <= DateTime.friday &&
       hour >= 9 &&
       hour <= 18 &&

@@ -147,6 +147,10 @@ void main() {
       );
       expect(adapter.requests.first.method, 'GET');
       expect(adapter.requests.first.path, 'verify-pin-reset');
+      expect(
+        adapter.requests.first.extra[AuthInterceptor.expectedRevision],
+        auth.revision,
+      );
       expect(adapter.requests.first.queryParameters, {'token': tokenValue});
       expect(adapter.requests.first.data, isNull);
       expect(adapter.requests.last.path, 'profile');
@@ -283,36 +287,38 @@ void main() {
       );
     },
   );
-  test(
-    'only own origin reset link, explicit app link or opaque token are accepted',
-    () {
-      final base = Uri.parse(SecurityConfig().baseUrl);
-      for (final input in [
-        tokenValue,
-        'https://app111.mutant.ae/portal/profile?token=$tokenValue',
-        'one11group://pin-reset?token=$tokenValue',
-      ]) {
-        expect(PinResetToken.fromInput(input, base)!.value, tokenValue);
-      }
-      for (final input in [
-        '',
-        'https:invalid',
-        'https://other.test/portal/profile?token=$tokenValue',
-        'http://app111.mutant.ae/portal/profile?token=$tokenValue',
-        'https://app111.mutant.ae/api/verify-pin-reset?token=$tokenValue',
-        'https://app111.mutant.ae/portal/profile',
-        'https://app111.mutant.ae/portal/profile?token=',
-        'https://app111.mutant.ae/portal/profile?token=$tokenValue&token=$tokenValue',
-        'https://user:pass@app111.mutant.ae/portal/profile?token=$tokenValue',
-        'https://app111.mutant.ae/portal/profile?token=$tokenValue#fragment',
-        'one11group://other?token=$tokenValue',
-      ]) {
-        expect(
-          PinResetToken.fromInput(input, base),
-          isNull,
-          reason: 'Invalid reset link must be rejected',
-        );
-      }
-    },
-  );
+  test('only own origin reset links and explicit app links are accepted', () {
+    final base = Uri.parse(SecurityConfig().baseUrl);
+    for (final input in [
+      'https://app111.mutant.ae/portal/profile?token=$tokenValue',
+      'https://app111.mutant.ae/portal/profile/?token=$tokenValue',
+      'one11group://pin-reset?token=$tokenValue',
+    ]) {
+      expect(PinResetToken.fromLink(Uri.parse(input), base)!.value, tokenValue);
+    }
+    for (final input in [
+      '',
+      tokenValue,
+      'https:invalid',
+      'https://other.test/portal/profile?token=$tokenValue',
+      'http://app111.mutant.ae/portal/profile?token=$tokenValue',
+      'https://app111.mutant.ae/api/verify-pin-reset?token=$tokenValue',
+      'https://app111.mutant.ae/portal/profile',
+      'https://app111.mutant.ae/portal/profile/',
+      'https://app111.mutant.ae/portal/profile//?token=$tokenValue',
+      'https://app111.mutant.ae/portal/profile/?token=$tokenValue&token=$tokenValue',
+      'https://app.111group.ae/portal/profile/?token=$tokenValue',
+      'https://app111.mutant.ae/portal/profile?token=',
+      'https://app111.mutant.ae/portal/profile?token=$tokenValue&token=$tokenValue',
+      'https://user:pass@app111.mutant.ae/portal/profile?token=$tokenValue',
+      'https://app111.mutant.ae/portal/profile?token=$tokenValue#fragment',
+      'one11group://other?token=$tokenValue',
+    ]) {
+      expect(
+        PinResetToken.fromLink(Uri.parse(input), base),
+        isNull,
+        reason: 'Invalid reset link must be rejected',
+      );
+    }
+  });
 }

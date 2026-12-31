@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dartz/dartz.dart';
 import '../../../../core/domain/entities/failures.dart';
 import '../../domain/entities/calculator_programme.dart';
@@ -13,6 +15,13 @@ import '../../domain/entities/calculator_applicant.dart';
 class DesignCalculatorRepository implements CalculatorRepository {
   DesignCalculatorRepository(this._content);
   final CalculatorDesignContent _content;
+  @override
+  Future<Either<Failure, Uint8List>> exportPdf(
+    CalculatorEstimateRequest request, {
+    required Map<String, int> selectedTypes,
+    required String language,
+  }) async => const Left(ServerFailure(errorCode: ServerErrorCode.invalidData));
+
   @override
   Future<Either<Failure, CalculatorEstimateOutcome>> getEstimate(
     CalculatorEstimateRequest request,

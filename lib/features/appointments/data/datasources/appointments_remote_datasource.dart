@@ -23,6 +23,12 @@ abstract class AppointmentsRemoteDataSource {
     @Extras() Map<String, dynamic> session,
   );
 
+  @GET('all-applications-appointment')
+  @Extra({AuthInterceptor.requiresAuth: true})
+  Future<HttpResponse<dynamic>> clientAppointments(
+    @Extras() Map<String, dynamic> session,
+  );
+
   @GET('appointment-details')
   @Extra({AuthInterceptor.requiresAuth: true})
   Future<HttpResponse<dynamic>> details(
@@ -31,6 +37,10 @@ abstract class AppointmentsRemoteDataSource {
     @Query('appSubId') String? subId,
     @Extras() Map<String, dynamic> session,
   );
+
+  @GET('admin-users')
+  @Extra({AuthInterceptor.requiresAuth: true})
+  Future<HttpResponse<dynamic>> agents(@Extras() Map<String, dynamic> session);
 
   @PUT('appointments/{id}')
   @Extra({AuthInterceptor.requiresAuth: true})

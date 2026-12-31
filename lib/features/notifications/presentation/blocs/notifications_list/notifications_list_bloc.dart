@@ -37,7 +37,11 @@ class NotificationsListBloc
   }) : notificationsRepository = scope.push.notificationsRepository,
        super(
          NotificationsListState(
-           focus: scope.destination.id,
+           focus:
+               scope.destination.id ??
+               (scope.feed == InboxFeed.latest
+                   ? scope.destination.generalId
+                   : null),
            community: scope.destination.communityId,
          ),
        ) {
@@ -204,8 +208,22 @@ class NotificationsListBloc
         final joined = overview.communities
             .where((c) => overview.joinedIds.contains(c.id))
             .toList();
-        final community = joined.any((c) => c.id == state.community)
-            ? state.community
+        final slug = scope.destination.slug;
+        final requested =
+            state.community ??
+            joined.where((c) => c.slug == slug && slug != null).firstOrNull?.id;
+        if (slug != null && !joined.any((c) => c.id == requested)) {
+          // Never replace a linked private group with another membership.
+          emit(
+            const NotificationsListState(
+              loading: false,
+              open: PushDestination.latest,
+            ),
+          );
+          return;
+        }
+        final community = joined.any((c) => c.id == requested)
+            ? requested
             : joined.where((c) => c.id == overview.activeId).firstOrNull?.id ??
                   joined.firstOrNull?.id;
         if (community == null) {

@@ -167,17 +167,6 @@ class _PinViewState extends State<_PinView> {
                   ),
                 ),
               ),
-              TextButton(
-                key: const ValueKey('pin-use-reset-link'),
-                onPressed: busy
-                    ? null
-                    : () => context.router.push(
-                        AccountSecurityRoute(
-                          action: AccountSecurityAction.confirmPinReset,
-                        ),
-                      ),
-                child: Text(context.l10n.security_have_reset_link),
-              ),
             ],
           ),
           footer: SizedBox(

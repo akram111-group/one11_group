@@ -7,10 +7,10 @@ import 'package:one11_group/features/community/domain/repositories/community_bro
 /// Explicit visual-test access fixture; production always checks the profile.
 class DesignPortalAccessFixture implements PortalAccessRepository {
   @override
-  Future<Either<Failure, Unit>> check(
+  Future<Either<Failure, PortalGrant>> check(
     PortalFeature feature, {
     bool reuseGuardCheck = false,
-  }) async => const Right(unit);
+  }) async => const Right(PortalGrant());
 }
 
 class DesignCommunityBrowseFixture implements CommunityBrowseRepository {

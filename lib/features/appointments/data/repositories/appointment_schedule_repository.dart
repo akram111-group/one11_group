@@ -8,7 +8,7 @@ import '../../../../core/data/utils/api_fields.dart';
 import '../../../../core/data/utils/network/interceptor/auth_interceptor.dart';
 import '../../../../core/domain/entities/failures.dart';
 import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
-import '../../../account/data/models/profile_model.dart';
+import '../../domain/repositories/appointment_booking_repository.dart';
 import '../../../applications/data/repositories/application_files.dart';
 import '../../domain/entities/appointment_schedule.dart';
 import '../../domain/entities/appointment_request.dart';
@@ -18,9 +18,10 @@ import '../services/appointments_clock.dart';
 /// by email and mobile, independently of the current bearer token.
 @injectable
 class AppointmentScheduleRepository extends BaseRepositoryImpl {
-  AppointmentScheduleRepository(this.dio, this.auth, this.clock)
+  AppointmentScheduleRepository(this.dio, this.auth, this.clock, this.booking)
     : revision = auth.revision;
   final Dio dio;
+  final AppointmentBookingRepository booking;
   final AuthBloc auth;
   final AppointmentsClock clock;
   final int revision;
@@ -33,19 +34,8 @@ class AppointmentScheduleRepository extends BaseRepositoryImpl {
 
   Options _public() =>
       Options(followRedirects: false, extra: {AuthInterceptor.skipAuth: true});
-  Future<ApiRow> _get(String path, {bool profile = false}) async {
-    final result = await dio.get<dynamic>(
-      path,
-      options: profile
-          ? Options(
-              followRedirects: false,
-              extra: {
-                AuthInterceptor.requiresAuth: true,
-                AuthInterceptor.expectedRevision: revision,
-              },
-            )
-          : _public(),
-    );
+  Future<ApiRow> _get(String path) async {
+    final result = await dio.get<dynamic>(path, options: _public());
     if (!current || result.statusCode != 200) throw const FormatException();
     return row(result.data);
   }
@@ -62,19 +52,38 @@ class AppointmentScheduleRepository extends BaseRepositoryImpl {
     }
   }
 
-  Future<Either<Failure, ScheduleOptions>> load() => request(() async {
-    if (!current || _sent) throw const FormatException();
+  Future<Either<Failure, ScheduleOptions>> load() async {
+    final result = await booking.formProfile();
+    return result.fold((failure) async => Left(failure), (profile) async {
+      if (!current || _sent) return const Left(_invalid);
+      final options = ScheduleOptions(
+        services: const [],
+        countries: const [],
+        firstName: profile.firstName,
+        lastName: profile.lastName,
+        email: profile.email.trim(),
+        mobile: profile.nationalNumber,
+        areaCode: profile.areaCode,
+        maxBytes: 0,
+        canLink: profile.userId != null && profile.roles.contains('Client'),
+      );
+      _options = options;
+      // A direct appointment needs neither the service catalog nor uploads.
+      if (options.canLink) return Right(options);
+      return loadServices();
+    });
+  }
+
+  Future<Either<Failure, ScheduleOptions>> loadServices() => request(() async {
+    final profile = _options;
+    if (!current || _sent || profile == null) throw const FormatException();
+    if (profile.services.isNotEmpty) return profile;
     final results = await Future.wait<Object>([
       _get('appointment-form'),
-      _get('profile', profile: true),
       _limit(),
     ]);
-    final form = row(results[0]), identity = row(results[1]);
-    final limit = results[2] as int;
-    final profile = ProfileModel(
-      row(identity['data']),
-      Uri.parse(dio.options.baseUrl),
-    );
+    final form = row(results.first);
+    final limit = results.last as int;
     final services = rows(form['services'])
         .map(
           (s) => (
@@ -108,7 +117,7 @@ class AppointmentScheduleRepository extends BaseRepositoryImpl {
       mobile: profile.mobile.trim(),
       areaCode: profile.areaCode.trim(),
       maxBytes: limit,
-      canLink: profile.roles.contains('Client'),
+      canLink: profile.canLink,
     );
   });
 

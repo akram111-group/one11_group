@@ -4,9 +4,11 @@ class BrowsableCommunity {
     required this.name,
     required this.arabicName,
     required this.membersCount,
+    this.slug,
   });
   final int id, membersCount;
   final String name, arabicName;
+  final String? slug;
   String label(bool rtl) => rtl && arabicName.isNotEmpty ? arabicName : name;
 }
 

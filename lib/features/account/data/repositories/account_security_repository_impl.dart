@@ -3,6 +3,7 @@ import 'package:injectable/injectable.dart';
 import 'package:retrofit/retrofit.dart';
 import '../../../../core/data/models/base_response.dart';
 import '../../../../core/data/repositories/base_repository_impl.dart';
+import '../../../../core/data/utils/network/interceptor/auth_interceptor.dart';
 import '../../../../core/domain/entities/failures.dart';
 import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../safety_box/domain/entities/safety_box_pin_status.dart';
@@ -124,7 +125,11 @@ class AccountSecurityRepositoryImpl extends BaseRepositoryImpl
   Future<Either<Failure, SafetyBoxPinStatus>> confirmPinReset(
     PinResetToken token,
   ) => _scoped((revision) async {
-    _success(await remote.confirmPinReset(token.value));
+    _success(
+      await remote.confirmPinReset(token.value, {
+        AuthInterceptor.expectedRevision: revision,
+      }),
+    );
     return _confirmStatus(revision, SafetyBoxPinStatus.notSet);
   });
 }
