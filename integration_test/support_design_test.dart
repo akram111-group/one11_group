@@ -71,13 +71,13 @@ void main() {
       expect(find.text('Visit us'), findsNothing);
       await tester.tap(find.byKey(const ValueKey('support-tab-new')));
       await tester.pumpAndSettle();
-      await tester.pumpAndSettle();
-      await Scrollable.ensureVisible(
-        tester.element(find.text('Visit us')),
-        alignment: 0,
+      expect(find.text('Visit us'), findsNothing);
+      expect(find.byKey(const ValueKey('support-directions')), findsNothing);
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('support-social-youtube')),
       );
       await tester.pumpAndSettle();
-      await binding.takeScreenshot('support-$platform-visit');
+      await binding.takeScreenshot('support-$platform-contacts');
       expect(
         find.byKey(const ValueKey('support-social-youtube')).hitTestable(),
         findsOneWidget,
@@ -87,7 +87,7 @@ void main() {
       settings.add(SettingsThemeChanged(ThemeMode.dark));
       await settings.stream.first;
       await tester.pumpAndSettle();
-      await binding.takeScreenshot('support-$platform-ar-dark-visit');
+      await binding.takeScreenshot('support-$platform-ar-dark-contacts');
       final scroll = tester.state<ScrollableState>(
         find
             .descendant(
@@ -103,6 +103,10 @@ void main() {
       await binding.takeScreenshot('support-$platform-ar-dark');
       expect(tester.takeException(), isNull);
       expect(find.byType(SupportScreen), findsOneWidget);
+      unawaited(getIt<AppRouter>().push(const ContactUsRoute()));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('support-directions')), findsOneWidget);
+      expect(find.byKey(const ValueKey('support-tab-new')), findsNothing);
     },
   );
 }

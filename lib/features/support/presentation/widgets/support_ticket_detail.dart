@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -73,21 +74,140 @@ class SupportTicketDetail extends StatelessWidget {
   );
 }
 
-class _TicketThread extends StatelessWidget {
+class _TicketThread extends StatefulWidget {
   const _TicketThread({required this.reference});
   final String reference;
 
   @override
+  State<_TicketThread> createState() => _TicketThreadState();
+}
+
+class _TicketThreadState extends State<_TicketThread>
+    with WidgetsBindingObserver {
+  bool _pendingRead = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _pendingRead) {
+      _readAfterDisplay();
+      WidgetsBinding.instance.ensureVisualUpdate();
+    }
+  }
+
+  void _readAfterDisplay() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          !_pendingRead ||
+          ModalRoute.of(context)?.isCurrent != true ||
+          getIt<AuthBloc>().state != AuthStatus.authenticated ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        return;
+      }
+      _pendingRead = false;
+      context.read<SupportTicketDetailsBloc>().add(
+        SupportTicketReadRequested(),
+      );
+    });
+  }
+
+  Future<void> _save(SupportTicketFileReady state) async {
+    final bloc = context.read<SupportTicketDetailsBloc>();
+    var failed = false;
+    try {
+      if (ModalRoute.of(context)?.isCurrent == true &&
+          getIt<AuthBloc>().state == AuthStatus.authenticated) {
+        await FilePicker.saveFile(
+          fileName: state.file.name,
+          bytes: state.bytes,
+        );
+      }
+    } on Exception {
+      failed = true;
+    } finally {
+      if (mounted && !bloc.isClosed && bloc.state == state) {
+        bloc.add(SupportTicketSaveFinished(failed: failed));
+      }
+    }
+  }
+
+  final _scroll = ScrollController();
+  final _composerKey = GlobalKey();
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(
     BuildContext context,
-  ) => BlocBuilder<SupportTicketDetailsBloc, SupportTicketDetailsState>(
+  ) => BlocConsumer<SupportTicketDetailsBloc, SupportTicketDetailsState>(
+    listener: (context, state) {
+      if (state is SupportTicketDetailsLoading) _pendingRead = true;
+      if (_pendingRead && state is SupportTicketDetailsSuccessful) {
+        _pendingRead = state.data?.hasNewReply == true;
+        if (_pendingRead) _readAfterDisplay();
+      }
+      if (state is SupportTicketFileReady) _save(state);
+      if (state is SupportTicketReplySent) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _scroll.hasClients) {
+            _scroll.animateTo(
+              _scroll.position.maxScrollExtent,
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+            );
+          }
+        });
+      }
+      final error = switch (state) {
+        SupportTicketReadFailure() => context.l10n.support_read_failed,
+        SupportTicketDownloadFailure() => context.l10n.support_download_error,
+        _ => null,
+      };
+      if (error != null) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(error)));
+      }
+    },
     builder: (context, state) {
       final bloc = context.read<SupportTicketDetailsBloc>();
       final ticket = state.data;
       final inlineComposer =
+          MediaQuery.sizeOf(context).height -
+                  MediaQuery.viewInsetsOf(context).bottom <
+              320 ||
           MediaQuery.sizeOf(context).height < 480 ||
           MediaQuery.textScalerOf(context).scale(14) > 24;
-      void reload() => bloc.add(SupportTicketDetailsRequested(reference));
+      void reload() =>
+          bloc.add(SupportTicketDetailsRequested(widget.reference));
+      final composer = ticket == null || state is SupportTicketDetailsFailure
+          ? const SizedBox.shrink()
+          : ticket.canReply
+          ? SupportReplyBar(key: _composerKey)
+          : Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                ticket.status == SupportTicketStatus.closed
+                    ? context.l10n.support_ticket_closed
+                    : context.l10n.support_reply_disabled,
+                textAlign: TextAlign.center,
+                style: SupportStyles.text(
+                  context,
+                  AppTypography.supportMessage,
+                  color: SupportStyles.muted(context),
+                ),
+              ),
+            );
       return Column(
         children: [
           _TicketHeader(ticket: ticket),
@@ -98,6 +218,7 @@ class _TicketThread extends StatelessWidget {
               ),
               _ when ticket != null => RefreshIndicator(
                 onRefresh: () {
+                  if (bloc.state.busy) return Future<void>.value();
                   // Closing the route while a refresh is pending closes the stream.
                   final done = bloc.stream
                       .where((next) => next is! SupportTicketDetailsLoading)
@@ -107,6 +228,7 @@ class _TicketThread extends StatelessWidget {
                   return done;
                 },
                 child: SingleChildScrollView(
+                  controller: _scroll,
                   key: const ValueKey('support-ticket-detail-scroll'),
                   physics: const AlwaysScrollableScrollPhysics(),
                   child: Column(
@@ -121,7 +243,7 @@ class _TicketThread extends StatelessWidget {
                         ),
                         child: SupportTicketDetailsContent(ticket: ticket),
                       ),
-                      if (inlineComposer) const SupportReplyBar(),
+                      if (inlineComposer) composer,
                     ],
                   ),
                 ),
@@ -129,10 +251,7 @@ class _TicketThread extends StatelessWidget {
               _ => const Center(child: CircularProgressIndicator.adaptive()),
             },
           ),
-          if (!inlineComposer &&
-              ticket != null &&
-              state is! SupportTicketDetailsFailure)
-            const SupportReplyBar(),
+          if (!inlineComposer) composer,
         ],
       );
     },
@@ -279,7 +398,11 @@ class SupportTicketDetailsContent extends StatelessWidget {
           date: ticket.createdAt,
           mine: true,
           ticket: ticket,
-          attachment: ticket.hasScreenshot ? _Screenshot(ticket: ticket) : null,
+          attachment: ticket.hasScreenshot
+              ? _Screenshot(ticket: ticket)
+              : ticket.initialAttachment == null
+              ? null
+              : _Download(file: ticket.initialAttachment!),
         ),
         if (ticket.staffNote case final note?)
           _MessageCard(
@@ -295,6 +418,9 @@ class SupportTicketDetailsContent extends StatelessWidget {
             ticket: ticket,
             message: comment.message,
             date: comment.createdAt,
+            attachment: comment.attachment == null
+                ? null
+                : _Download(file: comment.attachment!),
           ),
       ],
     );
@@ -361,6 +487,7 @@ class _MessageCard extends StatelessWidget {
                   Flexible(
                     child: Text(
                       sender,
+                      textDirection: LocaleUtils.estimateTextDirection(sender),
                       style: SupportStyles.text(
                         context,
                         AppTypography.supportTab,
@@ -380,15 +507,16 @@ class _MessageCard extends StatelessWidget {
                 ),
             ],
           ),
-          SizedBox(height: 8.0.hMax),
-          Text(
-            message,
-            textDirection: LocaleUtils.estimateTextDirection(message),
-            style: SupportStyles.text(
-              context,
-              AppTypography.supportTab.copyWith(fontWeight: FontWeight.w400),
+          if (message.isNotEmpty) SizedBox(height: 8.0.hMax),
+          if (message.isNotEmpty)
+            Text(
+              message,
+              textDirection: LocaleUtils.estimateTextDirection(message),
+              style: SupportStyles.text(
+                context,
+                AppTypography.supportTab.copyWith(fontWeight: FontWeight.w400),
+              ),
             ),
-          ),
           if (attachment != null) ...[
             SizedBox(height: 8.0.hMax),
             Align(
@@ -410,7 +538,7 @@ class _Screenshot extends StatelessWidget {
   Widget build(BuildContext context) {
     final bloc = context.watch<SupportTicketDetailsBloc>();
     final state = bloc.state;
-    final image = state is SupportScreenshotLoaded ? state.image : null;
+    final image = state is SupportTicketDetailsSuccessful ? state.image : null;
     final bytes = image?.bytes.length ?? ticket.screenshotBytes;
     final filename = ticket.screenshotName;
     final label = [
@@ -424,57 +552,70 @@ class _Screenshot extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Material(
-          color: context.colors.surface,
-          borderRadius: BorderRadius.circular(12),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            key: const ValueKey('support-view-screenshot'),
-            onTap: image != null || state is SupportScreenshotLoading
-                ? null
-                : () => bloc.add(SupportTicketScreenshotRequested()),
-            child: Padding(
-              padding: EdgeInsetsDirectional.fromSTEB(
-                11.0.wMin,
-                9,
-                13.0.wMin,
-                9,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (state is SupportScreenshotLoading)
-                    const SizedBox.square(
-                      dimension: 19,
-                      child: CircularProgressIndicator.adaptive(strokeWidth: 2),
-                    )
-                  else
-                    SupportStyles.icon(
-                      context,
-                      Assets.icons.svg.support.ticketImage,
-                      size: 19,
-                      color: context.theme.brightness == Brightness.light
-                          ? SupportStyles.replyGold
-                          : context.colors.gold500,
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Material(
+                color: context.colors.surface,
+                borderRadius: BorderRadius.circular(12),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  key: const ValueKey('support-view-screenshot'),
+                  onTap: image != null || state.busy
+                      ? null
+                      : () => bloc.add(SupportTicketScreenshotRequested()),
+                  child: Padding(
+                    padding: EdgeInsetsDirectional.fromSTEB(
+                      11.0.wMin,
+                      9,
+                      13.0.wMin,
+                      9,
                     ),
-                  SizedBox(width: 9.0.wMin),
-                  Flexible(
-                    child: Text(
-                      label,
-                      textDirection: LocaleUtils.estimateTextDirection(label),
-                      style: SupportStyles.text(
-                        context,
-                        AppTypography.supportTopic.copyWith(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (state is SupportScreenshotLoading)
+                          const SizedBox.square(
+                            dimension: 19,
+                            child: CircularProgressIndicator.adaptive(
+                              strokeWidth: 2,
+                            ),
+                          )
+                        else
+                          SupportStyles.icon(
+                            context,
+                            Assets.icons.svg.support.ticketImage,
+                            size: 19,
+                            color: context.theme.brightness == Brightness.light
+                                ? SupportStyles.replyGold
+                                : context.colors.gold500,
+                          ),
+                        SizedBox(width: 9.0.wMin),
+                        Flexible(
+                          child: Text(
+                            label,
+                            textDirection: LocaleUtils.estimateTextDirection(
+                              label,
+                            ),
+                            style: SupportStyles.text(
+                              context,
+                              AppTypography.supportTopic.copyWith(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
                     ),
                   ),
-                ],
+                ),
               ),
             ),
-          ),
+            if (ticket.initialAttachment case final file?)
+              _Download(file: file, compact: true),
+          ],
         ),
         if (state is SupportScreenshotFailure)
           Text(context.l10n.support_screenshot_error),
@@ -496,6 +637,66 @@ class _Screenshot extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+class _Download extends StatelessWidget {
+  const _Download({required this.file, this.compact = false});
+  final SupportAttachment file;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final bloc = context.watch<SupportTicketDetailsBloc>();
+    final state = bloc.state;
+    final saving = state is SupportTicketDownloading && state.file == file;
+    final key = ValueKey('ticket-download-${file.messageId}');
+    final onPressed = state.busy
+        ? null
+        : () => bloc.add(SupportTicketAttachmentRequested(file));
+    final icon = saving
+        ? const SizedBox.square(
+            dimension: 18,
+            child: CircularProgressIndicator.adaptive(strokeWidth: 2),
+          )
+        : SupportStyles.icon(
+            context,
+            Assets.icons.svg.safetyBox.download,
+            size: 18,
+            color: context.theme.brightness == Brightness.light
+                ? SupportStyles.replyGold
+                : context.colors.gold500,
+          );
+    if (compact) {
+      return IconButton(
+        key: key,
+        tooltip: context.l10n.app_attachment,
+        onPressed: onPressed,
+        icon: icon,
+      );
+    }
+    return TextButton.icon(
+      key: key,
+      onPressed: onPressed,
+      icon: icon,
+      style: TextButton.styleFrom(
+        textStyle: SupportStyles.text(
+          context,
+          AppTypography.supportTopic.copyWith(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        foregroundColor: context.colors.onSurface,
+        backgroundColor: context.colors.surface,
+      ),
+      label: Text(
+        '${file.name} · ${(file.size / 1024).ceil()} KB',
+        textDirection: LocaleUtils.estimateTextDirection(file.name),
+        maxLines: 3,
+        overflow: TextOverflow.ellipsis,
+      ),
     );
   }
 }

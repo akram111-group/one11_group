@@ -107,6 +107,7 @@ abstract final class SupportStyles {
   }
 
   static final _sizes = {
+    Assets.icons.svg.safetyBox.download.path: const Size.square(20),
     Assets.icons.svg.support.ticketImage.path: const Size.square(18),
     Assets.icons.svg.support.newReply.path: const Size.square(7),
     Assets.icons.svg.support.replyAttachment.path: const Size.square(19),

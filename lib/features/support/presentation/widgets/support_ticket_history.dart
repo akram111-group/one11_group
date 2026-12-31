@@ -113,7 +113,9 @@ class _TicketCard extends StatelessWidget {
     final colors = context.colors;
     final latest = ticket.latestReply;
     final date = latest?.createdAt ?? ticket.createdAt;
-    final preview = latest?.message ?? ticket.staffNote;
+    final preview = latest?.attachment != null && latest!.message.isEmpty
+        ? context.l10n.support_attachment
+        : latest?.message ?? ticket.staffNote;
     final author = latest?.mine == true
         ? context.l10n.support_you
         : latest?.author ?? context.l10n.support_reply_author;

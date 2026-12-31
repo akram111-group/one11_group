@@ -37,6 +37,9 @@ class AccountEditorScaffold extends StatelessWidget {
   final VoidCallback onBack;
   @override
   Widget build(BuildContext context) {
+    final subtitle =
+        description ??
+        (title == null ? context.l10n.details_description : null);
     final overlay = context.theme.brightness == Brightness.light
         ? SystemUiOverlayStyle.dark
         : SystemUiOverlayStyle.light;
@@ -130,15 +133,17 @@ class AccountEditorScaffold extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              SizedBox(height: descriptionGap.hMax),
-                              Text(
-                                description ?? context.l10n.details_description,
-                                style: AccountStyles.text(
-                                  context,
-                                  AppTypography.accountDetailsDescription,
-                                  color: context.colors.secondaryText,
+                              if (subtitle != null) ...[
+                                SizedBox(height: descriptionGap.hMax),
+                                Text(
+                                  subtitle,
+                                  style: AccountStyles.text(
+                                    context,
+                                    AppTypography.accountDetailsDescription,
+                                    color: context.colors.secondaryText,
+                                  ),
                                 ),
-                              ),
+                              ],
                               if (body is! BaseErrorWidget) ...[
                                 SizedBox(height: bodyGap.hMax),
                                 body,

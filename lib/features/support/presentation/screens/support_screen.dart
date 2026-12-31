@@ -16,7 +16,6 @@ import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../../../injection.dart';
 import '../../../account/domain/entities/profile_photo_upload.dart';
 import '../../../account/presentation/widgets/account_editor_scaffold.dart';
-import '../../data/services/support_contact_actions.dart';
 import '../../data/services/support_screenshot_picker.dart';
 import '../../domain/entities/support_ticket.dart';
 import '../blocs/create_support_ticket/create_support_ticket_bloc.dart';
@@ -29,7 +28,6 @@ import '../widgets/support_styles.dart';
 import '../widgets/support_ticket_form.dart';
 import '../widgets/support_ticket_history.dart';
 import '../widgets/support_ticket_tabs.dart';
-import '../widgets/support_visit.dart';
 
 @RoutePage()
 class SupportScreen extends StatelessWidget {
@@ -61,7 +59,6 @@ class _SupportViewState extends State<_SupportView> {
   bool _history = false,
       _picking = false,
       _attempted = false,
-      _openingContact = false,
       _submitting = false;
   String? _attachmentError;
   int _submissionRevision = 0;
@@ -132,26 +129,6 @@ class _SupportViewState extends State<_SupportView> {
     return _recheckAccess();
   }
 
-  Future<void> _openContact(SupportContact action) async {
-    if (_openingContact) return;
-    _openingContact = true;
-    try {
-      final result = await getIt<SupportContactActions>().open(
-        action,
-        config: context.read<SupportContactsBloc>().state.data,
-      );
-      if (mounted && result != SupportLinkResult.opened) {
-        getIt<NavigationService>().showMessage(
-          result == SupportLinkResult.notConfigured
-              ? context.l10n.support_link_pending
-              : context.l10n.support_launch_error,
-        );
-      }
-    } finally {
-      _openingContact = false;
-    }
-  }
-
   void _selectHistory(bool value) {
     FocusManager.instance.primaryFocus?.unfocus();
     if (_history != value) setState(() => _history = value);
@@ -217,7 +194,11 @@ class _SupportViewState extends State<_SupportView> {
           .drain<void>();
       bloc.add(
         CreateSupportTicketRequested(
-          SupportTicketInput(topic: input.topic!, message: input.message),
+          SupportTicketInput(
+            topic: input.topic!,
+            message: input.message,
+            subject: input.subject.trim(),
+          ),
           screenshot: _screenshot,
         ),
       );
@@ -258,7 +239,9 @@ class _SupportViewState extends State<_SupportView> {
                 context.read<CreateSupportTicketBloc>().add(
                   CreateSupportTicketReset(),
                 );
-                form.form.reset(value: {'topic': null, 'message': ''});
+                form.form.reset(
+                  value: {'topic': null, 'subject': '', 'message': ''},
+                );
                 form.form.markAsEnabled();
                 setState(() {
                   _submissionRevision++;
@@ -273,7 +256,9 @@ class _SupportViewState extends State<_SupportView> {
           BlocListener<CreateSupportTicketBloc, CreateSupportTicketState>(
             listener: (context, state) {
               if (state is CreateSupportTicketSuccessful) {
-                form.form.reset(value: {'topic': null, 'message': ''});
+                form.form.reset(
+                  value: {'topic': null, 'subject': '', 'message': ''},
+                );
                 form.form.markAsEnabled();
                 setState(() {
                   _screenshot = null;
@@ -303,7 +288,7 @@ class _SupportViewState extends State<_SupportView> {
                     key: ValueKey(_history),
                     title: _history
                         ? context.l10n.support_tickets
-                        : context.l10n.support_title,
+                        : context.l10n.account_support,
                     description: context.l10n.support_description,
                     headerGap: _history ? 24 : 16,
                     descriptionGap: _history ? 8 : 4,
@@ -340,15 +325,6 @@ class _SupportViewState extends State<_SupportView> {
                         : Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              if (!_history) ...[
-                                SupportContacts(onOpen: _openContact),
-                                SizedBox(height: 28.0.hMax),
-                                SupportStyles.heading(
-                                  context,
-                                  context.l10n.support_tickets,
-                                ),
-                                SizedBox(height: 12.0.hMax),
-                              ],
                               SupportTicketTabs(
                                 history: _history,
                                 count: tickets.page?.total,
@@ -404,7 +380,14 @@ class _SupportViewState extends State<_SupportView> {
                                           : null),
                                 ),
                                 SizedBox(height: 28.0.hMax),
-                                SupportVisit(onOpen: _openContact),
+                                SupportStyles.heading(
+                                  context,
+                                  context.l10n.account_contact,
+                                ),
+                                SizedBox(height: 12.0.hMax),
+                                const SupportContactSection(
+                                  showLocation: false,
+                                ),
                               ],
                             ],
                           ),

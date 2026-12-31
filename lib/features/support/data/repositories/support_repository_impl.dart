@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:dartz/dartz.dart';
 import 'package:injectable/injectable.dart';
 import 'package:retrofit/retrofit.dart';
@@ -163,10 +164,12 @@ class SupportRepositoryImpl extends BaseRepositoryImpl
         final response = screenshot == null
             ? await remote.submitTicket({
                 'topic': input.topic.wire,
+                if (input.subject.trim().isNotEmpty)
+                  'subject': input.subject.trim(),
                 'body': message,
               }, session)
             : await remote.submitTicketWithScreenshot(
-                _buildTicketFormData(input.topic, message, screenshot),
+                _buildTicketFormData(input, message, screenshot),
                 session,
               );
         return SupportTicketModel.ticket(
@@ -177,13 +180,108 @@ class SupportRepositoryImpl extends BaseRepositoryImpl
     );
   }
 
+  @override
+  Future<Either<Failure, bool>> markRead(String id) => _scoped(
+    (_, session) => request(() async {
+      if (!SupportTicketModel.numberPattern.hasMatch(id)) {
+        throw const FormatException();
+      }
+      final data = row(_body(await remote.markRead(id, session))['data']);
+      if (data['id'] != null && data['id'].toString() != id) {
+        throw const FormatException();
+      }
+      return data['has_new_reply'] == false && data['unread_count'] == 0;
+    }),
+  );
+
+  @override
+  Future<Either<Failure, SupportTicket>> reply(
+    SupportTicket ticket,
+    String body, {
+    SupportReplyFile? attachment,
+  }) async {
+    final text = body.trim();
+    if (!ticket.canReply ||
+        !SupportTicketModel.numberPattern.hasMatch(ticket.id) ||
+        (text.isEmpty && attachment == null) ||
+        text.runes.length > SupportTicketInput.maxMessageLength ||
+        (attachment != null && attachment.contentType == null)) {
+      return const Left(ServerFailure(errorCode: ServerErrorCode.wrongInput));
+    }
+    return _scoped(
+      (profile, session) => request(() async {
+        final form = FormData.fromMap({
+          if (text.isNotEmpty) 'body': text,
+          if (attachment != null)
+            'attachment': MultipartFile.fromBytes(
+              attachment.bytes,
+              filename: attachment.name,
+              contentType: DioMediaType.parse(attachment.contentType!),
+            ),
+        });
+        final response = _body(
+          await remote.reply(ticket.id, form, session),
+          creation: true,
+        );
+        final sent = SupportTicketModel.message(
+          row(response['data']),
+          ticket.id,
+        );
+        final updated = row(response['ticket']);
+        if (!sent.mine ||
+            updated['id'] != null && updated['id'].toString() != ticket.id ||
+            updated['user_id'] != null &&
+                updated['user_id'] != profile.userId) {
+          throw const FormatException('Mismatched ticket');
+        }
+        return ticket.updated(
+          reply: sent,
+          status: SupportTicketModel.statusOf(updated),
+          canReply: updated['can_reply'] as bool?,
+        );
+      }),
+    );
+  }
+
+  @override
+  Future<Either<Failure, Uint8List>> attachment(
+    String id,
+    SupportAttachment file,
+  ) => _scoped(
+    (_, session) => request(() async {
+      const limit = 25 * 1024 * 1024;
+      if (!SupportTicketModel.numberPattern.hasMatch(id) ||
+          !SupportTicketModel.numberPattern.hasMatch(file.messageId) ||
+          !SupportAttachment.safeName(file.name) ||
+          file.size <= 0 ||
+          file.size > limit) {
+        throw const FormatException();
+      }
+      final data = apiBody(
+        await remote.attachment(id, file.messageId, session),
+      );
+      if (data is! ResponseBody) throw const FormatException();
+      final bytes = await readBoundedBytes(
+        data.stream,
+        maxBytes: file.size,
+        current: () =>
+            auth.revision == session[AuthInterceptor.expectedRevision],
+      );
+      if (bytes.length != file.size) {
+        throw const FormatException('Incomplete attachment');
+      }
+      return bytes;
+    }),
+  );
+
   FormData _buildTicketFormData(
-    SupportTopic topic,
+    SupportTicketInput input,
     String message,
     SupportScreenshot screenshot,
   ) {
     final formData = FormData();
-    FileUtils.addField(formData, 'topic', topic.wire);
+    FileUtils.addField(formData, 'topic', input.topic.wire);
+    FileUtils.addField(formData, 'subject', input.subject);
     FileUtils.addField(formData, 'body', message);
 
     // Reuse the validated in-memory image, even if the picker cache expires.

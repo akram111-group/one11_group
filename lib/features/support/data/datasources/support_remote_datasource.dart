@@ -25,6 +25,20 @@ abstract class SupportRemoteDataSource {
     String id,
     Map<String, dynamic> session,
   );
+  Future<HttpResponse<dynamic>> reply(
+    String id,
+    FormData formData,
+    Map<String, dynamic> session,
+  );
+  Future<HttpResponse<dynamic>> markRead(
+    String id,
+    Map<String, dynamic> session,
+  );
+  Future<HttpResponse<dynamic>> attachment(
+    String id,
+    String messageId,
+    Map<String, dynamic> session,
+  );
 }
 
 @LazySingleton(as: SupportRemoteDataSource)
@@ -78,6 +92,34 @@ abstract class SupportRemoteDataSourceImpl implements SupportRemoteDataSource {
   @Extra({AuthInterceptor.requiresAuth: true})
   Future<HttpResponse<dynamic>> screenshot(
     @Path('id') String id,
+    @Extras() Map<String, dynamic> session,
+  );
+
+  @override
+  @MultiPart()
+  @POST('mobile/support/tickets/{id}/messages')
+  @Extra({AuthInterceptor.requiresAuth: true})
+  Future<HttpResponse<dynamic>> reply(
+    @Path('id') String id,
+    @Body() FormData formData,
+    @Extras() Map<String, dynamic> session,
+  );
+
+  @override
+  @POST('mobile/support/tickets/{id}/read')
+  @Extra({AuthInterceptor.requiresAuth: true})
+  Future<HttpResponse<dynamic>> markRead(
+    @Path('id') String id,
+    @Extras() Map<String, dynamic> session,
+  );
+
+  @override
+  @GET('mobile/support/tickets/{id}/messages/{messageId}/attachment')
+  @DioResponseType(ResponseType.stream)
+  @Extra({AuthInterceptor.requiresAuth: true})
+  Future<HttpResponse<dynamic>> attachment(
+    @Path('id') String id,
+    @Path('messageId') String messageId,
     @Extras() Map<String, dynamic> session,
   );
 }

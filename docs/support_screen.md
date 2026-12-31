@@ -8,11 +8,15 @@ for current contracts, validation, attachment limitations and test results.
 and [Ticket details](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/?node-id=1106-8785)
 are linked in the updated prototype.
 
-Home, Account, Visa and News use the guarded Support screen. Guests sign in
-before entry. Back from details returns to history. Back from history returns
+Home, Account → Technical support, Visa and News use the guarded Support
+screen. Guests sign in before entry. New ticket and My tickets come first.
+The form is followed by contact details and social links.
+Account → Contact us opens a separate public page at `/contact-us` with the
+same contact options plus the office address, hours and directions. It never loads a ticket or a ticket count.
+Back from details returns to history. Back from history returns
 to the draft. Back from the form returns to the caller. The screen composes the shared
 AccountEditorScaffold with Support-specific spacing: 16 units before the heading,
-4 before its description, 24 before contacts and 40 at the bottom. Existing
+4 before its description, 24 before the tabs and 40 at the bottom. Existing
 Personal details and PIN spacing defaults remain unchanged. Native safe areas
 replace Figma's drawn phone chrome. The content caps at 480 logical units,
 scrolls with the keyboard and supports Arabic, dark mode and enlarged text.
@@ -39,12 +43,18 @@ Pull down to refresh the ticket. The app formats numeric references as #T-123
 and keeps the numeric ID for API calls. The account supplies the sender avatar.
 The attachment chip shows the filename when provided and its size after download.
 
-The reply bar follows the prototype. Tapping its field, paperclip or Send explains
-that replies are unavailable. It collects no draft and sends no request.
-The mobile API still needs a subject, conversation messages, reply submission
-with attachments, unread tracking, and a definition for Answered. The app
-preserves the server's In progress and Resolved states. The populated Figma
-examples appear only in the [preview test](../test/support_ticket_design_test.dart).
+The subject is optional. When it is blank the server uses the opening message.
+History cards use the latest sender, text and time, together with the server's
+New reply flag. The oldest message appears once at the start of the thread.
+The app marks new replies read only after displaying the thread in the
+foreground. Returning to history reloads the list.
+
+When replies are enabled on an Open or Answered ticket, clients can send
+text, one file, or both. A file-only reply shows the filename in the thread
+and a localized attachment label in the ticket list. Tap the paperclip to
+select a file. Tapping the download icon opens the native save dialog. A Closed ticket replaces the
+composer with a read-only notice. The same rule applies if the ticket closes
+during a send. Pull to refresh for new messages or a status change.
 
 Duplicate submission, stale history refreshes and late responses after Back are
 guarded. Sign-out resets private history, clears the draft/attachment and
@@ -102,3 +112,9 @@ ticket history, reply previews, ticket details and error recovery.
 The iPhone 16 Pro simulator runs `integration_test/support_backend_test.dart`
 with isolated authentication and an in-memory HTTP adapter. It uses the
 generated client and the production repository without creating a live ticket.
+Both English light mode and Arabic dark mode cover multipart creation with
+a synthetic PNG and three ticket IDs. Opening closed ticket #T-1029 leaves
+the badge on #T-1042 intact. Opening #T-1042 sends one read receipt, and
+replying changes Answered to Open. Simulated closure removes the composer.
+The [backend test results](backend_support_tickets.md) record the separate
+development API checks on #T-62.

@@ -61,6 +61,9 @@ class _Adapter implements HttpClientAdapter {
     }
     if (!started.isCompleted) started.complete();
     if (pending != null) await pending!.future;
+    if (o.path.endsWith('/attachment') && overrideBody == null) {
+      return ResponseBody.fromBytes([37, 80, 68, 70, 45], 200);
+    }
     if (o.path.endsWith('/screenshot') && overrideBody == null) {
       return ResponseBody.fromBytes([137, 80, 78, 71, 13, 10, 26, 10], 200);
     }
@@ -69,7 +72,9 @@ class _Adapter implements HttpClientAdapter {
       jsonEncode(
         overrideBody ?? (list ? page([ticket()]) : {'data': ticket()}),
       ),
-      o.method == 'POST' && status == 200 ? 201 : status,
+      o.method == 'POST' && !o.path.endsWith('/read') && status == 200
+          ? 201
+          : status,
       headers: {
         Headers.contentTypeHeader: ['application/json'],
         'set-cookie': [
@@ -353,6 +358,246 @@ void main() {
       );
     });
   }
+  final fileData = {
+    'name': 'guide.pdf',
+    'size': 5,
+    'mime_type': 'application/pdf',
+    'url': 'https://example.invalid/private',
+  };
+  final supportMessage = {
+    'id': 25,
+    'sender_name': '111 Group Support',
+    'sender_type': 'support',
+    'created_at': '2026-12-31T09:00:00Z',
+    'body': 'Use this guide.',
+    'attachment': fileData,
+  };
+
+  test('subject is trimmed on JSON and multipart creation', () async {
+    const fields = SupportTicketInput(
+      topic: SupportTopic.other,
+      subject: '  Test subject  ',
+      message: 'Test details',
+    );
+    await repo.createTicket(fields);
+    expect(adapter.requests.single.data, {
+      'subject': 'Test subject',
+      'topic': 'other',
+      'body': 'Test details',
+    });
+    await repo.createTicket(
+      fields,
+      screenshot: SupportScreenshot(
+        name: 'test.jpg',
+        bytes: Uint8List.fromList([255, 216, 255]),
+      ),
+    );
+    final form = adapter.requests.last.data as FormData;
+    expect(Map.fromEntries(form.fields), adapter.requests.first.data);
+    expect(form.files.single.key, 'screenshot');
+  });
+  test(
+    'message order, read state, last activity and download use owned endpoints',
+    () async {
+      final item = {
+        ...ticket(),
+        'subject': 'Upload',
+        'status': 'resolved',
+        'status_label': 'answered',
+        'can_reply': true,
+        'unread_count': 1,
+        'has_new_reply': true,
+        'has_screenshot': true,
+        'last_message': supportMessage,
+        'messages': [
+          {
+            'id': 24,
+            'sender_type': 'client',
+            'body': 'Upload fails.',
+            'attachment': {
+              'name': 'image.png',
+              'size': 128,
+              'mime_type': 'image/png',
+            },
+          },
+          supportMessage,
+        ],
+      };
+      adapter.overrideBody = page([item]);
+      final list = (await repo.getTickets()).getOrElse(() => fail('list'));
+      expect(list.tickets.single.latestReply?.author, '111 Group Support');
+      expect(
+        list.tickets.single.latestReply?.createdAt,
+        DateTime.utc(2026, 12, 31, 9),
+      );
+      expect(list.tickets.single.hasNewReply, isTrue);
+      adapter.overrideBody = {'data': item};
+      final t = (await repo.getTicket('42')).getOrElse(() => fail('detail'));
+      expect(t.status, SupportTicketStatus.answered);
+      expect(t.subject, 'Upload');
+      expect(t.canReply, isTrue);
+      expect(t.unreadCount, 1);
+      expect(t.screenshotName, 'image.png');
+      expect(t.initialAttachment?.messageId, '24');
+      expect(t.comments.single.message, 'Use this guide.');
+      expect(t.comments.single.mine, isFalse);
+      expect(adapter.requests.where((r) => r.method == 'POST'), isEmpty);
+      adapter.overrideBody = {
+        'data': {'has_new_reply': false, 'unread_count': 0},
+      };
+      expect((await repo.markRead('42')).getOrElse(() => false), isTrue);
+      expect(adapter.requests.last.method, 'POST');
+      expect(adapter.requests.last.path, 'mobile/support/tickets/42/read');
+      adapter.overrideBody = null;
+      final bytes = (await repo.attachment(
+        t.id,
+        t.comments.single.attachment!,
+      )).getOrElse(() => fail('download'));
+      expect(bytes, [37, 80, 68, 70, 45]);
+      expect(
+        adapter.requests.last.path,
+        'mobile/support/tickets/42/messages/25/attachment',
+      );
+      expect(
+        adapter.requests.last.headers['Authorization'],
+        'Bearer ticket-fixture-session',
+      );
+      expect(adapter.requests.last.followRedirects, isFalse);
+    },
+  );
+
+  for (final file in [false, true]) {
+    test('client reply reopens Answered, multipart with file=$file', () async {
+      final item = SupportTicketModel.ticket({
+        ...ticket(),
+        'status_label': 'answered',
+        'can_reply': true,
+      }, owner: 101);
+      adapter.overrideBody = {
+        'data': {
+          'id': 26,
+          'sender_type': 'client',
+          'body': 'Thank you!',
+          if (file) 'attachment': fileData,
+        },
+        'ticket': {'id': 42, 'status_label': 'open', 'can_reply': true},
+      };
+      final result = (await repo.reply(
+        item,
+        ' Thank you! ',
+        attachment: file
+            ? SupportReplyFile(
+                'guide.pdf',
+                Uint8List.fromList([37, 80, 68, 70, 45]),
+              )
+            : null,
+      )).getOrElse(() => fail('send'));
+      expect(result.comments.single.mine, isTrue);
+      expect(result.status, SupportTicketStatus.open);
+      expect(
+        result.comments.single.attachment?.name,
+        file ? 'guide.pdf' : null,
+      );
+      final request = adapter.requests.single;
+      expect(request.path, 'mobile/support/tickets/42/messages');
+      expect(request.method, 'POST');
+      final form = request.data as FormData;
+      expect(Map.fromEntries(form.fields), {'body': 'Thank you!'});
+      if (file) {
+        expect(form.files.single.key, 'attachment');
+        expect(
+          form.files.single.value.contentType.toString(),
+          'application/pdf',
+        );
+      } else {
+        expect(form.files, isEmpty);
+      }
+    });
+  }
+  test(
+    'screenshot-only multipart omits body and handles a null response body',
+    () async {
+      final current = SupportTicketModel.ticket(ticket(), owner: 101);
+      final png = Uint8List.fromList([137, 80, 78, 71, 13, 10, 26, 10, 1]);
+      final comment = {
+        'id': 26,
+        'sender_type': 'client',
+        'body': null,
+        'attachment': {
+          'name': 'screenshot.png',
+          'size': png.length,
+          'mime_type': 'image/png',
+        },
+      };
+      adapter.overrideBody = {
+        'data': comment,
+        'ticket': {'id': 42, 'status_label': 'open', 'can_reply': true},
+      };
+      final sent = (await repo.reply(
+        current,
+        '  ',
+        attachment: SupportReplyFile('screenshot.png', png),
+      )).getOrElse(() => fail('screenshot-only reply'));
+      final form = adapter.requests.single.data as FormData;
+      expect(form.fields, isEmpty);
+      expect(form.files.single.key, 'attachment');
+      expect(form.files.single.value.filename, 'screenshot.png');
+      expect(form.files.single.value.contentType.toString(), 'image/png');
+      expect(sent.comments.single.attachment!.name, 'screenshot.png');
+      expect(sent.comments.single.message, isEmpty);
+      final refreshed = SupportTicketModel.ticket({
+        ...ticket(),
+        'last_message': comment,
+        'messages': [comment],
+      }, owner: 101);
+      expect(refreshed.latestReply!.attachment!.name, 'screenshot.png');
+      expect(refreshed.comments.single.message, isEmpty);
+    },
+  );
+
+  test(
+    'closed, invalid, empty and non-replyable submissions stay local',
+    () async {
+      final current = SupportTicketModel.ticket(ticket(), owner: 101);
+      for (final data in [
+        {...ticket(), 'can_reply': false},
+        {...ticket(), 'status_label': 'closed', 'can_reply': true},
+        {...ticket(), 'status': 'closed', 'status_label': 'open'},
+      ]) {
+        final denied = SupportTicketModel.ticket(data, owner: 101);
+        expect(denied.canReply, isFalse);
+        expect((await repo.reply(denied, 'Test')).isLeft(), isTrue);
+      }
+      expect((await repo.reply(current, '  ')).isLeft(), isTrue);
+      expect(
+        (await repo.reply(
+          current,
+          'Test',
+          attachment: SupportReplyFile('bad.pdf', Uint8List(6)),
+        )).isLeft(),
+        isTrue,
+      );
+      expect((await repo.markRead('../42')).isLeft(), isTrue);
+      expect(adapter.requests, isEmpty);
+    },
+  );
+
+  test(
+    'reply errors are returned once, including closure while typing',
+    () async {
+      final current = SupportTicketModel.ticket(ticket(), owner: 101);
+      for (final status in [409, 422, 503]) {
+        adapter.status = status;
+        adapter.overrideBody = {'message': 'Test error'};
+        final result = await repo.reply(current, 'Test');
+        expect(
+          result.fold((f) => (f as ServerFailure).statusCode, (_) => 0),
+          status,
+        );
+      }
+      expect(adapter.requests, hasLength(3));
+    },
+  );
   test('empty list is a confirmed success', () async {
     adapter.overrideBody = page([]);
     expect(
@@ -478,6 +723,76 @@ void main() {
       expect((await repo.getTickets()).isLeft(), isTrue);
     });
   }
+  test(
+    'T-62 is a display reference only and does not replace the numeric API ID',
+    () async {
+      final item = SupportTicketModel.ticket({
+        ...ticket(),
+        'id': 62,
+      }, owner: 101);
+      expect(item.reference, '62');
+      expect(item.displayReference, 'T-62');
+      for (final wrong in ['T-62', '#T-62', '0', '62/other']) {
+        expect((await repo.getTicket(wrong)).isLeft(), isTrue);
+        expect((await repo.markRead(wrong)).isLeft(), isTrue);
+      }
+      expect(adapter.requests, isEmpty);
+      adapter.overrideBody = {
+        'data': {...ticket(), 'id': 62},
+      };
+      expect((await repo.getTicket(item.reference)).isRight(), isTrue);
+      expect(adapter.requests.single.path, 'mobile/support/tickets/62');
+    },
+  );
+
+  test(
+    'wrong ticket IDs in replies, history and read receipts are rejected',
+    () async {
+      final current = SupportTicketModel.ticket(ticket(), owner: 101);
+      final message = {'id': 5, 'sender_type': 'client', 'body': 'Test'};
+      adapter.overrideBody = {
+        'data': {
+          ...ticket(),
+          'messages': [
+            {...message, 'ticket_id': 43},
+          ],
+        },
+      };
+      expect((await repo.getTicket(current.reference)).isLeft(), isTrue);
+      adapter.overrideBody = {
+        'data': message,
+        'ticket': {'id': 43, 'status_label': 'open'},
+      };
+      expect((await repo.reply(current, 'Test')).isLeft(), isTrue);
+      adapter.overrideBody = {
+        'data': {'id': 43, 'unread_count': 0, 'has_new_reply': false},
+      };
+      expect((await repo.markRead(current.id)).isLeft(), isTrue);
+      expect(adapter.requests.length, 3);
+    },
+  );
+
+  test(
+    'same ticket reply received after sign-out cannot appear in a new session',
+    () async {
+      final current = SupportTicketModel.ticket(ticket(), owner: 101);
+      adapter.overrideBody = {
+        'data': {'id': 5, 'sender_type': 'client', 'body': 'Test'},
+        'ticket': {'id': 42, 'status_label': 'open'},
+      };
+      adapter.pending = Completer<void>();
+      final request = repo.reply(current, 'Test');
+      await adapter.started.future;
+      await auth.signOut();
+      await auth.signIn(
+        const SessionTokens(accessToken: 'replacement-test-session'),
+      );
+      adapter.pending!.complete();
+      expect((await request).isLeft(), isTrue);
+      expect(adapter.requests, hasLength(1));
+    },
+  );
+
   test('mismatched detail ID fails', () async {
     adapter.overrideBody = {'data': ticket()..['id'] = 12};
     expect((await repo.getTicket('42')).isLeft(), isTrue);

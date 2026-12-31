@@ -96,6 +96,20 @@ class SupportTicketForm extends StatelessWidget {
           ),
         ),
         SizedBox(height: 20.0.hMax),
+        label(context.l10n.support_subject_optional),
+        SizedBox(height: 8.0.hMax),
+        BaseReactiveTextField(
+          key: const ValueKey('support-subject'),
+          control: form.subjectControl,
+          label: context.l10n.support_subject,
+          decoration: SupportStyles.message(context).copyWith(
+            constraints: const BoxConstraints(minHeight: 48),
+            hintText: context.l10n.support_subject_hint,
+          ),
+          textInputAction: TextInputAction.next,
+          textStyle: SupportStyles.text(context, AppTypography.supportMessage),
+        ),
+        SizedBox(height: 16.0.hMax),
         label(context.l10n.support_message),
         SizedBox(height: 8.0.hMax),
         BaseReactiveTextField(

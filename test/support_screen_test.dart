@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:dartz/dartz.dart' hide State;
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'save_box_repository_test.dart' show TestFile;
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -70,6 +72,15 @@ class _DelayedSupport extends SupportFixture {
     last = input;
     return response.future;
   }
+}
+
+class _Files extends Fake implements MediaPickerUtils {
+  List<PlatformFile> selected = [];
+  @override
+  Future<List<PlatformFile>> pickFiles({
+    List<String>? extensions,
+    bool multiple = false,
+  }) async => selected;
 }
 
 class _ClientSupport extends SupportFixture {
@@ -194,8 +205,7 @@ void main() {
             expect(find.byType(SupportScreen), findsOneWidget);
             expect(tester.takeException(), isNull);
             final directions = find.byKey(const ValueKey('support-directions'));
-            await reveal(tester, directions);
-            expect(directions.hitTestable(), findsOneWidget);
+            expect(directions, findsNothing);
             final social = find.byKey(const ValueKey('support-social-youtube'));
             await reveal(tester, social);
             expect(social.hitTestable(), findsOneWidget);
@@ -419,55 +429,245 @@ void main() {
     );
     expect(repo.submissions, 0);
   });
-  testWidgets(
-    'own ticket opens staff replies read-only and clears them on sign-out',
-    (tester) async {
-      final fixture = _ClientSupport();
-      fixture.tickets = [
-        const SupportTicket(
+  testWidgets('own ticket opens the conversation and clears them on sign-out', (
+    tester,
+  ) async {
+    final fixture = _ClientSupport();
+    fixture.tickets = [
+      const SupportTicket(
+        id: '42',
+        reference: 'CT-20261221-ABC123',
+        topic: null,
+        message: 'A web ticket',
+        createdAt: null,
+        status: SupportTicketStatus.inProgress,
+        comments: [
+          SupportTicketComment(
+            id: '7',
+            message: 'We are checking this.',
+            author: 'Support',
+          ),
+        ],
+      ),
+    ];
+    await open(tester, fixture: fixture);
+    final history = find.byKey(const ValueKey('support-tab-history'));
+    await reveal(tester, history);
+    await tester.tap(history);
+    await tester.pumpAndSettle();
+    final detail = find.byKey(const ValueKey('support-view-42'));
+    await reveal(tester, detail);
+    await tester.tap(detail);
+    await tester.pumpAndSettle();
+    expect(find.text('We are checking this.'), findsOneWidget);
+    expect(find.text('Send a Message'), findsOneWidget);
+    expect(find.byKey(const ValueKey('ticket-reply-input')), findsOneWidget);
+    await getIt<AuthBloc>().signOut();
+    await tester.pumpAndSettle();
+    expect(find.text('We are checking this.'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('support-close-ticket')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('support-ticket-42')), findsNothing);
+  });
+  Future<SupportFixture> conversation(
+    WidgetTester tester, {
+    SupportTicketStatus status = SupportTicketStatus.answered,
+    bool unread = false,
+    bool? canReply,
+  }) async {
+    final repo = SupportFixture()
+      ..tickets = [
+        SupportTicket(
           id: '42',
-          reference: 'CT-20261221-ABC123',
-          topic: null,
-          message: 'A web ticket',
+          reference: '42',
+          topic: SupportTopic.other,
+          message: 'Hello there',
           createdAt: null,
-          status: SupportTicketStatus.inProgress,
-          comments: [
+          status: status,
+          hasNewReply: unread,
+          canReply: canReply,
+          comments: const [
             SupportTicketComment(
-              id: '7',
-              message: 'We are checking this.',
+              id: '13',
               author: 'Support',
+              message: 'How can I help?',
             ),
           ],
         ),
       ];
-      await open(tester, fixture: fixture);
-      final history = find.byKey(const ValueKey('support-tab-history'));
-      await reveal(tester, history);
-      await tester.tap(history);
+    await open(tester, fixture: repo);
+    unawaited(
+      SupportTicketDetail.open(
+        tester.element(find.byType(SupportScreen)),
+        '42',
+      ),
+    );
+    await tester.pumpAndSettle();
+    return repo;
+  }
+
+  Finder key(String name) => find.byKey(ValueKey(name));
+  Future<void> tap(WidgetTester tester, String name) async {
+    await tester.ensureVisible(key(name));
+    await tester.pumpAndSettle();
+    await tester.tap(key(name));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+    'hidden conversation is acknowledged only after returning to foreground',
+    (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      final repo = await conversation(tester, unread: true);
+      expect(repo.reads, 0);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
       await tester.pumpAndSettle();
-      final detail = find.byKey(const ValueKey('support-view-42'));
-      await reveal(tester, detail);
-      await tester.tap(detail);
-      await tester.pumpAndSettle();
-      expect(find.text('We are checking this.'), findsOneWidget);
-      expect(find.text('Send a Message'), findsOneWidget);
-      expect(find.byType(EditableText).hitTestable(), findsNothing);
-      await getIt<AuthBloc>().signOut();
-      await tester.pumpAndSettle();
-      expect(find.text('We are checking this.'), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('support-close-ticket')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('support-ticket-42')), findsNothing);
+      expect(repo.reads, 1);
     },
   );
+
+  testWidgets(
+    'read acknowledgement follows display, draft survives 422, double tap posts once',
+    (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final repo = await conversation(tester, unread: true);
+      await tester.pumpAndSettle();
+      expect(repo.reads, 1);
+      expect(repo.tickets.single.hasNewReply, isFalse);
+      await tap(tester, 'ticket-reply-send');
+      expect(repo.replies, 0);
+      final field = key('ticket-reply-input');
+      await tester.enterText(field, '  Please review.  ');
+      repo.replyFailure = const ServerFailure(
+        errorCode: ServerErrorCode.wrongInput,
+        statusCode: 422,
+        message: 'Please try another file.',
+      );
+      await tap(tester, 'ticket-reply-send');
+      expect(find.text('Please try another file.'), findsOneWidget);
+      expect(
+        tester.widget<TextField>(field).controller!.text,
+        '  Please review.  ',
+      );
+      repo.replyFailure = null;
+      await tester.tap(key('ticket-reply-send'));
+      await tester.tap(key('ticket-reply-send'));
+      await tester.pumpAndSettle();
+      expect(repo.replies, 2);
+      expect(repo.reads, 1);
+      expect(find.text('Open'), findsOneWidget);
+      expect(find.text('Please review.'), findsOneWidget);
+      expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+    },
+  );
+
+  testWidgets(
+    'screenshot alone survives a failed send and appears as an attachment on success',
+    (tester) async {
+      final repo = await conversation(tester);
+      final png = Uint8List.fromList([137, 80, 78, 71, 13, 10, 26, 10, 1]);
+      await getIt.unregister<MediaPickerUtils>();
+      getIt.registerSingleton<MediaPickerUtils>(
+        _Files()..selected = [TestFile(name: 'screenshot.png', bytes: png)],
+      );
+      await tester.enterText(key('ticket-reply-input'), '   ');
+      await tap(tester, 'ticket-reply-send');
+      expect(repo.replies, 0);
+      expect(find.text('Type a message or attach a file.'), findsOneWidget);
+      await tap(tester, 'ticket-reply-attach');
+      expect(find.text('Type a message or attach a file.'), findsNothing);
+      repo.replyFailure = const ServerFailure(
+        errorCode: ServerErrorCode.wrongInput,
+        statusCode: 422,
+      );
+      await tap(tester, 'ticket-reply-send');
+      expect(repo.replies, 1);
+      expect(key('ticket-reply-remove'), findsOneWidget);
+      expect(find.text('screenshot.png'), findsOneWidget);
+      repo.replyFailure = null;
+      await tap(tester, 'ticket-reply-send');
+      expect(repo.replies, 2);
+      expect(repo.lastFile!.bytes, png);
+      expect(repo.tickets.single.latestReply!.message, isEmpty);
+      expect(key('ticket-reply-remove'), findsNothing);
+      expect(key('ticket-download-reply-2'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'an allowed file can be removed or sent, cancellation and invalid files preserve the draft',
+    (tester) async {
+      final repo = await conversation(tester);
+      final picker = _Files();
+      await getIt.unregister<MediaPickerUtils>();
+      getIt.registerSingleton<MediaPickerUtils>(picker);
+      await tester.enterText(key('ticket-reply-input'), 'Review this file');
+      await tap(tester, 'ticket-reply-attach');
+      expect(key('ticket-reply-remove'), findsNothing);
+      picker.selected = [TestFile(name: 'test.pdf', bytes: Uint8List(4))];
+      await tap(tester, 'ticket-reply-attach');
+      expect(find.textContaining('Choose a PDF'), findsOneWidget);
+      final pdf = Uint8List.fromList([37, 80, 68, 70, 45, 49]);
+      picker.selected = [TestFile(name: 'test.pdf', bytes: pdf)];
+      await tap(tester, 'ticket-reply-attach');
+      expect(find.text('test.pdf'), findsOneWidget);
+      await tap(tester, 'ticket-reply-remove');
+      expect(find.text('test.pdf'), findsNothing);
+      await tap(tester, 'ticket-reply-attach');
+      await tap(tester, 'ticket-reply-send');
+      expect(repo.replies, 1);
+      expect(repo.lastFile!.bytes, pdf);
+      expect(key('ticket-reply-remove'), findsNothing);
+      expect(repo.tickets.single.latestReply?.message, 'Review this file');
+    },
+  );
+  for (final status in [SupportTicketStatus.closed, SupportTicketStatus.open]) {
+    testWidgets(
+      'no draft or send action when status=$status and can_reply=false',
+      (tester) async {
+        final repo = await conversation(
+          tester,
+          status: status,
+          canReply: false,
+        );
+        expect(key('ticket-reply-input'), findsNothing);
+        expect(key('ticket-reply-attach'), findsNothing);
+        expect(key('ticket-reply-send'), findsNothing);
+        expect(repo.reads, 0);
+        expect(repo.replies, 0);
+      },
+    );
+  }
+  testWidgets('409 closes the composer without another send', (tester) async {
+    final repo = await conversation(tester);
+    repo.replyFailure = const ServerFailure(
+      errorCode: ServerErrorCode.unknown,
+      statusCode: 409,
+    );
+    await tester.enterText(key('ticket-reply-input'), 'Hello');
+    await tap(tester, 'ticket-reply-send');
+    expect(find.text('This ticket is closed.'), findsOneWidget);
+    expect(key('ticket-reply-send'), findsNothing);
+    expect(repo.replies, 1);
+  });
+
   testWidgets('valid ticket is trimmed and refreshes actual count/history', (
     tester,
   ) async {
     final repo = await open(tester);
     expect(find.text('My tickets (3)'), findsOneWidget);
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const ValueKey('support-subject')),
+        matching: find.byType(EditableText),
+      ),
+      ' Document upload ',
+    );
     await fill(tester);
     await submit(tester);
     expect(repo.submissions, 1);
+    expect(repo.last!.subject, 'Document upload');
     expect(repo.last!.message, 'Please help me upload my document.');
     expect(repo.last!.topic, SupportTopic.technicalIssue);
     expect(find.text('My tickets (4)'), findsOneWidget);
@@ -697,6 +897,57 @@ void main() {
     expect(tester.getRect(button).bottom, lessThanOrEqualTo(288));
     expect(tester.takeException(), isNull);
   });
+  testWidgets(
+    'Technical support puts ticket actions above contacts and omits location',
+    (tester) async {
+      await open(tester);
+      expect(find.text('Technical support'), findsOneWidget);
+      final submit = tester.getBottomLeft(key('support-open-ticket')).dy;
+      final call = tester.getTopLeft(key('support-contact-call')).dy;
+      expect(submit, lessThan(call));
+      expect(find.text('Visit us'), findsNothing);
+      expect(key('support-directions'), findsNothing);
+      expect(key('support-social-youtube'), findsOneWidget);
+    },
+  );
+
+  for (final guest in [true, false]) {
+    testWidgets('Contact us is public and never loads tickets, guest=$guest', (
+      tester,
+    ) async {
+      late final SupportFixture repo;
+      await pumpAuthApp(
+        tester,
+        route: const ContactUsRoute(),
+        language: guest ? LanguageEnum.arabic : LanguageEnum.english,
+        theme: guest ? ThemeMode.dark : ThemeMode.light,
+        afterInjection: () async {
+          repo = await SupportFixture.install();
+          if (!guest) {
+            await getIt<AuthBloc>().signIn(
+              const SessionTokens(accessToken: 'contact-test'),
+            );
+          }
+        },
+      );
+      expect(find.text(guest ? 'تواصل معنا' : 'Contact us'), findsOneWidget);
+      expect(find.byType(SignInScreen), findsNothing);
+      expect(key('support-tab-history'), findsNothing);
+      expect(key('support-message'), findsNothing);
+      expect(key('support-open-ticket'), findsNothing);
+      for (final item in [
+        'contact-call',
+        'contact-email',
+        'contact-whatsapp',
+        'directions',
+        'social-youtube',
+      ]) {
+        expect(key('support-$item'), findsOneWidget);
+      }
+      expect(repo.loads, 0);
+      expect(tester.takeException(), isNull);
+    });
+  }
   for (final account in [false, true]) {
     testWidgets(
       'Support opens from ${account ? 'Account' : 'Home'} and Back returns',
@@ -734,6 +985,15 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(SupportScreen), findsNothing);
         expect(target, findsOneWidget);
+        if (account) {
+          await tap(tester, 'account-row-contact');
+          expect(find.text('Contact us'), findsOneWidget);
+          expect(key('support-contact-call'), findsOneWidget);
+          expect(key('support-directions'), findsOneWidget);
+          expect(key('support-tab-history'), findsNothing);
+          await tap(tester, 'contact-us-back');
+          expect(target, findsOneWidget);
+        }
       },
     );
   }

@@ -12,6 +12,7 @@ import '../../../features/account/presentation/screens/personal_details_screen.d
 import '../../../features/account/presentation/screens/safety_box_pin_screen.dart';
 import '../../../features/account/presentation/screens/account_security_screen.dart';
 import '../../../features/account/domain/entities/pin_reset_token.dart';
+import '../../../features/support/presentation/screens/contact_us_screen.dart';
 import '../../../features/support/presentation/screens/support_screen.dart';
 import '../../../features/calculator/presentation/screens/calculator_screen.dart';
 import '../../../features/calculator/domain/entities/calculator_programme.dart';
@@ -164,6 +165,13 @@ class AppRouter extends RootStackRouter {
       path: '/real-estate/properties/:propertyId',
     ),
     AutoRoute(page: NewsArticleRoute.page, path: '/news/:articleId'),
+    CustomRoute<void>(
+      page: ContactUsRoute.page,
+      durationInMilliseconds: 200,
+      reverseDurationInMilliseconds: 200,
+      transitionsBuilder: _supportTransition,
+      path: '/contact-us',
+    ),
     CustomRoute<void>(
       page: SupportRoute.page,
       durationInMilliseconds: 200,

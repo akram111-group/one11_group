@@ -1,14 +1,62 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
+import '../../../../injection.dart';
 import '../../data/services/support_contact_actions.dart';
 import '../blocs/support_contacts/support_contacts_bloc.dart';
 import 'support_styles.dart';
+import 'support_visit.dart';
+
+class SupportContactSection extends StatefulWidget {
+  const SupportContactSection({required this.showLocation, super.key});
+  final bool showLocation;
+
+  @override
+  State<SupportContactSection> createState() => _SupportContactSectionState();
+}
+
+class _SupportContactSectionState extends State<SupportContactSection> {
+  bool _openingContact = false;
+
+  Future<void> _openContact(SupportContact action) async {
+    if (_openingContact) return;
+    _openingContact = true;
+    try {
+      final result = await getIt<SupportContactActions>().open(
+        action,
+        config: context.read<SupportContactsBloc>().state.data,
+      );
+      if (mounted && result != SupportLinkResult.opened) {
+        getIt<NavigationService>().showMessage(
+          result == SupportLinkResult.notConfigured
+              ? context.l10n.support_link_pending
+              : context.l10n.support_launch_error,
+        );
+      }
+    } finally {
+      _openingContact = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      SupportContacts(onOpen: _openContact),
+      if (widget.showLocation) ...[
+        SizedBox(height: 28.0.hMax),
+        SupportVisit(onOpen: _openContact),
+      ],
+      SupportSocialLinks(onOpen: _openContact),
+    ],
+  );
+}
 
 class SupportContacts extends StatelessWidget {
   const SupportContacts({required this.onOpen, super.key});

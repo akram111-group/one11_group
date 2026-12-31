@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:dartz/dartz.dart' show Either, Right;
@@ -62,6 +63,11 @@ class _TicketPreview extends SupportFixture {
         createdAt: DateTime(2026, 11, 18),
         comments: const [
           SupportTicketComment(
+            id: '7',
+            message: 'Your appointment has been moved to Monday.',
+            author: '111 Group Support',
+          ),
+          SupportTicketComment(
             id: '9',
             message: 'Thank you, that works for me.',
             mine: true,
@@ -103,9 +109,21 @@ class _TicketPreview extends SupportFixture {
         hasScreenshot: true,
         screenshotName: 'screenshot.png',
         screenshotBytes: 320 * 1024,
+        initialAttachment: const SupportAttachment(
+          messageId: '18',
+          name: 'screenshot.png',
+          mimeType: 'image/png',
+          size: 320 * 1024,
+        ),
         comments: [
           SupportTicketComment(
             id: '1',
+            attachment: const SupportAttachment(
+              messageId: '1',
+              name: 'Upload guide.pdf',
+              mimeType: 'application/pdf',
+              size: 90500,
+            ),
             author: '111 Group Support',
             message:
                 'Thanks for reporting this. Files must be less than 25 MB. Could you try again with a JPG or a smaller PDF?',
@@ -172,6 +190,7 @@ void main() {
         });
       }
 
+      await capture('technical-support');
       await tap('support-tab-history');
       expect(find.text('My tickets (3)'), findsOneWidget);
       expect(find.text('New reply'), findsOneWidget);
@@ -188,18 +207,31 @@ void main() {
       expect(find.text('You'), findsNWidgets(2));
       expect(find.text('screenshot.png · 320 KB'), findsOneWidget);
       expect(key('ticket-reply-send').hitTestable(), findsOneWidget);
+      expect(key('ticket-download-18'), findsOneWidget);
+      expect(key('ticket-download-1'), findsOneWidget);
       await capture('ticket-details');
       expect(fixture.imageReads, 0);
       await tap('support-view-screenshot');
       expect(fixture.imageReads, 1);
-      await tap('ticket-reply-send');
-      expect(
-        find.text('Replies are not available for support tickets yet.'),
-        findsOneWidget,
+      await tester.enterText(
+        key('ticket-reply-input'),
+        'Thank you for the update!',
       );
+      await tap('ticket-reply-send');
+      expect(fixture.replies, 1);
+      expect(find.text('Thank you for the update!'), findsOneWidget);
       expect(fixture.submissions, 0);
       await tap('support-close-ticket');
       expect(find.text('My tickets (3)'), findsOneWidget);
+      await tap('support-view-1029');
+      expect(key('ticket-reply-send'), findsNothing);
+      await capture('closed-ticket');
+      await tap('support-close-ticket');
+      unawaited(getIt<AppRouter>().push(const ContactUsRoute()));
+      await tester.pumpAndSettle();
+      expect(key('support-tab-history'), findsNothing);
+      expect(find.textContaining('Keep these up to date'), findsNothing);
+      await capture('contact-us');
       expect(tester.takeException(), isNull);
     },
   );

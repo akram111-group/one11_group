@@ -326,8 +326,11 @@ class _AccountBodyState extends State<_AccountBody> {
       }
       return;
     }
-    if (destination == AccountDestination.support ||
-        destination == AccountDestination.contact) {
+    if (destination == AccountDestination.contact) {
+      await context.router.root.push(const ContactUsRoute());
+      return;
+    }
+    if (destination == AccountDestination.support) {
       await context.router.root.push(SupportRoute());
       return;
     }

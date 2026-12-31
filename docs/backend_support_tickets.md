@@ -1,25 +1,61 @@
 # Client support ticket integration
 
-The mobile app uses the supplied 111 Group Footer, Support & Homepage Statistics collection. [Support screens](support_screen.md) describes the layout and navigation.
+The mobile ticket contract comes from `111-group-support-tickets-mobile.postman_collection.json`. [Support screens](support_screen.md) describes the layout and navigation.
 
 ## Mobile endpoints
 
 | Operation | Endpoint | Contract |
 |---|---|---|
-| Own history | `GET /api/mobile/support/tickets?page=1&per_page=20` | Newest first, My tickets uses `total`, Load more follows `last_page` |
-| Create | `POST /api/mobile/support/tickets` | JSON `topic` and `body`, or multipart with an additional `screenshot`. Success returns HTTP 201. |
-| Detail | `GET /api/mobile/support/tickets/{id}` | Numeric ticket ID, mobile source and signed-in account |
+| Own history | `GET /api/mobile/support/tickets?page=1&per_page=20` | Latest activity first, My tickets uses `total`, Load more follows `last_page` |
+| Create | `POST /api/mobile/support/tickets` | JSON `topic`, optional `subject` and `body`, or multipart with an additional `screenshot`. Success returns HTTP 201. |
+| Detail | `GET /api/mobile/support/tickets/{id}` | Own mobile ticket with `messages` in chronological order |
 | Screenshot | `GET /api/mobile/support/tickets/{id}/screenshot` | Authenticated image download on tap, displayed in memory |
+| Reply | `POST /api/mobile/support/tickets/{id}/messages` | Multipart `body`, `attachment`, or both. Omit `body` for file-only replies. HTTP 201 returns `data` for the new message and `ticket` for the updated status. |
+| Mark read | `POST /api/mobile/support/tickets/{id}/read` | Success requires the server to clear `has_new_reply` and set `unread_count` to zero. |
+| Download | `GET /api/mobile/support/tickets/{id}/messages/{messageId}/attachment` | Authenticated stream, checked against the expected file size before saving. |
 
 Tickets use the existing Support role check, Sanctum bearer and session revision checks. The app verifies the account ID, source and ticket ID. The backend supplies identity and contact details. The form sends one of `technical_issue`, `my_application`, `payments`, `account` or `other` and a trimmed message of up to 10,000 characters. JPEG, PNG and WebP screenshots are optional and limited to 5 MiB. No request sends the client name or storage metadata.
 
-The client displays `open`, `in_progress`, `resolved` and `closed`. The mobile contract has no reply endpoint. Staff suggestion management stays in the portal. The existing web suggestion submission is separate. Legacy CT-number tickets belong to the former contact-us flow.
+The list uses `last_message`, `has_new_reply` and `unread_count`. A GET does
+not acknowledge new replies. A visible unread thread requests an acknowledgement
+after rendering. A failed acknowledgement leaves the thread readable, and a
+pull-to-refresh checks again. The list refreshes after closing the thread.
+
+Use `status_label` for Open, Answered and Closed, with the original `status`
+for older records. An explicit `can_reply: false` or Closed status blocks
+sending. A successful reply to an Answered ticket reopens it. HTTP 409
+disables the composer. Replies with neither text nor a file are rejected locally. HTTP 422 and
+network errors leave the draft in place. Writes are never retried automatically.
+
+The collection supplies PNG and PDF examples without an exhaustive allowlist
+or size limit for replies. The mobile picker currently accepts PDF, JPG, PNG
+and WebP up to 5 MiB. The download buffer is capped at 25 MiB. These are
+mobile limits pending backend confirmation. The app uses the authenticated
+API route derived from the ticket and message IDs rather than following
+arbitrary attachment URLs. Staff-only suggestion management stays in the portal.
 
 The server limits submission to ten requests per minute per user. Creation failures preserve the draft. The app never automatically retries a write. For an uncertain response, check My tickets before resubmitting. Logout clears the draft and private ticket state. Public CMS reads omit bearer credentials.
 
 ## Verification
 
-The development server returned HTTP 200 for public footer settings and homepage statistics, and HTTP 401 for an anonymous ticket list request. The local tests use synthetic accounts, JSON, multipart and binary responses. No live ticket was submitted during migration. The historical acceptance below covers only the previous contact-us API.
+On the development server, creating **T-62** with a subject and screenshot
+returned HTTP 201. Its detail, list and screenshot requests returned HTTP 200.
+The mobile BLoC sent one approved text reply with a synthetic PNG
+to `POST /api/mobile/support/tickets/62/messages`. The server returned HTTP 201
+and message ID 5. The refreshed conversation contained one matching reply.
+T-62 appeared first in the list with the correct sender, subject, text and
+timestamp. Both the original screenshot and the reply attachment downloaded
+with HTTP 200 and matched the input bytes.
+
+A separate screenshot-only test sent one multipart request containing just
+`attachment` to the same ticket. HTTP 201 returned message ID 6. The refreshed
+conversation contained exactly one matching PNG-only reply, the latest list
+message included the attachment with no text, and the download matched the
+original bytes (HTTP 200).
+
+The ticket stayed Open and had no staff replies or unread messages. No live
+read receipt or staff action was sent. Staff replies, read receipts, reopening
+and closure are tested against simulated responses.
 
 ## Authorized live acceptance — 21 December 2026
 
