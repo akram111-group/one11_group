@@ -1,8 +1,8 @@
 # Payments
 
-Figma: Payments `64:27887`, invoice details `64:28225`, file `6P42Tv6IjXyov7F36NPMnS`.
+[Figma section](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/-Updated--111-Group-App-UI-Improvement-4--Copy-?node-id=1106-4225) · [Payments list](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/-Updated--111-Group-App-UI-Improvement-4--Copy-?node-id=1106-5082) · [invoice details](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/-Updated--111-Group-App-UI-Improvement-4--Copy-?node-id=1106-5233)
 
-Account now has a nested overview/Payments router, preserving the existing five-tab navigation. Its Payments entry opens the invoice list; Back returns to Account. Application details > Fees opens the same list scoped to that application. Invoice details opens above the tab shell, matching the frame without bottom navigation. The linked application card opens the corresponding application.
+Account opens the Payments preview within the existing tab bar. Back returns to Account. In the design fixtures, Fees opens a list filtered to the selected application. Live applications keep their existing inline fee summary. Invoice details open above the tab bar, and the linked application card opens the corresponding application.
 
 Search matches invoice references, application references and English/Arabic titles. Status and search filters combine and remain selected when returning from invoice details. Cards and fee rows grow or stack for narrow screens and larger text. The Pay bar remains above the device safe area while the detail content scrolls independently.
 

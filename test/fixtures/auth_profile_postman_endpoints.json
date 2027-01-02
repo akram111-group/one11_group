@@ -1,0 +1,78 @@
+{
+  "source": "111Group postman 2/111group-complete-api.postman_collection.json",
+  "sha256": "30df4ed9a53d0c24224bab19a847261290b1d43d16d22b99bd32519daca23533",
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/api/logout"
+    },
+    {
+      "method": "GET",
+      "path": "/api/pin-reset"
+    },
+    {
+      "method": "GET",
+      "path": "/api/profile"
+    },
+    {
+      "method": "GET",
+      "path": "/api/verify-pin-reset"
+    },
+    {
+      "method": "POST",
+      "path": "/api/change-pin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/create-pin"
+    },
+    {
+      "method": "POST",
+      "path": "/api/login"
+    },
+    {
+      "method": "POST",
+      "path": "/api/profile"
+    },
+    {
+      "method": "POST",
+      "path": "/api/profile/nationality"
+    },
+    {
+      "method": "POST",
+      "path": "/api/register"
+    },
+    {
+      "method": "POST",
+      "path": "/api/user-files"
+    },
+    {
+      "method": "POST",
+      "path": "/api/user-files/delete"
+    },
+    {
+      "method": "POST",
+      "path": "/api/user-files/upload"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/change-password"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/forgot-password"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/resend-otp"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/reset-password"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/verify-otp"
+    }
+  ]
+}

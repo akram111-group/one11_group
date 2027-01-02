@@ -1,11 +1,27 @@
+import '../../integration_test/fixtures/cms_fixture.dart';
+import 'design_access_fixture.dart';
+import '../../integration_test/fixtures/catalogue_design_fixtures.dart';
+import 'package:one11_group/features/services/domain/repositories/services_repository.dart';
+import 'package:one11_group/features/services/data/repositories/design_services_repository.dart';
+import 'package:one11_group/features/services/data/datasources/local/services_design_content.dart';
+import 'package:one11_group/core/domain/repositories/portal_access_repository.dart';
+import 'package:one11_group/features/community/domain/repositories/community_browse_repository.dart';
+import 'package:one11_group/features/news/data/repositories/design_news_repository.dart';
+import 'package:one11_group/features/news/data/datasources/local/news_design_content.dart';
+import 'package:one11_group/features/news/domain/repositories/news_repository.dart';
+import 'package:one11_group/features/suggestion/data/repositories/pending_suggestion_repository.dart';
+import 'package:one11_group/features/suggestion/domain/repositories/suggestion_repository.dart';
 import 'dart:async';
+import 'package:one11_group/features/home/domain/repositories/home_repository.dart';
+import 'package:one11_group/features/home/data/repositories/design_home_repository.dart';
+import 'package:one11_group/features/home/data/datasources/local/home_design_content.dart';
 
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
-import 'package:one11_group/core/data/utils/app_settings.dart';
+import 'package:one11_group/features/settings/presentation/blocs/settings/settings_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/core/utils/assets_generated/assets.gen.dart';
 import 'package:one11_group/injection.dart';
@@ -26,20 +42,51 @@ Future<void> loadAuthFonts() async {
 
 Future<GlobalKey> pumpAuthApp(
   WidgetTester tester, {
-  required PageRouteInfo route,
+  required PageRouteInfo? route,
   LanguageEnum language = LanguageEnum.english,
   ThemeMode theme = ThemeMode.light,
   Future<void> Function()? afterInjection,
+  Widget Function(Widget app)? wrapApp,
   bool settleRoute = true,
+  bool catalogueFixtures = true,
 }) async {
   await configureInjection('dev');
+  await CmsFixture().install();
+  if (catalogueFixtures) await installCatalogueDesignFixtures();
+  await getIt.unregister<ServicesRepository>();
+  getIt.registerSingleton<ServicesRepository>(
+    DesignServicesRepository(ServicesDesignContent()),
+  );
+  await getIt.unregister<HomeRepository>();
+  getIt.registerSingleton<HomeRepository>(
+    DesignHomeRepository(HomeDesignContent()),
+  );
+  await getIt.unregister<NewsRepository>();
+  getIt.registerSingleton<NewsRepository>(
+    DesignNewsRepository(NewsDesignContent()),
+  );
+  await getIt.unregister<SuggestionRepository>();
+  getIt.registerSingleton<SuggestionRepository>(PendingSuggestionRepository());
+  await getIt.unregister<PortalAccessRepository>();
+  getIt.registerSingleton<PortalAccessRepository>(DesignPortalAccessFixture());
+  await getIt.unregister<CommunityBrowseRepository>();
+  getIt.registerSingleton<CommunityBrowseRepository>(
+    DesignCommunityBrowseFixture(),
+  );
   await afterInjection?.call();
-  await getIt<AppSettings>().setLanguage(language);
-  await getIt<AppSettings>().setThemeMode(theme);
+  getIt<SettingsBloc>().add(SettingsLanguageChanged(language));
+  await getIt<SettingsBloc>().stream.first;
+  getIt<SettingsBloc>().add(SettingsThemeChanged(theme));
+  await getIt<SettingsBloc>().stream.first;
   final preview = GlobalKey();
-  await tester.pumpWidget(RepaintBoundary(key: preview, child: const App()));
+  await tester.pumpWidget(
+    RepaintBoundary(
+      key: preview,
+      child: wrapApp?.call(const App()) ?? const App(),
+    ),
+  );
   await tester.pumpAndSettle();
-  unawaited(getIt<AppRouter>().push(route));
+  if (route != null) unawaited(getIt<AppRouter>().push(route));
   if (settleRoute) {
     await tester.pumpAndSettle();
   } else {

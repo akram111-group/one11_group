@@ -73,11 +73,23 @@ flavors.each do |flavor, suffix|
   end
   File.write(File.join(project_path, "xcshareddata/xcschemes/#{flavor}.xcscheme"), original_scheme.to_s)
 end
+# Only development supports background notification processing.
+dev_info = File.read(File.join(root, 'ios/Runner/Info.plist')).sub(
+  "</dict>\n</plist>",
+  "\t<key>UIBackgroundModes</key>\n\t<array><string>remote-notification</string></array>\n</dict>\n</plist>"
+)
+dev_info.sub!('<string>LaunchScreen</string>', '<string>LaunchScreenDev</string>')
+File.write(File.join(root, 'ios/Runner/Info-dev.plist'), dev_info)
 # Keep the default Runner scheme buildable too.
 runner.build_configurations.each do |config|
   config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
   config.build_settings['APP_DISPLAY_NAME'] ||= 'One11 Group'
-  config.build_settings['CODE_SIGN_ENTITLEMENTS'] = 'Runner/Runner.entitlements'
+  if config.name.end_with?('-dev')
+    config.build_settings['APP_DISPLAY_NAME'] = '111'
+    config.build_settings['ASSETCATALOG_COMPILER_APPICON_NAME'] = 'AppIconDev'
+    config.build_settings['INFOPLIST_FILE'] = 'Runner/Info-dev.plist'
+  end
+  config.build_settings['CODE_SIGN_ENTITLEMENTS'] = config.name.end_with?('-dev') ? 'Runner/Runner-dev.entitlements' : 'Runner/Runner.entitlements'
   if %w[Debug Profile Release].include?(config.name)
     config.build_settings['PRODUCT_BUNDLE_IDENTIFIER'] = base_bundle
   end

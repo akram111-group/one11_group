@@ -1,7 +1,7 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
+
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/widgets/base_empty_widget.dart';
@@ -12,7 +12,7 @@ import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../../../injection.dart';
 import '../../../calculator/domain/entities/calculator_programme.dart';
 import '../../domain/entities/citizenship_programme.dart';
-import '../../domain/repositories/citizenship_repository.dart';
+import '../blocs/citizenship_country_details/citizenship_country_details_bloc.dart';
 import '../widgets/citizenship_actions.dart';
 import '../widgets/citizenship_page.dart';
 import '../widgets/citizenship_styles.dart';
@@ -30,8 +30,8 @@ class CitizenshipCountryScreen extends StatelessWidget {
   Widget build(BuildContext context) => BlocProvider(
     key: ValueKey(countryId),
     create: (_) =>
-        RequestCubit<CitizenshipCountryDetail>()
-          ..run(() => getIt<CitizenshipRepository>().getCountry(countryId)),
+        getIt<CitizenshipCountryDetailsBloc>()
+          ..add(CitizenshipCountryDetailsFetchRequested(countryId: countryId)),
     child: _CountryView(countryId: countryId),
   );
 }
@@ -54,9 +54,22 @@ class _CountryViewState extends State<_CountryView> {
     super.dispose();
   }
 
-  Future<void> _load() => context
-      .read<RequestCubit<CitizenshipCountryDetail>>()
-      .run(() => getIt<CitizenshipRepository>().getCountry(widget.countryId));
+  Future<void> _load() async {
+    final bloc = context.read<CitizenshipCountryDetailsBloc>();
+    final completed = bloc.stream
+        .where(
+          (state) =>
+              state is CitizenshipCountryDetailsSuccessful ||
+              state is CitizenshipCountryDetailsFailure,
+        )
+        .take(1)
+        .drain<void>();
+    bloc.add(
+      CitizenshipCountryDetailsFetchRequested(countryId: widget.countryId),
+    );
+    await completed;
+  }
+
   Future<void> _back() async {
     final router = context.router.root;
     if (router.canPop()) {
@@ -90,28 +103,30 @@ class _CountryViewState extends State<_CountryView> {
   }
 
   Future<void> _estimate(CitizenshipCountry country) => _open(
-    () => context.router.root.push(
-      CalculatorApplicantRoute(
-        programme: CalculatorProgramme(
-          id: country.id,
-          name: country.name.english,
-          arabicName: country.name.arabic,
-          category: CalculatorProgrammeCategory.citizenship,
-          minimumInvestment: country.minimumInvestment,
-          currency: 'USD',
-          image: country.image,
-        ),
-      ),
-    ),
+    () => country.content != null
+        ? context.router.root.push(CalculatorRoute())
+        : context.router.root.push(
+            CalculatorApplicantRoute(
+              programme: CalculatorProgramme(
+                id: country.id,
+                name: country.name.english,
+                arabicName: country.name.arabic,
+                category: CalculatorProgrammeCategory.citizenship,
+                minimumInvestment: country.minimumInvestment,
+                currency: 'USD',
+                image: country.image,
+              ),
+            ),
+          ),
   );
   @override
   Widget build(BuildContext context) =>
       BlocConsumer<
-        RequestCubit<CitizenshipCountryDetail>,
-        RequestState<CitizenshipCountryDetail>
+        CitizenshipCountryDetailsBloc,
+        CitizenshipCountryDetailsState
       >(
         listenWhen: (_, state) =>
-            state.status == RequestStatus.failure && state.data != null,
+            state is CitizenshipCountryDetailsFailure && state.data != null,
         listener: (context, state) => getIt<NavigationService>().showMessage(
           state.failure!.localizedMessage(context),
         ),
@@ -125,7 +140,11 @@ class _CountryViewState extends State<_CountryView> {
             onBack: _back,
             onRefresh: _load,
             country: true,
-            image: country?.image,
+            image:
+                country?.image ??
+                (state is CitizenshipCountryDetailsLoading
+                    ? state.preview?.image
+                    : null),
             onSupport: country == null
                 ? null
                 : () => _open(
@@ -141,17 +160,14 @@ class _CountryViewState extends State<_CountryView> {
                     ),
                   ),
             body: country == null
-                ? Padding(
-                    padding: EdgeInsets.all(24.0.wMin),
-                    child: state.status == RequestStatus.failure
-                        ? BaseErrorWidget(
-                            failure: state.failure,
-                            onRetry: _load,
-                          )
-                        : const Center(
+                ? state is CitizenshipCountryDetailsFailure
+                      ? BaseErrorWidget(failure: state.failure, onRetry: _load)
+                      : Padding(
+                          padding: EdgeInsets.all(24.0.wMin),
+                          child: const Center(
                             child: CircularProgressIndicator.adaptive(),
                           ),
-                  )
+                        )
                 : Padding(
                     padding: EdgeInsets.fromLTRB(
                       24.0.wMin,
@@ -164,9 +180,15 @@ class _CountryViewState extends State<_CountryView> {
                       children: [
                         CountrySummary(country: country),
                         SizedBox(height: 20.0.hMax),
-                        CountryTabs(selected: _tab, onChanged: _select),
+                        CountryTabs(
+                          selected: _tab,
+                          onChanged: _select,
+                          showDetails: country.content != null,
+                        ),
                         SizedBox(height: 20.0.hMax),
-                        if (info == null)
+                        if (country.content case final ProgrammeContent content)
+                          _ProgrammeContentView(content: content, tab: _tab)
+                        else if (info == null)
                           BaseEmptyWidget(
                             message: context.l10n.citizenship_details_pending,
                           )
@@ -199,4 +221,22 @@ class _CountryViewState extends State<_CountryView> {
           );
         },
       );
+}
+
+class _ProgrammeContentView extends StatelessWidget {
+  const _ProgrammeContentView({required this.content, required this.tab});
+  final ProgrammeContent content;
+  final CitizenshipTab tab;
+  @override
+  Widget build(BuildContext context) {
+    final text = CitizenshipStyles.label(context, switch (tab) {
+      CitizenshipTab.overview => content.intro,
+      CitizenshipTab.steps => content.details,
+      CitizenshipTab.documents => content.documents,
+    });
+    if (text.isEmpty) {
+      return BaseEmptyWidget(message: context.l10n.citizenship_details_pending);
+    }
+    return SelectableText(text, style: context.bodyLarge);
+  }
 }

@@ -1,3 +1,5 @@
+import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:one11_group/core/presentation/blocs/bloc_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -10,7 +12,7 @@ import 'package:one11_group/core/presentation/widgets/base_error_widget.dart';
 import 'package:one11_group/features/services/domain/entities/service_catalogue.dart';
 import 'package:one11_group/features/services/domain/repositories/services_repository.dart';
 import 'package:one11_group/features/services/presentation/screens/services_screen.dart';
-import 'package:one11_group/features/services/presentation/blocs/services_cubit.dart';
+import 'package:one11_group/features/services/presentation/blocs/services/services_bloc.dart';
 import 'package:one11_group/features/services/presentation/widgets/service_catalogue_grid.dart';
 import 'package:one11_group/features/services/presentation/widgets/services_filters.dart';
 import 'package:one11_group/features/home/presentation/home_destination.dart';
@@ -23,6 +25,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(loadAuthFonts);
   setUp(() {
+    HydratedBloc.storage = MemoryBlocStorage();
+    addTearDown(() async {
+      await HydratedBloc.storage.close();
+      HydratedBloc.storage = null;
+    });
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
   });
@@ -49,7 +56,7 @@ void main() {
         () => Future.wait([
           for (final item in repo.catalogue.services)
             precacheImage(
-              AssetImage(item.image.path),
+              AssetImage(item.image!.path),
               tester.element(find.byType(ServicesScreen)),
             ),
         ]),
@@ -254,7 +261,7 @@ void main() {
           matching: find.byType(Image),
         );
         final image = tester.widget<Image>(artwork);
-        expect((image.image as AssetImage).assetName, item.image.path);
+        expect((image.image as AssetImage).assetName, item.image!.path);
         expect(image.filterQuality, FilterQuality.high);
         expect(
           tester.getSize(artwork),
@@ -269,12 +276,27 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
-  testWidgets('All 25 original service cards render in the catalogue', (
+  testWidgets('All 25 cards are reachable without building offscreen rows', (
     tester,
   ) async {
-    await open(tester);
-    await reveal(tester, service('technology-media'));
-    expect(find.byType(ServiceCatalogueTile), findsNWidgets(25));
+    final fixture = await open(tester);
+    final cards = find.byType(ServiceCatalogueTile);
+    final ids = <String>{};
+    expect(fixture.catalogue.services, hasLength(25));
+    expect(cards.evaluate().length, lessThan(25));
+    expect(service('technology-media'), findsNothing);
+    for (var i = 0; i < 40; i++) {
+      ids.addAll(
+        tester.widgetList<ServiceCatalogueTile>(cards).map((t) => t.service.id),
+      );
+      if (service('technology-media').evaluate().isNotEmpty) break;
+      await tester.drag(
+        find.byKey(const ValueKey('services-scroll')),
+        const Offset(0, -250),
+      );
+      await tester.pumpAndSettle();
+    }
+    expect(ids, unorderedEquals(fixture.catalogue.services.map((s) => s.id)));
     expect(tester.takeException(), isNull);
   });
   testWidgets('Resizing and rotating preserve search and category state', (
@@ -337,7 +359,16 @@ void main() {
         isNull,
       );
       await reveal(tester, service('technology-media'));
-      expect(find.byType(ServiceCatalogueTile), findsNWidgets(25));
+      expect(service('technology-media').hitTestable(), findsOneWidget);
+      expect(
+        tester
+            .element(service('technology-media'))
+            .read<ServicesBloc>()
+            .state
+            .data!
+            .services,
+        hasLength(25),
+      );
     },
   );
   testWidgets(
@@ -383,6 +414,13 @@ void main() {
     expect(scroll.position.pixels, offset);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('No All chip without service categories', (tester) async {
+    final repo = ServicesFixture()
+      ..catalogue = ServiceCatalogue(services: [], categories: []);
+    await open(tester, fixture: repo);
+    expect(find.byType(ServicesFilters), findsNothing);
+    expect(find.text('All'), findsNothing);
+  });
   testWidgets('Failed load retries and refresh retains the selected filters', (
     tester,
   ) async {
@@ -390,15 +428,16 @@ void main() {
       ..failure = const ServerFailure(errorCode: ServerErrorCode.timeout);
     await open(tester, fixture: repo);
     expect(find.byType(BaseErrorWidget), findsOneWidget);
+    expect(find.byType(ServicesFilters), findsNothing);
     repo.failure = null;
     tester.widget<BaseErrorWidget>(find.byType(BaseErrorWidget)).onRetry!();
     await tester.pumpAndSettle();
     await category(tester, 'wealth');
-    final cubit = tester
+    final bloc = tester
         .element(find.byType(ServicesFilters))
-        .read<ServicesCubit>();
+        .read<ServicesBloc>();
     repo.failure = const ServerFailure(errorCode: ServerErrorCode.timeout);
-    await cubit.load();
+    bloc.add(ServicesRequested());
     await tester.pumpAndSettle();
     expect(
       tester.widget<ServicesFilters>(find.byType(ServicesFilters)).selected,

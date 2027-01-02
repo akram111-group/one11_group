@@ -2,17 +2,15 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
+
 import '../../../../core/presentation/routes/navigation_service.dart';
-import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/utils/app_share_utils.dart';
-import '../../../../core/utils/launcher_utils.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
+import '../../../../core/utils/launcher_utils.dart';
 import '../../../../injection.dart';
 import '../../domain/entities/property.dart';
-import '../../domain/repositories/real_estate_repository.dart';
-import '../blocs/property_bookmarks_cubit.dart';
+import '../blocs/property_details/property_details_bloc.dart';
 import '../widgets/property_detail_body.dart';
 import '../widgets/property_detail_hero.dart';
 import '../widgets/property_shared.dart';
@@ -26,15 +24,11 @@ class PropertyDetailScreen extends StatelessWidget {
   });
   final String propertyId;
   @override
-  Widget build(BuildContext context) => MultiBlocProvider(
+  Widget build(BuildContext context) => BlocProvider(
     key: ValueKey(propertyId),
-    providers: [
-      BlocProvider(
-        create: (_) => RequestCubit<PropertyDetail>()
-          ..run(() => getIt<RealEstateRepository>().getProperty(propertyId)),
-      ),
-      BlocProvider(create: (_) => getIt<PropertyBookmarksCubit>()..load()),
-    ],
+    create: (_) =>
+        getIt<PropertyDetailsBloc>()
+          ..add(PropertyDetailsFetchRequested(propertyId: propertyId)),
     child: _PropertyView(propertyId: propertyId),
   );
 }
@@ -73,9 +67,20 @@ class _PropertyViewState extends State<_PropertyView> {
     super.dispose();
   }
 
-  Future<void> _load() => context.read<RequestCubit<PropertyDetail>>().run(
-    () => getIt<RealEstateRepository>().getProperty(widget.propertyId),
-  );
+  Future<void> _load() async {
+    final bloc = context.read<PropertyDetailsBloc>();
+    final completed = bloc.stream
+        .where(
+          (state) =>
+              state is PropertyDetailsSuccessful ||
+              state is PropertyDetailsFailure,
+        )
+        .take(1)
+        .drain<void>();
+    bloc.add(PropertyDetailsFetchRequested(propertyId: widget.propertyId));
+    await completed;
+  }
+
   void _error() => getIt<NavigationService>().showMessage(
     context.l10n.something_went_wrong_message,
   );
@@ -127,116 +132,111 @@ class _PropertyViewState extends State<_PropertyView> {
   }
 
   @override
-  Widget build(
-    BuildContext context,
-  ) => BlocListener<PropertyBookmarksCubit, RequestState<Set<String>>>(
-    listenWhen: (_, s) => s.status == RequestStatus.failure,
-    listener: (context, s) => getIt<NavigationService>().showMessage(
-      s.failure!.localizedMessage(context),
-    ),
-    child: BlocConsumer<RequestCubit<PropertyDetail>, RequestState<PropertyDetail>>(
-      listenWhen: (_, s) => s.status == RequestStatus.failure && s.data != null,
-      listener: (context, s) => getIt<NavigationService>().showMessage(
-        s.failure!.localizedMessage(context),
-      ),
-      builder: (context, state) {
-        final detail = state.data, p = detail?.property;
-        final light = context.theme.brightness == Brightness.light;
-        final whiteIcons =
-            !light ||
-            (p != null &&
-                _heroVisible &&
-                MediaQuery.sizeOf(context).width <= 480);
-        return AnnotatedRegion<SystemUiOverlayStyle>(
-          value:
-              (whiteIcons
-                      ? SystemUiOverlayStyle.light
-                      : SystemUiOverlayStyle.dark)
-                  .copyWith(
-                    statusBarColor: context.colors.blackAlpha0,
-                    systemNavigationBarColor: context.colors.surface,
-                    systemNavigationBarIconBrightness: light
-                        ? Brightness.dark
-                        : Brightness.light,
-                    systemNavigationBarContrastEnforced: false,
-                  ),
-          child: Scaffold(
-            key: const ValueKey('property-detail-screen'),
-            backgroundColor: context.colors.surface,
-            bottomNavigationBar: p == null
-                ? null
-                : PropertyContactFooter(onPressed: () => _contact(p)),
-            body: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 480),
-                child: RefreshIndicator(
-                  onRefresh: _load,
-                  child: SingleChildScrollView(
-                    key: const ValueKey('property-detail-scroll'),
-                    controller: _scroll,
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    child: p == null
-                        ? SafeArea(
-                            child: Column(
+  Widget build(BuildContext context) =>
+      BlocConsumer<PropertyDetailsBloc, PropertyDetailsState>(
+        listenWhen: (_, s) => s is PropertyDetailsFailure && s.data != null,
+        listener: (context, s) => getIt<NavigationService>().showMessage(
+          s.failure!.localizedMessage(context),
+        ),
+        builder: (context, state) {
+          final detail = state.data;
+          final p =
+              detail?.property ??
+              (state is PropertyDetailsLoading ? state.preview : null);
+          if (p == null && state is PropertyDetailsFailure) {
+            return PropertyScaffold(
+              key: const ValueKey('property-detail-screen'),
+              child: PropertyLoadError(
+                key: const ValueKey('property-detail-scroll'),
+                controller: _scroll,
+                error: state.failure,
+                onRetry: _load,
+              ),
+            );
+          }
+          final light = context.theme.brightness == Brightness.light;
+          final whiteIcons =
+              !light ||
+              (p != null &&
+                  _heroVisible &&
+                  MediaQuery.sizeOf(context).width <= 480);
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value:
+                (whiteIcons
+                        ? SystemUiOverlayStyle.light
+                        : SystemUiOverlayStyle.dark)
+                    .copyWith(
+                      statusBarColor: context.colors.blackAlpha0,
+                      systemNavigationBarColor: context.colors.surface,
+                      systemNavigationBarIconBrightness: light
+                          ? Brightness.dark
+                          : Brightness.light,
+                      systemNavigationBarContrastEnforced: false,
+                    ),
+            child: Scaffold(
+              key: const ValueKey('property-detail-screen'),
+              backgroundColor: context.colors.surface,
+              bottomNavigationBar: p == null || detail == null
+                  ? null
+                  : PropertyContactFooter(onPressed: () => _contact(p)),
+              body: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: RefreshIndicator(
+                    onRefresh: _load,
+                    child: SingleChildScrollView(
+                      key: const ValueKey('property-detail-scroll'),
+                      controller: _scroll,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      child: p == null
+                          ? SafeArea(
+                              child: Column(
+                                children: [
+                                  PropertyHeader(
+                                    onBack: () =>
+                                        PropertyNavigation.back(context),
+                                  ),
+                                  const Center(
+                                    child: CircularProgressIndicator.adaptive(),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                PropertyHeader(
-                                  onBack: () =>
-                                      PropertyNavigation.back(context),
-                                ),
-                                state.status == RequestStatus.failure
-                                    ? BaseErrorWidget(
-                                        failure: state.failure,
-                                        onRetry: _load,
-                                      )
-                                    : const Center(
-                                        child:
-                                            CircularProgressIndicator.adaptive(),
-                                      ),
-                              ],
-                            ),
-                          )
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              BlocBuilder<
-                                PropertyBookmarksCubit,
-                                RequestState<Set<String>>
-                              >(
-                                builder: (context, saved) => PropertyDetailHero(
+                                PropertyDetailHero(
                                   key: _hero,
                                   property: p,
                                   onBack: () =>
                                       PropertyNavigation.back(context),
-                                  saved: saved.data?.contains(p.id) ?? false,
-                                  onSave: saved.status == RequestStatus.loading
-                                      ? null
-                                      : saved.data == null
-                                      ? () => context
-                                            .read<PropertyBookmarksCubit>()
-                                            .load()
-                                      : () => context
-                                            .read<PropertyBookmarksCubit>()
-                                            .toggle(p.id),
-                                  onShare: _sharing
+                                  onShare: detail == null || _sharing
                                       ? null
                                       : (anchor) => _share(anchor, p),
                                 ),
-                              ),
-                              PropertyDetailBody(
-                                detail: detail!,
-                                onMap: () => _map(p),
-                                onAdviser: () => _contact(p),
-                              ),
-                            ],
-                          ),
+                                if (detail == null)
+                                  const Padding(
+                                    padding: EdgeInsets.all(24),
+                                    child: Center(
+                                      child:
+                                          CircularProgressIndicator.adaptive(),
+                                    ),
+                                  )
+                                else
+                                  PropertyDetailBody(
+                                    detail: detail,
+                                    onMap: () => _map(p),
+                                    onAdviser: () => _contact(p),
+                                  ),
+                              ],
+                            ),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        );
-      },
-    ),
-  );
+          );
+        },
+      );
 }

@@ -22,6 +22,7 @@ class BaseReactiveTextField extends StatelessWidget {
     this.autocorrect = true,
     this.enableSuggestions = true,
     this.textDirection,
+    this.useAmbientLayout = false,
     this.validationMessages,
   });
   final FormControl<String> control;
@@ -39,8 +40,13 @@ class BaseReactiveTextField extends StatelessWidget {
   final bool autocorrect;
   final bool enableSuggestions;
   final TextDirection? textDirection;
+
+  /// Keep the hint and leading icon on the reading side for LTR contact data.
+  final bool useAmbientLayout;
   @override
   Widget build(BuildContext context) {
+    final alignRight =
+        useAmbientLayout && Directionality.of(context) == TextDirection.rtl;
     final field = ReactiveTextField<String>(
       formControl: control,
       validationMessages: validationMessages,
@@ -51,7 +57,9 @@ class BaseReactiveTextField extends StatelessWidget {
       autocorrect: autocorrect,
       enableSuggestions: enableSuggestions,
       textDirection: textDirection,
-      textAlign: textDirection == TextDirection.ltr
+      textAlign: alignRight
+          ? TextAlign.right
+          : textDirection == TextDirection.ltr
           ? TextAlign.left
           : TextAlign.start,
       keyboardType: keyboardType,
@@ -60,7 +68,7 @@ class BaseReactiveTextField extends StatelessWidget {
       inputFormatters: inputFormatters,
       onSubmitted: (_) => onSubmitted?.call(),
     );
-    return textDirection == TextDirection.ltr
+    return !useAmbientLayout && textDirection == TextDirection.ltr
         ? Directionality(textDirection: TextDirection.ltr, child: field)
         : field;
   }

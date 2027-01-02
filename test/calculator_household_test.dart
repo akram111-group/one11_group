@@ -7,7 +7,7 @@ import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/features/calculator/domain/entities/calculator_applicant.dart';
 import 'package:one11_group/features/calculator/domain/entities/calculator_household.dart';
 import 'package:one11_group/features/calculator/domain/repositories/calculator_repository.dart';
-import 'package:one11_group/features/calculator/presentation/blocs/calculator_household_cubit.dart';
+import 'package:one11_group/features/calculator/presentation/blocs/calculator_household/calculator_household_bloc.dart';
 import 'package:one11_group/injection.dart';
 import '../integration_test/fixtures/calculator_fixture.dart';
 import 'helpers/auth_harness.dart';
@@ -31,6 +31,7 @@ void main() {
     await pumpAuthApp(
       tester,
       route: CalculatorHouseholdRoute(
+        nationalities: repo.applicantOptions.nationalities,
         applicant: CalculatorApplicantDetails(
           programme: repo.catalogue.programmes.first,
           nationality: repo.applicantOptions.nationalities.first,
@@ -95,6 +96,53 @@ void main() {
       }
     }
   }
+  testWidgets('Family nationality choices stay independent in the draft', (
+    tester,
+  ) async {
+    final fixture = CalculatorFixture();
+    final members = CalculatorFamilyMember.values;
+    fixture.householdOptions = CalculatorHouseholdOptions(
+      maximumCounts: fixture.householdOptions.maximumCounts,
+      requiresDetails: true,
+      initialDraft: CalculatorHouseholdDraft(
+        {for (final member in members) member: 1},
+        details: {
+          for (final member in members)
+            (member, 0): RelativeDetails(
+              member,
+              age: member == CalculatorFamilyMember.childUnder18 ? 9 : 27,
+              childRelation: 'daughter',
+            ),
+        },
+      ),
+    );
+    CalculatorEstimateRequest? request;
+    await open(
+      tester,
+      fixture: fixture,
+      onEstimate: (value) => request = value,
+    );
+    Future<void> tap(String key) async {
+      final target = find.byKey(ValueKey(key));
+      await reveal(tester, target);
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    for (final member in members) {
+      final key = 'family-${member.name}-0';
+      expect(find.byKey(ValueKey('$key-nationality')), findsNothing);
+      await tap('$key-same');
+      await tap('$key-nationality');
+      await tap('nationality-QA');
+    }
+    await tap('family-childUnder18-0-same');
+    await tap('calculator-continue');
+    final relatives = request!.household.members.toList();
+    expect(relatives.map((m) => m.nationality?.id), ['QA', null, 'QA', 'QA']);
+    expect(relatives[1].sameNationality, isTrue);
+    expect(request!.applicant.nationality.id, 'AE');
+  });
   testWidgets('Counters update total and exact typed estimate handoff', (
     tester,
   ) async {
@@ -183,28 +231,38 @@ void main() {
     'Restored drafts respect current programme options and survive refresh',
     () async {
       final repo = CalculatorFixture();
-      final cubit = CalculatorHouseholdCubit(repo);
-      await cubit.load(
-        'st-kitts-nevis',
-        draft: CalculatorHouseholdDraft({
-          CalculatorFamilyMember.spouse: 4,
-          CalculatorFamilyMember.parent: -2,
-        }),
+      final bloc = CalculatorHouseholdBloc(calculatorRepository: repo);
+      bloc.add(
+        CalculatorHouseholdRequested(
+          'st-kitts-nevis',
+          draft: CalculatorHouseholdDraft({
+            CalculatorFamilyMember.spouse: 4,
+            CalculatorFamilyMember.parent: -2,
+          }),
+        ),
       );
-      expect(cubit.state.data!.draft.count(CalculatorFamilyMember.spouse), 1);
-      expect(cubit.state.data!.draft.count(CalculatorFamilyMember.parent), 0);
-      cubit.change(CalculatorFamilyMember.spouse, 1);
-      expect(cubit.state.data!.draft.total, 2);
-      cubit.change(CalculatorFamilyMember.parent, 1);
-      expect(cubit.state.data!.draft.total, 3);
-      await cubit.load('st-kitts-nevis');
-      expect(cubit.state.data!.draft.total, 3);
-      final counts = cubit.state.data!.draft.counts;
+      await pumpEventQueue();
+      expect(bloc.state.data!.draft.count(CalculatorFamilyMember.spouse), 1);
+      expect(bloc.state.data!.draft.count(CalculatorFamilyMember.parent), 0);
+      bloc.add(
+        CalculatorHouseholdCountChanged(CalculatorFamilyMember.spouse, 1),
+      );
+      await pumpEventQueue();
+      expect(bloc.state.data!.draft.total, 2);
+      bloc.add(
+        CalculatorHouseholdCountChanged(CalculatorFamilyMember.parent, 1),
+      );
+      await pumpEventQueue();
+      expect(bloc.state.data!.draft.total, 3);
+      bloc.add(CalculatorHouseholdRequested('st-kitts-nevis'));
+      await pumpEventQueue();
+      expect(bloc.state.data!.draft.total, 3);
+      final counts = bloc.state.data!.draft.counts;
       expect(
         () => counts[CalculatorFamilyMember.parent] = 100,
         throwsUnsupportedError,
       );
-      await cubit.close();
+      await bloc.close();
     },
   );
 }

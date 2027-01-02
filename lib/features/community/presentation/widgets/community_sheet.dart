@@ -1,15 +1,14 @@
-import 'dart:math' as math;
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:reactive_forms/reactive_forms.dart';
+
 import '../../../../core/domain/entities/failures.dart';
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
+import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/presentation/widgets/base_sheet/base_sheet.dart';
-import '../../../../core/presentation/widgets/request_builder.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
@@ -19,16 +18,16 @@ import '../../../../injection.dart';
 import '../../../account/data/services/profile_photo_picker.dart';
 import '../../../account/domain/entities/profile_photo_upload.dart';
 import '../../domain/entities/community_setup.dart';
-import '../blocs/community_cubit.dart';
+import '../blocs/community/community_bloc.dart';
 import '../ui-models/community_input.dart';
 import 'community_form.dart';
 import 'community_styles.dart';
 
 class CommunitySheet extends StatefulWidget {
   const CommunitySheet({super.key});
-  static Future<void> show(BuildContext context) async {
+  static Future<bool> show(BuildContext context) async {
     FocusManager.instance.primaryFocus?.unfocus();
-    final auth = getIt<AuthCubit>();
+    final auth = getIt<AuthBloc>();
     if (auth.state == AuthStatus.unknown) {
       try {
         await auth.restore();
@@ -38,13 +37,13 @@ class CommunitySheet extends StatefulWidget {
             const CacheFailure().localizedMessage(context),
           );
         }
-        return;
+        return false;
       }
     }
-    if (!context.mounted) return;
+    if (!context.mounted) return false;
     if (auth.state != AuthStatus.authenticated) {
       await context.router.root.push(SignInRoute());
-      return;
+      return false;
     }
     final success = context.l10n.community_success;
     final joined = await BaseSheet.show<bool>(
@@ -55,14 +54,15 @@ class CommunitySheet extends StatefulWidget {
         24.0.wMin,
         24.0.hMax,
         24.0.wMin,
-        math.max(0, 32.0.hMax - MediaQuery.viewPaddingOf(context).bottom),
+        BaseSheet.rootBottomPadding(context, 32.0.hMax),
       ),
       builder: (_) => BlocProvider(
-        create: (_) => getIt<CommunityCubit>()..load(),
+        create: (_) => getIt<CommunityBloc>()..add(CommunityRequested()),
         child: const CommunitySheet(),
       ),
     );
     if (joined == true) getIt<NavigationService>().showMessage(success);
+    return joined == true;
   }
 
   @override
@@ -74,8 +74,7 @@ class _CommunitySheetState extends State<CommunitySheet> {
   bool _picking = false, _attempted = false;
   String? _photoError;
   Future<void> _pickPhoto() async {
-    if (_picking ||
-        context.read<CommunityCubit>().state.status == RequestStatus.loading) {
+    if (_picking || context.read<CommunityBloc>().state is CommunityLoading) {
       return;
     }
     setState(() {
@@ -103,8 +102,10 @@ class _CommunitySheetState extends State<CommunitySheet> {
   }
 
   Future<void> _join(CommunityInputForm form, CommunitySetup setup) async {
-    final cubit = context.read<CommunityCubit>();
-    if (_picking || cubit.state.status == RequestStatus.loading) return;
+    final bloc = context.read<CommunityBloc>();
+    if (_picking || form.form.disabled || bloc.state is CommunityLoading) {
+      return;
+    }
     setState(() => _attempted = true);
     form.occupationControl.updateValue(form.occupationControl.value?.trim());
     form.form.markAllAsTouched();
@@ -116,20 +117,45 @@ class _CommunitySheetState extends State<CommunitySheet> {
     }
     FocusManager.instance.primaryFocus?.unfocus();
     form.form.markAsDisabled();
-    await cubit.join(
-      CommunityMembershipInput(
-        nationalityId: input.nationalityId!,
-        communityId: input.communityId!,
-        occupation: input.occupation.isEmpty ? null : input.occupation,
+    final completed = bloc.stream
+        .where(
+          (state) => state is CommunitySuccessful || state is CommunityFailure,
+        )
+        .take(1)
+        .drain<void>();
+    bloc.add(
+      CommunityJoinRequested(
+        CommunityMembershipInput(
+          nationalityId: input.nationalityId!,
+          communityId: input.communityId!,
+          occupation: input.occupation.isEmpty ? null : input.occupation,
+        ),
+        photo: _photo,
       ),
-      photo: _photo,
     );
-    if (mounted) form.form.markAsEnabled();
+    await completed;
+    if (mounted) {
+      form.form.markAsEnabled();
+      final failure = bloc.state.failure;
+      if (failure is ServerFailure) {
+        final controls = {
+          'nationality': form.nationalityIdControl,
+          'social_community_id': form.communityIdControl,
+          'job_title': form.occupationControl,
+        };
+        for (final error in failure.fieldErrors.entries) {
+          if (error.value.isNotEmpty) {
+            controls[error.key]?.setErrors({'server': error.value.first});
+            controls[error.key]?.markAsTouched();
+          }
+        }
+      }
+    }
   }
 
   @override
-  Widget build(BuildContext context) => BlocListener<AuthCubit, AuthStatus>(
-    bloc: getIt<AuthCubit>(),
+  Widget build(BuildContext context) => BlocListener<AuthBloc, AuthStatus>(
+    bloc: getIt<AuthBloc>(),
     listener: (context, status) {
       if (status != AuthStatus.authenticated) Navigator.of(context).pop(false);
     },
@@ -195,30 +221,38 @@ class _CommunitySheetState extends State<CommunitySheet> {
           ),
         ),
         SizedBox(height: 6.0.hMax),
-        Text(
-          context.l10n.community_description,
-          style: CommunityStyles.text(
-            context,
-            AppTypography.communityDescription,
-            color: context.colors.secondaryText,
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: 346.0.wMin),
+            child: Text(
+              context.l10n.community_description,
+              style: CommunityStyles.text(
+                context,
+                AppTypography.communityDescription,
+                color: context.colors.secondaryText,
+              ),
+            ),
           ),
         ),
         SizedBox(height: 20.0.hMax),
-        BlocConsumer<CommunityCubit, RequestState<CommunityEditorData>>(
+        BlocConsumer<CommunityBloc, CommunityState>(
           listener: (context, state) {
-            if (state.status == RequestStatus.success &&
-                state.data?.joined == true) {
+            if (state is CommunitySuccessful && state.data?.joined == true) {
               Navigator.of(context).pop(true);
             }
           },
           builder: (context, state) {
             final setup = state.data?.setup;
             if (setup == null) {
-              return RequestBuilder<CommunityEditorData>(
-                cubit: context.read<CommunityCubit>(),
-                onRetry: context.read<CommunityCubit>().load,
-                builder: (_, _) => const SizedBox.shrink(),
-              );
+              if (state is CommunityFailure) {
+                return BaseErrorWidget(
+                  failure: state.failure,
+                  onRetry: () =>
+                      context.read<CommunityBloc>().add(CommunityRequested()),
+                );
+              }
+              return const Center(child: CircularProgressIndicator.adaptive());
             }
             return CommunityInputFormBuilder(
               model: CommunityInput(
@@ -238,14 +272,31 @@ class _CommunitySheetState extends State<CommunitySheet> {
                   setup: setup,
                   photo: _photo,
                   picking: _picking,
-                  busy: state.status == RequestStatus.loading,
+                  busy: state is CommunityLoading,
                   onPhoto: _pickPhoto,
+                  onNationalityChanged: (nationality) {
+                    if (setup.nationalityId == nationality &&
+                        setup.communities.isNotEmpty &&
+                        state is! CommunityFailure) {
+                      return;
+                    }
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    form.communityIdControl.reset();
+                    context.read<CommunityBloc>().add(
+                      CommunityNationalitySelected(
+                        nationality,
+                        occupation: form.occupationControl.value ?? '',
+                      ),
+                    );
+                  },
                   onJoin: () => _join(form, setup),
                   error:
                       _photoError ??
-                      (state.status == RequestStatus.failure
-                          ? state.failure!.localizedMessage(context)
-                          : _attempted && !form.form.valid
+                      (state is CommunityFailure
+                          ? state.failure.localizedMessage(context)
+                          : _attempted &&
+                                (!form.nationalityIdControl.valid ||
+                                    !form.communityIdControl.valid)
                           ? context.l10n.community_required
                           : null),
                 ),

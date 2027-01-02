@@ -1,4 +1,4 @@
-/// Application-level values, independent of the future backend JSON contract.
+/// Application-level values, independent of backend JSON field names.
 sealed class SignInCredentials {
   const SignInCredentials();
 }

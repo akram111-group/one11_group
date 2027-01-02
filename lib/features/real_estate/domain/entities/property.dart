@@ -7,7 +7,7 @@ class PropertyText {
 
 enum PropertyStatus { sale, rent }
 
-enum PropertyType { apartment, villa, house }
+enum PropertyType { apartment, villa, house, other }
 
 enum PropertyFilter { all, sale, rent, apartment, villa, house }
 
@@ -49,6 +49,8 @@ class Property {
     required this.currency,
     required this.status,
     required this.type,
+    this.typeLabel = '',
+    this.rentFrequency = 'monthly',
     required this.bedrooms,
     required this.bathrooms,
     required this.area,
@@ -64,7 +66,10 @@ class Property {
   }) : images = List.unmodifiable(images);
   final String id, countryId, currency;
   final PropertyText title, location;
-  final int price, bedrooms, bathrooms, area, sourcePhotoCount;
+  final String typeLabel, rentFrequency;
+  final int? bedrooms, bathrooms;
+  final num? price, area;
+  final int? sourcePhotoCount;
   final PropertyStatus status;
   final PropertyType type;
   final bool residencyEligible;

@@ -4,7 +4,7 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
-import 'package:one11_group/core/data/utils/app_settings.dart';
+import 'package:one11_group/features/settings/presentation/blocs/settings/settings_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/injection.dart';
 import 'app_design_audit_test.dart' show AppDesignAuditBinding;
@@ -18,17 +18,23 @@ void main() {
   ) async {
     await startFixtureApp();
     await tester.pumpAndSettle();
-    final settings = getIt<AppSettings>();
+    final settings = getIt<SettingsBloc>();
     final oldLanguage = settings.language, oldTheme = settings.themeMode;
     addTearDown(() async {
-      await settings.setLanguage(oldLanguage);
-      await settings.setThemeMode(oldTheme);
+      settings.add(SettingsLanguageChanged(oldLanguage));
+      await settings.stream.first;
+      settings.add(SettingsThemeChanged(oldTheme));
+      await settings.stream.first;
     });
     for (final language in LanguageEnum.values) {
-      await settings.setLanguage(language);
-      await settings.setThemeMode(
-        language == LanguageEnum.arabic ? ThemeMode.dark : ThemeMode.light,
+      settings.add(SettingsLanguageChanged(language));
+      await settings.stream.first;
+      settings.add(
+        SettingsThemeChanged(
+          language == LanguageEnum.arabic ? ThemeMode.dark : ThemeMode.light,
+        ),
       );
+      await settings.stream.first;
       for (final screen in <({PageRouteInfo route, String prefix})>[
         (route: SignInRoute(), prefix: 'sign-in'),
         (route: CreateAccountRoute(), prefix: 'create-account'),

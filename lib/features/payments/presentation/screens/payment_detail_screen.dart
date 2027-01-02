@@ -1,7 +1,7 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
+
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/widgets/base_error_widget.dart';
@@ -9,12 +9,13 @@ import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart'
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
+import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../../../injection.dart';
 import '../../domain/entities/invoice.dart';
-import '../../domain/repositories/payments_repository.dart';
-import '../widgets/payment_request.dart';
+import '../blocs/invoice_details/invoice_details_bloc.dart';
 import '../widgets/payment_components.dart';
+import '../widgets/payment_session.dart';
 import '../widgets/payments_styles.dart';
 
 @RoutePage()
@@ -25,14 +26,29 @@ class PaymentDetailScreen extends StatelessWidget {
   });
   final String invoiceId;
   @override
-  Widget build(BuildContext context) => PaymentRequest<Invoice>(
+  Widget build(BuildContext context) => PaymentSession(
     requestKey: invoiceId,
-    load: () => getIt<PaymentsRepository>().getInvoice(invoiceId),
-    builder: (context, state, authenticated) => _PaymentDetail(
-      key: ValueKey(invoiceId),
-      state: state,
-      authenticated: authenticated,
-      invoiceId: invoiceId,
+    builder: (context, authenticated) => BlocProvider(
+      create: (_) {
+        final bloc = getIt<InvoiceDetailsBloc>();
+        if (authenticated) {
+          bloc.add(InvoiceDetailsFetchRequested(invoiceId: invoiceId));
+        }
+        return bloc;
+      },
+      child: BlocConsumer<InvoiceDetailsBloc, InvoiceDetailsState>(
+        listenWhen: (_, state) =>
+            state is InvoiceDetailsFailure && state.data != null,
+        listener: (context, state) => getIt<NavigationService>().showMessage(
+          state.failure!.localizedMessage(context),
+        ),
+        builder: (context, state) => _PaymentDetail(
+          key: ValueKey(invoiceId),
+          state: state,
+          authenticated: authenticated,
+          invoiceId: invoiceId,
+        ),
+      ),
     ),
   );
 }
@@ -44,7 +60,7 @@ class _PaymentDetail extends StatefulWidget {
     required this.invoiceId,
     super.key,
   });
-  final RequestState<Invoice> state;
+  final InvoiceDetailsState state;
   final bool authenticated;
   final String invoiceId;
   @override
@@ -62,9 +78,17 @@ class _PaymentDetailState extends State<_PaymentDetail> {
 
   Future<void> _refresh() async {
     if (widget.authenticated) {
-      await context.read<RequestCubit<Invoice>>().run(
-        () => getIt<PaymentsRepository>().getInvoice(widget.invoiceId),
-      );
+      final bloc = context.read<InvoiceDetailsBloc>();
+      final completed = bloc.stream
+          .where(
+            (state) =>
+                state is InvoiceDetailsSuccessful ||
+                state is InvoiceDetailsFailure,
+          )
+          .take(1)
+          .drain<void>();
+      bloc.add(InvoiceDetailsFetchRequested(invoiceId: widget.invoiceId));
+      await completed;
     }
   }
 
@@ -150,7 +174,7 @@ class _PaymentDetailState extends State<_PaymentDetail> {
                       if (!widget.authenticated)
                         const PaymentGuest()
                       else if (invoice == null &&
-                          widget.state.status == RequestStatus.failure)
+                          widget.state is InvoiceDetailsFailure)
                         BaseErrorWidget(
                           failure: widget.state.failure,
                           onRetry: _refresh,
@@ -187,7 +211,7 @@ class _PaymentDetailState extends State<_PaymentDetail> {
                           style: PaymentsStyles.text(
                             context,
                             AppTypography.paymentsDetailReference,
-                            color: context.colors.accountSupportingText,
+                            color: context.colors.portalSupportingText,
                           ),
                         ),
                         SizedBox(height: 24.0.hMax),
@@ -296,7 +320,7 @@ class _InvoiceApplication extends StatelessWidget {
                     style: PaymentsStyles.text(
                       context,
                       AppTypography.paymentsApplicationCaption,
-                      color: context.colors.accountSupportingText,
+                      color: context.colors.portalSupportingText,
                     ),
                   ),
                   Text(

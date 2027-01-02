@@ -1,12 +1,13 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/data/models/enum/languages_enum.dart';
-import '../../../../core/data/utils/app_settings.dart';
 import '../../../../core/presentation/widgets/dropdowns/base_reactive_drop_down.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../../../injection.dart';
+import '../blocs/settings/settings_bloc.dart';
 import '../ui-models/settings_input.dart';
 
 @RoutePage()
@@ -14,13 +15,13 @@ class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
   @override
   Widget build(BuildContext context) {
-    final settings = getIt<AppSettings>();
-    return ListenableBuilder(
-      listenable: settings,
-      builder: (context, child) => SettingsInputFormBuilder(
+    final settings = getIt<SettingsBloc>();
+    return BlocBuilder<SettingsBloc, SettingsState>(
+      bloc: settings,
+      builder: (context, state) => SettingsInputFormBuilder(
         model: SettingsInput(
-          language: settings.language,
-          themeMode: settings.themeMode,
+          language: state.language,
+          themeMode: state.themeMode,
         ),
         builder: (context, formModel, child) => Scaffold(
           appBar: AppBar(title: Text(context.l10n.settings_title)),
@@ -39,7 +40,7 @@ class SettingsScreen extends StatelessWidget {
                 ],
                 onChanged: (language) {
                   if (language != null) {
-                    _save(context, () => settings.setLanguage(language));
+                    settings.add(SettingsLanguageChanged(language));
                   }
                 },
               ),
@@ -63,7 +64,7 @@ class SettingsScreen extends StatelessWidget {
                 ],
                 onChanged: (mode) {
                   if (mode != null) {
-                    _save(context, () => settings.setThemeMode(mode));
+                    settings.add(SettingsThemeChanged(mode));
                   }
                 },
               ),
@@ -72,17 +73,5 @@ class SettingsScreen extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  Future<void> _save(BuildContext context, Future<void> Function() save) async {
-    try {
-      await save();
-    } on Exception {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.something_went_wrong_message)),
-        );
-      }
-    }
   }
 }

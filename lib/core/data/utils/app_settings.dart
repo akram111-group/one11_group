@@ -6,7 +6,7 @@ import '../models/enum/languages_enum.dart';
 
 /// Shared presentation preferences, restored before the first frame.
 @lazySingleton
-class AppSettings extends ChangeNotifier {
+class AppSettings {
   AppSettings(this._preferences)
     : _language = LanguageEnum.fromCode(_preferences.getString(_languageKey)),
       _themeMode = ThemeMode.values.firstWhere(
@@ -28,7 +28,6 @@ class AppSettings extends ChangeNotifier {
       throw Exception('Could not save language preference');
     }
     _language = language;
-    notifyListeners();
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {
@@ -36,9 +35,5 @@ class AppSettings extends ChangeNotifier {
       throw Exception('Could not save theme preference');
     }
     _themeMode = mode;
-    notifyListeners();
   }
-
-  @disposeMethod
-  void close() => dispose();
 }

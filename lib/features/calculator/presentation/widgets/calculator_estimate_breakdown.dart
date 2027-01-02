@@ -53,7 +53,7 @@ class CalculatorEstimateBreakdown extends StatelessWidget {
     final descriptionStyle = CalculatorStyles.text(
       context,
       AppTypography.calculatorResultRowDescription,
-      color: context.colors.accountSupportingText,
+      color: CalculatorStyles.muted(context),
     );
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 16.0.wMin, vertical: 14.0.hMax),
@@ -124,6 +124,52 @@ class CalculatorEstimateBreakdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return _EstimateCard(
+      total: money(context, estimate.totalMinor),
+      summary: context.l10n.calculator_result_timing(
+        request.household.total,
+        estimate.minimumMonths,
+        estimate.maximumMonths,
+      ),
+      rows: [
+        row(
+          context,
+          icon: Assets.icons.svg.calculator.resultInvestment,
+          title: context.l10n.calculator_result_investment,
+          description: context.l10n.calculator_result_investment_description,
+          amount: estimate.investmentMinor,
+        ),
+        row(
+          context,
+          icon: Assets.icons.svg.calculator.resultFamily,
+          title: context.l10n.calculator_result_family,
+          description: context.l10n.calculator_result_dependants(
+            request.household.total - 1,
+          ),
+          amount: estimate.familyMinor,
+        ),
+        row(
+          context,
+          icon: Assets.icons.svg.calculator.resultFees,
+          title: context.l10n.calculator_result_fees,
+          description: context.l10n.calculator_result_fees_description,
+          amount: estimate.feesMinor,
+        ),
+      ],
+    );
+  }
+}
+
+class _EstimateCard extends StatelessWidget {
+  const _EstimateCard({
+    required this.total,
+    required this.summary,
+    required this.rows,
+  });
+  final String total, summary;
+  final List<Widget> rows;
+  @override
+  Widget build(BuildContext context) {
     final fixedInk = AppColors.light.onSurface;
     final icon = Container(
       width: 64.0.wMin,
@@ -157,7 +203,8 @@ class CalculatorEstimateBreakdown extends StatelessWidget {
           fit: BoxFit.scaleDown,
           alignment: AlignmentDirectional.centerStart,
           child: Text(
-            money(context, estimate.totalMinor),
+            total,
+            textDirection: TextDirection.ltr,
             key: const ValueKey('calculator-estimate-total'),
             style: CalculatorStyles.text(
               context,
@@ -168,11 +215,7 @@ class CalculatorEstimateBreakdown extends StatelessWidget {
         ),
         SizedBox(height: 6.0.hMax),
         Text(
-          context.l10n.calculator_result_timing(
-            request.household.total,
-            estimate.minimumMonths,
-            estimate.maximumMonths,
-          ),
+          summary,
           style: CalculatorStyles.text(
             context,
             AppTypography.calculatorResultCaption,
@@ -231,35 +274,7 @@ class CalculatorEstimateBreakdown extends StatelessWidget {
                   color: context.colors.accountCardSurface,
                   borderRadius: BorderRadius.circular(16.0.r),
                 ),
-                child: Column(
-                  children: [
-                    row(
-                      context,
-                      icon: Assets.icons.svg.calculator.resultInvestment,
-                      title: context.l10n.calculator_result_investment,
-                      description:
-                          context.l10n.calculator_result_investment_description,
-                      amount: estimate.investmentMinor,
-                    ),
-                    row(
-                      context,
-                      icon: Assets.icons.svg.calculator.resultFamily,
-                      title: context.l10n.calculator_result_family,
-                      description: context.l10n.calculator_result_dependants(
-                        request.household.total - 1,
-                      ),
-                      amount: estimate.familyMinor,
-                    ),
-                    row(
-                      context,
-                      icon: Assets.icons.svg.calculator.resultFees,
-                      title: context.l10n.calculator_result_fees,
-                      description:
-                          context.l10n.calculator_result_fees_description,
-                      amount: estimate.feesMinor,
-                    ),
-                  ],
-                ),
+                child: Column(children: rows),
               ),
             ],
           ),
@@ -272,11 +287,174 @@ class CalculatorEstimateBreakdown extends StatelessWidget {
             style: CalculatorStyles.text(
               context,
               AppTypography.calculatorResultDisclaimer,
-              color: context.colors.accountSupportingText,
+              color: CalculatorStyles.muted(context),
             ),
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The server quotes each investment option separately. Amounts and line
+/// items are already formatted and must never be added together locally.
+class CalculatorQuoteBreakdown extends StatelessWidget {
+  const CalculatorQuoteBreakdown({
+    required this.request,
+    required this.quote,
+    required this.index,
+    required this.onSelected,
+    this.showProgramme = true,
+    super.key,
+  });
+  final CalculatorEstimateRequest request;
+  final ProgrammeQuote quote;
+  final int index;
+  final ValueChanged<int> onSelected;
+  final bool showProgramme;
+
+  @override
+  Widget build(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final cost = quote.costs[index];
+    final lines = rtl ? cost.arabicLines : cost.lines;
+    final label = CalculatorStyles.text(
+      context,
+      AppTypography.calculatorResultRowTitle,
+    );
+    String option(ProgrammeCost item) => rtl ? item.arabicName : item.name;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (showProgramme) ...[
+          Text(request.applicant.programme.label(rtl), style: label),
+          SizedBox(height: 8.0.hMax),
+        ],
+        if (quote.costs.length > 1)
+          DropdownButtonFormField<int>(
+            key: const ValueKey('calculator-cost-option'),
+            initialValue: index,
+            isExpanded: true,
+            itemHeight: null,
+            style: label,
+            icon: RotatedBox(
+              quarterTurns: 1,
+              child: CalculatorStyles.icon(
+                context,
+                Assets.icons.svg.calculator.nationalityChevron,
+                size: 16,
+                color: CalculatorStyles.muted(context),
+              ),
+            ),
+            decoration: InputDecoration(
+              labelText: context.l10n.calc_live_cost,
+              filled: true,
+              fillColor: context.colors.accountCardSurface,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14.r),
+                borderSide: BorderSide.none,
+              ),
+            ),
+            items: [
+              for (var i = 0; i < quote.costs.length; i++)
+                DropdownMenuItem(value: i, child: Text(option(quote.costs[i]))),
+            ],
+            onChanged: (value) {
+              if (value != null) onSelected(value);
+            },
+          )
+        else
+          Text(
+            option(cost),
+            style: CalculatorStyles.text(
+              context,
+              AppTypography.calculatorResultHeader,
+              color: context.colors.secondaryText,
+            ),
+          ),
+        SizedBox(height: 16.0.hMax),
+        _EstimateCard(
+          total: cost.cost,
+          summary: context.l10n.calculator_family_total(
+            request.household.total,
+          ),
+          rows: [for (final line in lines) _QuoteLine(line)],
+        ),
+      ],
+    );
+  }
+}
+
+class _QuoteLine extends StatelessWidget {
+  const _QuoteLine(this.line);
+  final String line;
+
+  // Separate the trailing USD text for layout only. Other text stays intact.
+  static final _usd = RegExp(r'^(.+):\s*(\$[\d,.]+)$');
+  @override
+  Widget build(BuildContext context) {
+    final parts = _usd.firstMatch(line);
+    final title = CalculatorStyles.text(
+      context,
+      AppTypography.calculatorResultRowTitle,
+    );
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: 16.0.wMin,
+        vertical: (parts == null ? 12.0 : 8.0).hMax,
+      ),
+      child: parts == null
+          ? Row(
+              children: [
+                CircleAvatar(
+                  radius: 22.0.wMin,
+                  backgroundColor: context.colors.surface,
+                  child: CalculatorStyles.icon(
+                    context,
+                    Assets.icons.svg.calculator.resultFees,
+                    size: 24,
+                    color: context.colors.secondaryText,
+                  ),
+                ),
+                SizedBox(width: 14.0.wMin),
+                Expanded(child: Text(line, style: title)),
+              ],
+            )
+          : LayoutBuilder(
+              builder: (context, bounds) {
+                final label = Text(
+                  parts[1]!,
+                  style: CalculatorStyles.text(
+                    context,
+                    AppTypography.calculatorResultCaption,
+                    color: context.colors.secondaryText,
+                  ),
+                );
+                final amount = Text(
+                  parts[2]!,
+                  textDirection: TextDirection.ltr,
+                  style: CalculatorStyles.text(
+                    context,
+                    AppTypography.calculatorResultRowAmount,
+                  ),
+                );
+                if (bounds.maxWidth < 270 ||
+                    MediaQuery.textScalerOf(context).scale(15) > 19 ||
+                    parts[2]!.length > 15) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [label, amount],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: label),
+                    SizedBox(width: 8.0.wMin),
+                    amount,
+                  ],
+                );
+              },
+            ),
     );
   }
 }

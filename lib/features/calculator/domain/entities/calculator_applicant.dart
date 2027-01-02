@@ -1,7 +1,13 @@
 import 'calculator_programme.dart';
 
 class CalculatorNationality {
-  const CalculatorNationality(this.id, this.name, this.arabicName);
+  const CalculatorNationality(
+    this.id,
+    this.name,
+    this.arabicName, {
+    this.searchAlias,
+  });
+  final String? searchAlias;
   final String id, name, arabicName;
   String label(bool arabic) => arabic ? arabicName : name;
 }
@@ -34,10 +40,12 @@ class CalculatorApplicantDraft {
 class CalculatorApplicantDetails {
   const CalculatorApplicantDetails({
     required this.programme,
+    this.additionalProgrammes = const [],
     required this.nationality,
     required this.age,
   });
   final CalculatorProgramme programme;
+  final List<CalculatorProgramme> additionalProgrammes;
   final CalculatorNationality nationality;
   final int age;
 }

@@ -1,37 +1,45 @@
 import 'dart:async';
+
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../../../core/domain/entities/failures.dart';
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/widgets/base_empty_widget.dart';
 import '../../../../core/presentation/widgets/base_error_widget.dart';
+import '../../../../core/presentation/widgets/base_shimmer_widget.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../../../injection.dart';
-import '../blocs/appointments_cubit.dart';
+import '../../domain/entities/appointment.dart';
+import '../../domain/entities/appointment_request.dart';
+import '../blocs/appointments/appointments_bloc.dart';
 import '../widgets/appointment_calendar.dart';
+import '../widgets/appointment_details_sheet.dart';
 import '../widgets/appointment_item.dart';
 import '../widgets/appointments_header.dart';
 import '../widgets/appointments_list.dart';
 import '../widgets/appointments_styles.dart';
 import '../widgets/appointments_view_tabs.dart';
+import 'appointment_booking_screen.dart';
+import 'appointment_schedule_screen.dart';
 
 @RoutePage()
 class AppointmentsScreen extends StatefulWidget {
-  const AppointmentsScreen({super.key});
+  const AppointmentsScreen({this.initialList = false, super.key});
+  final bool initialList;
   @override
   State<AppointmentsScreen> createState() => _AppointmentsScreenState();
 }
 
 class _AppointmentsScreenState extends State<AppointmentsScreen> {
-  bool _listView = false;
+  late bool _listView = widget.initialList;
   @override
   void initState() {
     super.initState();
@@ -39,7 +47,7 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
   }
 
   Future<void> _restore() async {
-    final auth = getIt<AuthCubit>();
+    final auth = getIt<AuthBloc>();
     if (auth.state != AuthStatus.unknown) return;
     try {
       await auth.restore();
@@ -53,17 +61,17 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<AuthCubit, AuthStatus>(
-    bloc: getIt<AuthCubit>(),
+  Widget build(BuildContext context) => BlocBuilder<AuthBloc, AuthStatus>(
+    bloc: getIt<AuthBloc>(),
     builder: (context, status) {
       final guest = status != AuthStatus.authenticated;
       return BlocProvider(
-        key: ValueKey('${status.name}-${getIt<AuthCubit>().revision}'),
+        key: ValueKey('${status.name}-${getIt<AuthBloc>().revision}'),
         create: (_) {
-          final cubit = getIt<AppointmentsCubit>()
-            ..initialize(authenticated: !guest);
-          if (_listView) cubit.loadList();
-          return cubit;
+          final bloc = getIt<AppointmentsBloc>()
+            ..add(AppointmentsStarted(authenticated: !guest));
+          if (_listView) bloc.add(AppointmentsListRequested());
+          return bloc;
         },
         child: _AppointmentsView(
           guest: guest,
@@ -91,6 +99,18 @@ class _AppointmentsViewState extends State<_AppointmentsView>
     with WidgetsBindingObserver {
   final _calendarScroll = ScrollController(), _listScroll = ScrollController();
   bool _signingIn = false;
+  bool _detailsOpen = false;
+
+  Future<void> _openDetails(Appointment event) async {
+    if (_detailsOpen || widget.guest) return;
+    _detailsOpen = true;
+    try {
+      await AppointmentDetailsSheet.show(context, event);
+    } finally {
+      _detailsOpen = false;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -108,18 +128,69 @@ class _AppointmentsViewState extends State<_AppointmentsView>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      context.read<AppointmentsCubit>().updateToday();
+      context.read<AppointmentsBloc>().add(AppointmentsTodayUpdated());
     }
   }
 
-  void _pending() => getIt<NavigationService>().showMessage(
-    context.l10n.page_unavailable_message,
-  );
+  bool _booking = false;
+
+  Future<void> _book() async {
+    if (widget.guest) return _signIn();
+    if (_booking) return;
+    _booking = true;
+    final calendar = context.read<AppointmentsBloc>();
+    try {
+      final revision = getIt<AuthBloc>().revision;
+      final path = await AppointmentScheduleScreen.open(
+        context,
+        selected: calendar.state.selectedDay,
+        onSubmitted: (day) {
+          if (mounted) {
+            if (widget.listView) _view(false);
+            calendar.add(AppointmentsDayRequested(day));
+          }
+        },
+      );
+      if (!mounted || path == null || getIt<AuthBloc>().revision != revision) {
+        return;
+      }
+      final result =
+          path.result ??
+          await AppointmentBookingScreen.open(
+            context,
+            selected: calendar.state.selectedDay,
+            method: path.method,
+          );
+      if (mounted && result != null && getIt<AuthBloc>().revision == revision) {
+        final (day, outcome) = result;
+        final l = context.l10n;
+        if (outcome == AppointmentRequestResult.uncertain) {
+          await showDialog<void>(
+            context: context,
+            builder: (context) => AlertDialog(
+              scrollable: true,
+              content: Text(l.booking_uncertain),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(l.booking_return),
+                ),
+              ],
+            ),
+          );
+        }
+        if (mounted) calendar.add(AppointmentsDayRequested(day));
+      }
+    } finally {
+      _booking = false;
+    }
+  }
+
   void _view(bool list) {
     if (list == widget.listView) return;
     widget.onViewChanged(list);
-    context.read<AppointmentsCubit>().updateToday();
-    if (list) context.read<AppointmentsCubit>().loadList();
+    context.read<AppointmentsBloc>().add(AppointmentsTodayUpdated());
+    if (list) context.read<AppointmentsBloc>().add(AppointmentsListRequested());
   }
 
   Future<void> _signIn() async {
@@ -136,21 +207,19 @@ class _AppointmentsViewState extends State<_AppointmentsView>
   @override
   Widget build(
     BuildContext context,
-  ) => BlocConsumer<AppointmentsCubit, AppointmentsState>(
+  ) => BlocConsumer<AppointmentsBloc, AppointmentsState>(
     listenWhen: (previous, state) =>
-        previous.calendar.status != state.calendar.status ||
-        previous.day.status != state.day.status ||
-        previous.list.status != state.list.status,
+        previous.calendar.runtimeType != state.calendar.runtimeType ||
+        previous.day.runtimeType != state.day.runtimeType ||
+        previous.list.runtimeType != state.list.runtimeType,
     listener: (context, state) {
       final failure = widget.listView
-          ? (state.list.status == RequestStatus.failure &&
-                    state.list.data != null
+          ? (state.list is AppointmentFailure && state.list.data != null
                 ? state.list.failure
                 : null)
-          : state.calendar.status == RequestStatus.failure &&
-                state.calendar.data != null
+          : state.calendar is AppointmentFailure && state.calendar.data != null
           ? state.calendar.failure
-          : state.day.status == RequestStatus.failure && state.day.data != null
+          : state.day is AppointmentFailure && state.day.data != null
           ? state.day.failure
           : null;
       if (failure != null) {
@@ -160,6 +229,11 @@ class _AppointmentsViewState extends State<_AppointmentsView>
       }
     },
     builder: (context, state) {
+      final request = widget.listView ? state.list : state.calendar;
+      final failed =
+          !widget.guest &&
+          request is AppointmentFailure &&
+          request.data == null;
       final light = context.theme.brightness == Brightness.light;
       return AnnotatedRegion<SystemUiOverlayStyle>(
         value: (light ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light)
@@ -181,11 +255,26 @@ class _AppointmentsViewState extends State<_AppointmentsView>
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 480),
                 child: RefreshIndicator(
-                  onRefresh: () => widget.listView
-                      ? context.read<AppointmentsCubit>().loadList(
-                          refresh: true,
-                        )
-                      : context.read<AppointmentsCubit>().refresh(),
+                  onRefresh: () async {
+                    final bloc = context.read<AppointmentsBloc>();
+                    final list = widget.listView;
+                    if (widget.guest ||
+                        (list && bloc.state.list is AppointmentLoading)) {
+                      return;
+                    }
+                    final refreshed = bloc.stream
+                        .map((state) => list ? state.list : state.calendar)
+                        .skipWhile((section) => section is! AppointmentLoading)
+                        .where((section) => section is! AppointmentLoading)
+                        .take(1)
+                        .drain<void>();
+                    bloc.add(
+                      list
+                          ? AppointmentsListRequested(refresh: true)
+                          : AppointmentsRefreshRequested(),
+                    );
+                    await refreshed;
+                  },
                   child: CustomScrollView(
                     key: PageStorageKey(
                       widget.listView
@@ -196,7 +285,7 @@ class _AppointmentsViewState extends State<_AppointmentsView>
                     physics: const AlwaysScrollableScrollPhysics(),
                     slivers: [
                       SliverToBoxAdapter(
-                        child: AppointmentsHeader(onBook: _pending),
+                        child: AppointmentsHeader(onBook: _book),
                       ),
                       SliverToBoxAdapter(
                         child: Padding(
@@ -212,19 +301,64 @@ class _AppointmentsViewState extends State<_AppointmentsView>
                           ),
                         ),
                       ),
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            24.0.wMin,
-                            (widget.listView ? 18.0 : 14.0).hMax,
-                            24.0.wMin,
-                            24.0.hMax + MediaQuery.paddingOf(context).bottom,
+                      if (!failed && state.calendar.data?.partial == true)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              24.wMin,
+                              16,
+                              24.wMin,
+                              0,
+                            ),
+                            child: Text(
+                              context.l10n.appointments_partial,
+                              textAlign: TextAlign.center,
+                              style: context.bodyMedium,
+                            ),
                           ),
-                          child: widget.listView
-                              ? _list(context, state)
-                              : _calendar(context, state),
                         ),
-                      ),
+                      if (failed)
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: BaseErrorWidget(
+                            failure: request.failure,
+                            onRetry: widget.listView
+                                ? () => context.read<AppointmentsBloc>().add(
+                                    AppointmentsListRequested(),
+                                  )
+                                : () => context.read<AppointmentsBloc>().add(
+                                    AppointmentsRefreshRequested(),
+                                  ),
+                          ),
+                        )
+                      else if (widget.listView &&
+                          !widget.guest &&
+                          state.list.data?.isEmpty == true)
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: Padding(
+                            padding: EdgeInsets.only(
+                              bottom: MediaQuery.paddingOf(context).bottom,
+                            ),
+                            child: BaseEmptyWidget(
+                              message: context.l10n.appointments_list_empty,
+                            ),
+                          ),
+                        )
+                      else
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              24.0.wMin,
+                              (widget.listView ? 18.0 : 14.0).hMax,
+                              24.0.wMin,
+                              24.0.hMax + MediaQuery.paddingOf(context).bottom,
+                            ),
+                            child: widget.listView
+                                ? _list(context, state)
+                                : _calendar(context, state),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -249,16 +383,11 @@ class _AppointmentsViewState extends State<_AppointmentsView>
       return AppointmentsList(
         items: state.list.data!,
         nowUtc: state.nowUtc,
-        onSelected: (_) => _pending(),
+        onSelected: _openDetails,
       );
     }
-    if (state.list.status == RequestStatus.failure) {
-      return BaseErrorWidget(
-        failure: state.list.failure,
-        onRetry: () => context.read<AppointmentsCubit>().loadList(),
-      );
-    }
-    return const Center(child: CircularProgressIndicator.adaptive());
+
+    return const ListSkeleton();
   }
 
   Widget _calendar(BuildContext context, AppointmentsState state) => Column(
@@ -266,18 +395,16 @@ class _AppointmentsViewState extends State<_AppointmentsView>
     children: [
       AppointmentCalendar(
         state: state,
-        onMonth: context.read<AppointmentsCubit>().moveMonth,
-        onDay: context.read<AppointmentsCubit>().selectDay,
-      ),
-      if (state.calendar.status == RequestStatus.loading &&
-          state.calendar.data == null)
-        const LinearProgressIndicator(minHeight: 2),
-      if (state.calendar.status == RequestStatus.failure &&
-          state.calendar.data == null)
-        BaseErrorWidget(
-          failure: state.calendar.failure,
-          onRetry: context.read<AppointmentsCubit>().refresh,
+        onMonth: (value) => context.read<AppointmentsBloc>().add(
+          AppointmentsMonthChanged(value),
         ),
+        onDay: (value) => context.read<AppointmentsBloc>().add(
+          AppointmentsDaySelected(value),
+        ),
+      ),
+      if (state.calendar is AppointmentLoading && state.calendar.data == null)
+        const LinearProgressIndicator(minHeight: 2),
+
       SizedBox(height: 16.0.hMax),
       Padding(
         padding: EdgeInsets.symmetric(horizontal: 4.0.wMin),
@@ -290,7 +417,7 @@ class _AppointmentsViewState extends State<_AppointmentsView>
             style: AppointmentsStyles.text(
               context,
               AppTypography.appointmentsDateHeading,
-              color: context.colors.accountSupportingText,
+              color: context.colors.portalSupportingText,
             ),
           ),
         ),
@@ -311,23 +438,25 @@ class _AppointmentsViewState extends State<_AppointmentsView>
         children: [
           for (var index = 0; index < items.length; index++) ...[
             if (index > 0) SizedBox(height: 10.0.hMax),
-            AppointmentItem(appointment: items[index], onSelected: _pending),
+            AppointmentItem(
+              appointment: items[index],
+              onSelected: () => _openDetails(items[index]),
+            ),
           ],
         ],
       );
     }
-    if (state.day.status == RequestStatus.failure) {
+    if (state.day is AppointmentFailure) {
       return BaseErrorWidget(
         failure: state.day.failure,
-        onRetry: context.read<AppointmentsCubit>().retryDay,
+        onRetry: () => context.read<AppointmentsBloc>().add(
+          AppointmentsDayRetryRequested(),
+        ),
       );
     }
-    if (state.calendar.status == RequestStatus.failure) {
+    if (state.calendar is AppointmentFailure) {
       return const SizedBox.shrink();
     }
-    return Padding(
-      padding: EdgeInsets.all(24.0.hMax),
-      child: const Center(child: CircularProgressIndicator.adaptive()),
-    );
+    return const ListSkeleton(count: 1);
   }
 }

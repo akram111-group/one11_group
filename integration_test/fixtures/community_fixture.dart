@@ -8,6 +8,10 @@ import 'package:one11_group/injection.dart';
 
 /// Figma sample identity/catalog only for explicit design previews and tests.
 class CommunityFixture implements CommunityRepository {
+  @override
+  Future<Either<Failure, List<CommunityChoice>>> getCommunities(
+    String nationality,
+  ) async => Right(setup.communities);
   CommunitySetup setup = CommunitySetup(
     name: 'Angel Test',
     mobile: '+971 50 123 4567',

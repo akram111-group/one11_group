@@ -51,7 +51,7 @@ Final user refinement: the icon capsules, touch ripple/pressed fill and outer ba
 | Sheets/support | Safety Box introduction; suggestion; community; Support form/history adapter | `23:4072`, `41:8841`, `69:30807`, `70:31214` |
 | Calculator | Programme, applicant, household, estimate and unsupported-estimate state | `36:7020`, `39:7319`, `39:7650`, `40:8320` |
 | Visa | Selection, optional residency and requirements result | `45:9539`, `45:9230` |
-| News | Listing, country filters, article, saved state and adviser handoff | `49:11779`, `49:12013` |
+| News | Listing, country filters, article, sharing and adviser handoff | `1106:694`, `1106:788` |
 | Applications | List, status/owner filters, details/progress and Fees handoff | `65:28725`, `66:29195` |
 | Payments | List/filtering, invoice details, paid/due presentation | `64:27887`, `64:28225` |
 | Appointments | Calendar, day selection, month changes and Upcoming/Past List | `67:29737`, `67:30164` |

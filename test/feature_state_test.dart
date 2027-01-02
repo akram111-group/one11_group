@@ -5,11 +5,13 @@ import 'package:dartz/dartz.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:one11_group/features/real_estate/domain/repositories/real_estate_repository.dart';
+import 'package:one11_group/features/real_estate/presentation/blocs/property_listing/property_listing_bloc.dart';
+import 'package:one11_group/features/real_estate/domain/entities/property.dart';
 import 'package:one11_group/core/data/models/base_pagination_response.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
 import 'package:one11_group/core/domain/entities/paginated_result.dart';
-import 'package:one11_group/core/presentation/blocs/pagination/pagination_cubit.dart';
-import 'package:one11_group/core/presentation/blocs/request/request_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/pagination/pagination_bloc.dart';
 import 'package:one11_group/core/utils/files/file_utils.dart';
 import 'package:one11_group/core/utils/forms/validators/max_platform_file_size_validator.dart';
 import 'package:reactive_forms/reactive_forms.dart';
@@ -33,28 +35,39 @@ final class _LargeFile extends PlatformFile {
       throw StateError('Oversized content must not be read');
 }
 
-void main() {
-  test(
-    'request state ignores results from older overlapping requests',
-    () async {
-      final cubit = RequestCubit<String>();
-      addTearDown(cubit.close);
-      final first = Completer<Either<Failure, String>>();
-      final pending = cubit.run(() => first.future);
-      await cubit.run(() async => const Right('latest'));
-      first.complete(const Right('stale'));
-      await pending;
-      expect(cubit.state.data, 'latest');
-    },
-  );
+class _Listings extends Fake implements RealEstateRepository {
+  final first = Completer<Either<Failure, PropertyCatalogue>>();
+  @override
+  Future<Either<Failure, PropertyCatalogue>> getProperties(String countryId) =>
+      countryId == 'gr'
+      ? first.future
+      : Future.value(const Left(CacheFailure()));
+}
 
+void main() {
+  test('a late property response cannot replace the latest result', () async {
+    final repository = _Listings();
+    final bloc = PropertyListingBloc(realEstateRepository: repository);
+    addTearDown(bloc.close);
+    bloc.add(const PropertyListingFetchRequested(countryId: 'gr'));
+    bloc.add(const PropertyListingFetchRequested(countryId: 'ae'));
+    await pumpEventQueue();
+    repository.first.complete(
+      const Left(ServerFailure(errorCode: ServerErrorCode.notFound)),
+    );
+    await pumpEventQueue();
+    expect(bloc.state.failure, isA<CacheFailure>());
+  });
   test('closing a screen while a request is pending is safe', () async {
-    final cubit = RequestCubit<String>();
-    final response = Completer<Either<Failure, String>>();
-    final pending = cubit.run(() => response.future);
-    await cubit.close();
-    response.complete(const Right('done'));
-    await pending;
+    final repository = _Listings();
+    final bloc = PropertyListingBloc(realEstateRepository: repository);
+    final loading = bloc.stream.first;
+    bloc.add(const PropertyListingFetchRequested(countryId: 'gr'));
+    await loading;
+    await bloc.close();
+    repository.first.complete(const Left(CacheFailure()));
+    await pumpEventQueue();
+    expect(bloc.state, isA<PropertyListingLoading>());
   });
 
   test(
@@ -62,44 +75,52 @@ void main() {
     () async {
       final requests = <int>[];
       final response = Completer<Either<Failure, PaginatedResult<String>>>();
-      final cubit = PaginationCubit<String>((page) {
-        requests.add(page);
-        return response.future;
-      });
-      addTearDown(cubit.close);
-      final pending = cubit.loadMore();
-      await cubit.loadMore();
+      final bloc = PaginationBloc<String>(
+        loadPage: (page) {
+          requests.add(page);
+          return response.future;
+        },
+      );
+      addTearDown(bloc.close);
+      bloc.add(PaginationNextPageRequested());
+      bloc.add(PaginationNextPageRequested());
+      await pumpEventQueue();
       response.complete(
         Right(PaginatedResult(items: ['item'], nextPage: null)),
       );
-      await pending;
-      await cubit.loadMore();
+      await pumpEventQueue();
+      bloc.add(PaginationNextPageRequested());
+      await pumpEventQueue();
       expect(requests, [1]);
-      expect(cubit.state.items, ['item']);
-      expect(() => cubit.state.items.add('bad'), throwsUnsupportedError);
+      expect(bloc.state.items, ['item']);
+      expect(() => bloc.state.items.add('bad'), throwsUnsupportedError);
     },
   );
 
   test('refresh ignores an old next-page response', () async {
     final pendingPage = Completer<Either<Failure, PaginatedResult<String>>>();
     var call = 0;
-    final cubit = PaginationCubit<String>((page) async {
-      ++call;
-      if (call == 1) {
-        return Right(PaginatedResult(items: ['original'], nextPage: 2));
-      }
-      if (call == 2) return pendingPage.future;
-      return Right(PaginatedResult(items: ['refreshed'], nextPage: null));
-    });
-    addTearDown(cubit.close);
-    await cubit.refresh();
-    final pending = cubit.loadMore();
-    await cubit.refresh();
+    final bloc = PaginationBloc<String>(
+      loadPage: (page) async {
+        ++call;
+        if (call == 1) {
+          return Right(PaginatedResult(items: ['original'], nextPage: 2));
+        }
+        if (call == 2) return pendingPage.future;
+        return Right(PaginatedResult(items: ['refreshed'], nextPage: null));
+      },
+    );
+    addTearDown(bloc.close);
+    bloc.add(PaginationRefreshRequested());
+    await pumpEventQueue();
+    bloc.add(PaginationNextPageRequested());
+    bloc.add(PaginationRefreshRequested());
+    await pumpEventQueue();
     pendingPage.complete(
       Right(PaginatedResult(items: ['stale'], nextPage: null)),
     );
-    await pending;
-    expect(cubit.state.items, ['refreshed']);
+    await pumpEventQueue();
+    expect(bloc.state.items, ['refreshed']);
   });
 
   test('generic pagination parses snake_case metadata and item factories', () {
@@ -134,25 +155,30 @@ void main() {
     () async {
       var shouldFail = false;
       final pages = <int>[];
-      final cubit = PaginationCubit<String>((page) async {
-        pages.add(page);
-        return shouldFail
-            ? const Left(ServerFailure(errorCode: ServerErrorCode.timeout))
-            : Right(PaginatedResult(items: ['existing'], nextPage: 2));
-      });
-      addTearDown(cubit.close);
-      await cubit.refresh();
+      final bloc = PaginationBloc<String>(
+        loadPage: (page) async {
+          pages.add(page);
+          return shouldFail
+              ? const Left(ServerFailure(errorCode: ServerErrorCode.timeout))
+              : Right(PaginatedResult(items: ['existing'], nextPage: 2));
+        },
+      );
+      addTearDown(bloc.close);
+      bloc.add(PaginationRefreshRequested());
+      await pumpEventQueue();
       shouldFail = true;
-      await cubit.refresh();
-      expect(cubit.state.items, ['existing']);
-      expect(cubit.state.nextPage, 2);
-      expect(cubit.state.loading, isFalse);
-      expect(cubit.state.failure, isA<ServerFailure>());
+      bloc.add(PaginationRefreshRequested());
+      await pumpEventQueue();
+      expect(bloc.state.items, ['existing']);
+      expect(bloc.state.nextPage, 2);
+      expect(bloc.state.loading, isFalse);
+      expect(bloc.state.failure, isA<ServerFailure>());
       shouldFail = false;
-      await cubit.retry();
+      bloc.add(PaginationRetryRequested());
+      await pumpEventQueue();
       expect(pages, [1, 1, 1]);
-      expect(cubit.state.items, ['existing']);
-      expect(cubit.state.failure, isNull);
+      expect(bloc.state.items, ['existing']);
+      expect(bloc.state.failure, isNull);
     },
   );
 }

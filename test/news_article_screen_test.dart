@@ -11,11 +11,9 @@ import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/core/presentation/widgets/base_error_widget.dart';
 import 'package:one11_group/core/utils/app_share_utils.dart';
 import 'package:one11_group/features/news/domain/repositories/news_repository.dart';
-import 'package:one11_group/features/news/domain/repositories/news_bookmarks_repository.dart';
 import 'package:one11_group/features/news/presentation/screens/news_article_screen.dart';
 import 'package:one11_group/features/news/presentation/widgets/news_article_hero.dart';
 import 'package:one11_group/features/news/presentation/widgets/news_filters.dart';
-import 'package:one11_group/features/news/domain/entities/news_catalogue.dart';
 import 'package:one11_group/features/support/presentation/screens/support_screen.dart';
 import 'package:one11_group/injection.dart';
 import '../integration_test/fixtures/news_fixture.dart';
@@ -36,7 +34,6 @@ void main() {
     ThemeMode theme = ThemeMode.light,
     NewsFixture? fixture,
     NewsShareFixture? share,
-    NewsBookmarksFixture? bookmarks,
     String id = 'caribbean-funding',
   }) async {
     final repo = fixture ?? NewsFixture();
@@ -50,16 +47,12 @@ void main() {
         getIt.registerSingleton<NewsRepository>(repo);
         await getIt.unregister<AppShareUtils>();
         getIt.registerSingleton<AppShareUtils>(share ?? NewsShareFixture());
-        if (bookmarks != null) {
-          await getIt.unregister<NewsBookmarksRepository>();
-          getIt.registerSingleton<NewsBookmarksRepository>(bookmarks);
-        }
       },
     );
     if (repo.failure == null && id == 'caribbean-funding') {
       await tester.runAsync(
         () => precacheImage(
-          AssetImage(repo.catalogue.articles.first.image.path),
+          AssetImage(repo.catalogue.articles.first.image!.path),
           tester.element(find.byType(NewsArticleScreen)),
         ),
       );
@@ -123,7 +116,18 @@ void main() {
             final rect = tester.getRect(image);
             expect(rect.width / rect.height, closeTo(366.86 / 275.378, .001));
             expect(
-              find.byKey(const ValueKey('news-article-save')).hitTestable(),
+              find.descendant(
+                of: hero,
+                matching: find.byType(NewsArticleAction),
+              ),
+              findsNWidgets(2),
+            );
+            expect(
+              find.byKey(const ValueKey('news-article-back')).hitTestable(),
+              findsOneWidget,
+            );
+            expect(
+              find.byKey(const ValueKey('news-article-share')).hitTestable(),
               findsOneWidget,
             );
             await end(tester);
@@ -141,71 +145,6 @@ void main() {
       }
     }
   }
-  testWidgets('Save persists when reopening and removes the same article', (
-    tester,
-  ) async {
-    await open(tester);
-    await tester.tap(find.byKey(const ValueKey('news-article-save')));
-    await tester.pumpAndSettle();
-    expect(
-      tester.widget<NewsArticleHero>(find.byType(NewsArticleHero)).saved,
-      isTrue,
-    );
-    expect(
-      (await getIt<NewsBookmarksRepository>().isSaved(
-        'caribbean-funding',
-      )).getOrElse(() => false),
-      isTrue,
-    );
-    getIt<AppRouter>().maybePop();
-    await tester.pumpAndSettle();
-    unawaited(
-      getIt<AppRouter>().push(NewsArticleRoute(articleId: 'caribbean-funding')),
-    );
-    await tester.pumpAndSettle();
-    expect(
-      tester.widget<NewsArticleHero>(find.byType(NewsArticleHero)).saved,
-      isTrue,
-    );
-    await tester.tap(find.byKey(const ValueKey('news-article-save')));
-    await tester.pumpAndSettle();
-    expect(
-      (await getIt<NewsBookmarksRepository>().isSaved(
-        'caribbean-funding',
-      )).getOrElse(() => true),
-      isFalse,
-    );
-    await getIt<NewsBookmarksRepository>().setSaved('malta-tax', true);
-    expect(
-      (await getIt<NewsBookmarksRepository>().isSaved(
-        'malta-tax',
-      )).getOrElse(() => false),
-      isTrue,
-    );
-    expect(
-      (await getIt<NewsBookmarksRepository>().isSaved(
-        'caribbean-funding',
-      )).getOrElse(() => true),
-      isFalse,
-    );
-  });
-  testWidgets('Failed save retains actual saved state', (tester) async {
-    final bookmarks = NewsBookmarksFixture()..fail = true;
-    await open(tester, bookmarks: bookmarks);
-    await tester.tap(find.byKey(const ValueKey('news-article-save')));
-    await tester.pumpAndSettle();
-    expect(
-      tester.widget<NewsArticleHero>(find.byType(NewsArticleHero)).saved,
-      isFalse,
-    );
-    bookmarks.fail = false;
-    await tester.tap(find.byKey(const ValueKey('news-article-save')));
-    await tester.pumpAndSettle();
-    expect(
-      tester.widget<NewsArticleHero>(find.byType(NewsArticleHero)).saved,
-      isTrue,
-    );
-  });
   testWidgets('Share uses the selected article and prevents duplicate sheets', (
     tester,
   ) async {
@@ -280,7 +219,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester.widget<NewsFilters>(find.byType(NewsFilters)).selected,
-        NewsCountry.canada,
+        'canada',
       );
     },
   );
@@ -328,15 +267,13 @@ void main() {
     expect(overlay().value.statusBarIconBrightness, Brightness.light);
   });
   testWidgets(
-    'Rotation preserves article and saved state with tablet status contrast',
+    'Rotation preserves article and share action with tablet status contrast',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(393, 852);
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetPhysicalSize);
       await open(tester);
-      await tester.tap(find.byKey(const ValueKey('news-article-save')));
-      await tester.pumpAndSettle();
       for (final size in [
         const Size(852, 393),
         const Size(768, 1024),
@@ -345,8 +282,15 @@ void main() {
         tester.view.physicalSize = size;
         await tester.pumpAndSettle();
         expect(
-          tester.widget<NewsArticleHero>(find.byType(NewsArticleHero)).saved,
-          isTrue,
+          tester
+              .widget<NewsArticleHero>(find.byType(NewsArticleHero))
+              .article
+              .id,
+          'caribbean-funding',
+        );
+        expect(
+          find.byKey(const ValueKey('news-article-share')).hitTestable(),
+          findsOneWidget,
         );
         final overlay = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
           find

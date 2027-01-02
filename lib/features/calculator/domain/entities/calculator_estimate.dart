@@ -2,6 +2,31 @@ sealed class CalculatorEstimateOutcome {
   const CalculatorEstimateOutcome();
 }
 
+class ProgrammeQuote extends CalculatorEstimateOutcome {
+  ProgrammeQuote(List<ProgrammeCost> values)
+    : costs = List.unmodifiable(values);
+  final List<ProgrammeCost> costs;
+}
+
+class ProgrammeCost {
+  const ProgrammeCost(
+    this.name,
+    this.arabicName,
+    this.cost,
+    this.lines,
+    this.arabicLines, {
+    this.typeId,
+  });
+  final int? typeId;
+  final String name, arabicName, cost;
+  final List<String> lines, arabicLines;
+}
+
+class ProgrammeIneligible extends CalculatorEstimateOutcome {
+  const ProgrammeIneligible(this.message, this.arabicMessage);
+  final String message, arabicMessage;
+}
+
 class CalculatorEstimateUnavailable extends CalculatorEstimateOutcome {
   const CalculatorEstimateUnavailable();
 }

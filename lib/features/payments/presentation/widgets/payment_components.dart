@@ -202,7 +202,7 @@ class InvoiceCard extends StatelessWidget {
                       style: PaymentsStyles.text(
                         context,
                         AppTypography.paymentsMetadata,
-                        color: context.colors.accountSupportingText,
+                        color: context.colors.portalSupportingText,
                       ),
                     ),
                     Text(
@@ -211,7 +211,7 @@ class InvoiceCard extends StatelessWidget {
                       style: PaymentsStyles.text(
                         context,
                         AppTypography.paymentsMetadata,
-                        color: context.colors.accountSupportingText,
+                        color: context.colors.portalSupportingText,
                       ),
                     ),
                   ],
@@ -253,7 +253,7 @@ class InvoiceCard extends StatelessWidget {
                         style: PaymentsStyles.text(
                           context,
                           AppTypography.paymentsMetadata,
-                          color: context.colors.accountSupportingText,
+                          color: context.colors.portalSupportingText,
                         ),
                       ),
                     ),

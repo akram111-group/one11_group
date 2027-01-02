@@ -7,10 +7,9 @@ import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/features/calculator/domain/entities/calculator_applicant.dart';
 import 'package:one11_group/features/calculator/domain/entities/calculator_household.dart';
 import 'package:one11_group/features/calculator/domain/repositories/calculator_repository.dart';
-import 'package:one11_group/features/calculator/presentation/blocs/calculator_estimate_cubit.dart';
+import 'package:one11_group/features/calculator/presentation/blocs/calculator_estimate/calculator_estimate_bloc.dart';
 import 'package:one11_group/features/calculator/domain/entities/calculator_estimate.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/request/request_cubit.dart';
 import 'package:one11_group/core/presentation/widgets/base_error_widget.dart';
 import 'package:one11_group/injection.dart';
 import '../integration_test/fixtures/calculator_fixture.dart';
@@ -107,6 +106,49 @@ void main() {
       }
     }
   }
+  testWidgets(
+    'server options change the total and breakdown without another request',
+    (tester) async {
+      final fixture = CalculatorFixture()
+        ..estimateOutcome = ProgrammeQuote([
+          const ProgrammeCost('Contribution', 'مساهمة', r'$122,500.00', [
+            'Stage 1: Mandatory Fees',
+            r'Application fee: $1,000.00',
+          ], []),
+          const ProgrammeCost('Real estate', 'عقار', r'$250,000.00', [
+            'Property investment',
+          ], []),
+        ]);
+      await open(tester, fixture: fixture);
+      expect(find.text(r'$122,500.00'), findsOneWidget);
+      expect(find.text(r'$1,000.00'), findsOneWidget);
+      expect(find.textContaining('months'), findsNothing);
+      final option = find.byKey(const ValueKey('calculator-cost-option'));
+      await reveal(tester, option);
+      await tester.tap(option);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Real estate').last);
+      await tester.pumpAndSettle();
+      expect(find.text(r'$250,000.00'), findsOneWidget);
+      expect(find.text('Property investment'), findsOneWidget);
+      expect(find.text(r'$122,500.00'), findsNothing);
+      expect(find.text('Application fee'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('consultation opens Appointments without creating a booking', (
+    tester,
+  ) async {
+    await open(tester);
+    final button = find.byKey(const ValueKey('calculator-consultation'));
+    await reveal(tester, button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(getIt<AppRouter>().topRoute.name, AppointmentsRoute.name);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Figma amounts render and consultation receives exact input', (
     tester,
   ) async {
@@ -184,32 +226,38 @@ void main() {
   });
   test('Changed programme or applicant never returns Figma pricing', () async {
     final repo = CalculatorFixture();
-    final cubit = CalculatorEstimateCubit(repo);
+    final bloc = CalculatorEstimateBloc(calculatorRepository: repo);
     for (final programme in repo.catalogue.programmes.skip(1)) {
-      await cubit.load(
+      bloc.add(
+        CalculatorEstimateRequested(
+          CalculatorEstimateRequest(
+            applicant: CalculatorApplicantDetails(
+              programme: programme,
+              nationality: repo.applicantOptions.nationalities.first,
+              age: 38,
+            ),
+            household: repo.householdOptions.initialDraft,
+          ),
+        ),
+      );
+      await pumpEventQueue();
+      expect(bloc.state.data, isA<CalculatorEstimateUnavailable>());
+    }
+    bloc.add(
+      CalculatorEstimateRequested(
         CalculatorEstimateRequest(
           applicant: CalculatorApplicantDetails(
-            programme: programme,
+            programme: repo.catalogue.programmes.first,
             nationality: repo.applicantOptions.nationalities.first,
-            age: 38,
+            age: 39,
           ),
           household: repo.householdOptions.initialDraft,
         ),
-      );
-      expect(cubit.state.data, isA<CalculatorEstimateUnavailable>());
-    }
-    await cubit.load(
-      CalculatorEstimateRequest(
-        applicant: CalculatorApplicantDetails(
-          programme: repo.catalogue.programmes.first,
-          nationality: repo.applicantOptions.nationalities.first,
-          age: 39,
-        ),
-        household: repo.householdOptions.initialDraft,
       ),
     );
-    expect(cubit.state.data, isA<CalculatorEstimateUnavailable>());
-    expect(cubit.state.status, RequestStatus.success);
-    await cubit.close();
+    await pumpEventQueue();
+    expect(bloc.state.data, isA<CalculatorEstimateUnavailable>());
+    expect(bloc.state, isA<CalculatorEstimateSuccessful>());
+    await bloc.close();
   });
 }

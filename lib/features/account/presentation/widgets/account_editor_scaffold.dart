@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
@@ -22,16 +23,23 @@ class AccountEditorScaffold extends StatelessWidget {
     this.bottomGap = 36,
     this.backLabel,
     this.backButtonKey,
+    this.backIcon,
+    this.backInset = 20,
     super.key,
   });
   final String? title, description, backLabel;
   final Key? backButtonKey;
+  final Widget? backIcon;
+  final double backInset;
   final double headerGap, descriptionGap, bodyGap, footerGap, bottomGap;
   final Widget body;
   final Widget? footer;
   final VoidCallback onBack;
   @override
   Widget build(BuildContext context) {
+    final subtitle =
+        description ??
+        (title == null ? context.l10n.details_description : null);
     final overlay = context.theme.brightness == Brightness.light
         ? SystemUiOverlayStyle.dark
         : SystemUiOverlayStyle.light;
@@ -68,7 +76,9 @@ class AccountEditorScaffold extends StatelessWidget {
                           ),
                         ),
                         Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 20.0.wMin),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: backInset.wMin,
+                          ),
                           child: Align(
                             alignment: AlignmentDirectional.centerStart,
                             child: IconButton(
@@ -90,12 +100,14 @@ class AccountEditorScaffold extends StatelessWidget {
                                   color: context.colors.accountCardSurface,
                                   shape: BoxShape.circle,
                                 ),
-                                child: PersonalDetailsStyles.icon(
-                                  context,
-                                  Assets.icons.svg.accountDetails.back,
-                                  directional: true,
-                                  color: context.colors.onSurface,
-                                ),
+                                child:
+                                    backIcon ??
+                                    PersonalDetailsStyles.icon(
+                                      context,
+                                      Assets.icons.svg.accountDetails.back,
+                                      directional: true,
+                                      color: context.colors.onSurface,
+                                    ),
                               ),
                             ),
                           ),
@@ -121,42 +133,49 @@ class AccountEditorScaffold extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              SizedBox(height: descriptionGap.hMax),
-                              Text(
-                                description ?? context.l10n.details_description,
-                                style: AccountStyles.text(
-                                  context,
-                                  AppTypography.accountDetailsDescription,
-                                  color: context.colors.secondaryText,
+                              if (subtitle != null) ...[
+                                SizedBox(height: descriptionGap.hMax),
+                                Text(
+                                  subtitle,
+                                  style: AccountStyles.text(
+                                    context,
+                                    AppTypography.accountDetailsDescription,
+                                    color: context.colors.secondaryText,
+                                  ),
                                 ),
-                              ),
-                              SizedBox(height: bodyGap.hMax),
-                              body,
+                              ],
+                              if (body is! BaseErrorWidget) ...[
+                                SizedBox(height: bodyGap.hMax),
+                                body,
+                              ],
                             ],
                           ),
                         ),
                       ],
                     ),
                   ),
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Align(
-                      alignment: Alignment.bottomCenter,
-                      child: Padding(
-                        padding: EdgeInsetsDirectional.fromSTEB(
-                          24.0.wMin,
-                          footerGap.hMax,
-                          24.0.wMin,
-                          math.max(
-                            0,
-                            bottomGap.hMax -
-                                MediaQuery.viewPaddingOf(context).bottom,
+                  if (body is BaseErrorWidget)
+                    SliverFillRemaining(hasScrollBody: false, child: body)
+                  else
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Padding(
+                          padding: EdgeInsetsDirectional.fromSTEB(
+                            24.0.wMin,
+                            footerGap.hMax,
+                            24.0.wMin,
+                            math.max(
+                              0,
+                              bottomGap.hMax -
+                                  MediaQuery.viewPaddingOf(context).bottom,
+                            ),
                           ),
+                          child: footer ?? const SizedBox.shrink(),
                         ),
-                        child: footer ?? const SizedBox.shrink(),
                       ),
                     ),
-                  ),
                 ],
               ),
             ),

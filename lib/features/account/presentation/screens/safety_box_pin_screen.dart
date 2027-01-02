@@ -1,8 +1,8 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
+
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
@@ -11,25 +11,34 @@ import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../../../injection.dart';
-import '../../../safety_box/domain/entities/safety_box_pin_status.dart';
 import '../../domain/entities/safety_box_pin.dart';
-import '../blocs/safety_box_pin_cubit.dart';
+import '../blocs/safety_box_pin/safety_box_pin_bloc.dart';
 import '../widgets/account_editor_scaffold.dart';
 import '../widgets/account_pin_field.dart';
 import '../widgets/account_styles.dart';
+import 'account_security_screen.dart';
 
 @RoutePage()
 class SafetyBoxPinScreen extends StatelessWidget {
   const SafetyBoxPinScreen({super.key});
   @override
+  Widget build(BuildContext context) => const SafetyBoxPinEditor();
+}
+
+class SafetyBoxPinEditor extends StatelessWidget {
+  const SafetyBoxPinEditor({this.onCreated, super.key});
+  final VoidCallback? onCreated;
+
+  @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => getIt<SafetyBoxPinCubit>(),
-    child: const _PinView(),
+    create: (_) => getIt<SafetyBoxPinBloc>(),
+    child: _PinView(onCreated: onCreated),
   );
 }
 
 class _PinView extends StatefulWidget {
-  const _PinView();
+  const _PinView({this.onCreated});
+  final VoidCallback? onCreated;
   @override
   State<_PinView> createState() => _PinViewState();
 }
@@ -48,8 +57,7 @@ class _PinViewState extends State<_PinView> {
   }
 
   void _save() {
-    if (context.read<SafetyBoxPinCubit>().state.status ==
-        RequestStatus.loading) {
+    if (context.read<SafetyBoxPinBloc>().state is SafetyBoxPinLoading) {
       return;
     }
     setState(() => _validate = true);
@@ -62,12 +70,14 @@ class _PinViewState extends State<_PinView> {
       return;
     }
     FocusManager.instance.primaryFocus?.unfocus();
-    context.read<SafetyBoxPinCubit>().save(SafetyBoxPin(_pin.text));
+    context.read<SafetyBoxPinBloc>().add(
+      SafetyBoxPinSaveRequested(SafetyBoxPin(_pin.text)),
+    );
   }
 
   @override
-  Widget build(BuildContext context) => BlocListener<AuthCubit, AuthStatus>(
-    bloc: getIt<AuthCubit>(),
+  Widget build(BuildContext context) => BlocListener<AuthBloc, AuthStatus>(
+    bloc: getIt<AuthBloc>(),
     listener: (context, state) {
       if (state != AuthStatus.authenticated) {
         _pin.clear();
@@ -75,20 +85,37 @@ class _PinViewState extends State<_PinView> {
         context.router.root.replaceAll([const HomeRoute()]);
       }
     },
-    child: BlocConsumer<SafetyBoxPinCubit, RequestState<SafetyBoxPinStatus>>(
+    child: BlocConsumer<SafetyBoxPinBloc, SafetyBoxPinState>(
       listener: (context, state) {
-        if (state.status == RequestStatus.failure) {
+        if (state is SafetyBoxPinFailure) {
           getIt<NavigationService>().showMessage(
-            state.failure!.localizedMessage(context),
+            state.failure.localizedMessage(context),
           );
-        } else if (state.status == RequestStatus.success) {
+        } else if (state is SafetyBoxPinSuccessful) {
           _pin.clear();
           _confirmation.clear();
-          context.router.maybePop<bool>(true);
+          if (widget.onCreated case final onCreated?) {
+            onCreated();
+            return;
+          }
+          final router = context.router.root;
+          final afterReset = router.stack.any(
+            (route) =>
+                route.name == AccountSecurityRoute.name &&
+                route.routeData.argsAs<AccountSecurityRouteArgs>().action ==
+                    AccountSecurityAction.confirmPinReset,
+          );
+          if (afterReset) {
+            router.replaceAll([
+              const HomeRoute(children: [AccountRoute()]),
+            ], updateExistingRoutes: false);
+          } else {
+            context.router.maybePop<bool>(true);
+          }
         }
       },
       builder: (context, state) {
-        final busy = state.status == RequestStatus.loading;
+        final busy = state is SafetyBoxPinLoading;
         return AccountEditorScaffold(
           title: context.l10n.account_pin,
           description: context.l10n.pin_description,

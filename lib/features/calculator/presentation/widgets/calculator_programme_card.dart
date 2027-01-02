@@ -1,6 +1,6 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../../core/presentation/widgets/based_custom_network_image_widget.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
@@ -25,14 +25,16 @@ class CalculatorProgrammeCard extends StatelessWidget {
         category = CalculatorStyles.category(context, programme),
         price = CalculatorStyles.price(context, programme);
     final image = programme.image;
-    final ImageProvider provider = image.scheme == 'asset'
-        ? AssetImage(image.path)
-        : CachedNetworkImageProvider(image.toString());
+    Widget fallback(BuildContext context) => Container(
+      height: 125.0.hMax,
+      color: context.colors.accountCardSurface,
+      alignment: Alignment.center,
+      child: Icon(Icons.image_outlined, color: CalculatorStyles.muted(context)),
+    );
     return Semantics(
-      button: true,
+      checked: selected,
       enabled: onSelected != null,
       onTap: onSelected,
-      selected: selected,
       label: '$title, $category, $price',
       child: ExcludeSemantics(
         child: DecoratedBox(
@@ -74,23 +76,30 @@ class CalculatorProgrammeCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.start,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Opacity(
-                        opacity: selected ? 1 : 0.75,
-                        child: Image(
-                          image: provider,
+                      if (image.toString().isEmpty)
+                        SizedBox(
                           height: 125.0.hMax,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Container(
-                            height: 125.0.hMax,
-                            color: context.colors.accountCardSurface,
-                            alignment: Alignment.center,
-                            child: Icon(
-                              Icons.image_outlined,
-                              color: context.colors.accountSupportingText,
-                            ),
-                          ),
+                          child: const Icon(Icons.image_outlined),
+                        )
+                      else
+                        Opacity(
+                          opacity: selected ? 1 : 0.75,
+                          child: image.scheme == 'asset'
+                              ? Image.asset(
+                                  image.path,
+                                  height: 125.0.hMax,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, _, _) =>
+                                      fallback(context),
+                                )
+                              : BaseNetworkImage(
+                                  url: image.toString(),
+                                  thumbnail: true,
+                                  height: 125.0.hMax,
+                                  fit: BoxFit.contain,
+                                  errorBuilder: fallback,
+                                ),
                         ),
-                      ),
                       Flexible(
                         fit: FlexFit.loose,
                         child: Padding(
@@ -110,22 +119,29 @@ class CalculatorProgrammeCard extends StatelessWidget {
                                 ),
                               ),
                               SizedBox(height: 2.0.hMax),
-                              Text(
-                                category,
-                                style: CalculatorStyles.text(
-                                  context,
-                                  AppTypography.calculatorProgrammeDescription,
-                                  color: context.colors.accountSupportingText,
+                              Padding(
+                                padding: EdgeInsetsDirectional.only(
+                                  end: 4.0.wMin,
+                                ),
+                                child: Text(
+                                  category,
+                                  style: CalculatorStyles.text(
+                                    context,
+                                    AppTypography
+                                        .calculatorProgrammeDescription,
+                                    color: CalculatorStyles.muted(context),
+                                  ),
                                 ),
                               ),
-                              SizedBox(height: 6.0.hMax),
-                              Text(
-                                price,
-                                style: CalculatorStyles.text(
-                                  context,
-                                  AppTypography.calculatorProgrammePrice,
+                              if (price.isNotEmpty) SizedBox(height: 6.0.hMax),
+                              if (price.isNotEmpty)
+                                Text(
+                                  price,
+                                  style: CalculatorStyles.text(
+                                    context,
+                                    AppTypography.calculatorProgrammePrice,
+                                  ),
                                 ),
-                              ),
                             ],
                           ),
                         ),
@@ -136,17 +152,20 @@ class CalculatorProgrammeCard extends StatelessWidget {
                     top: 10.0.hMax,
                     end: 10.0.wMin,
                     child: Container(
-                      width: 28.0.wMin,
-                      height: 28.0.wMin,
+                      width: 24.0.wMin,
+                      height: 24.0.wMin,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        shape: BoxShape.circle,
+                        borderRadius: BorderRadius.circular(7.0.r),
                         color: selected
                             ? context.colors.gold500
-                            : context.colors.blackAlpha25,
+                            : context.colors.surface,
                         border: selected
                             ? null
-                            : Border.all(color: context.colors.white, width: 2),
+                            : Border.all(
+                                color: context.colors.secondaryText,
+                                width: 1.5,
+                              ),
                       ),
                       child: selected
                           ? CalculatorStyles.icon(
@@ -158,29 +177,6 @@ class CalculatorProgrammeCard extends StatelessWidget {
                           : null,
                     ),
                   ),
-                  if (selected)
-                    PositionedDirectional(
-                      top: 12.0.hMax,
-                      start: 10.0.wMin,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: context.colors.gold500,
-                          borderRadius: BorderRadius.circular(AppRadius.pill.r),
-                        ),
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 8.0.wMin,
-                          vertical: 2.0.hMax,
-                        ),
-                        child: Text(
-                          context.l10n.calculator_selected.toUpperCase(),
-                          style: CalculatorStyles.text(
-                            context,
-                            AppTypography.calculatorSelected,
-                            color: context.colors.brown950,
-                          ),
-                        ),
-                      ),
-                    ),
                 ],
               ),
             ),

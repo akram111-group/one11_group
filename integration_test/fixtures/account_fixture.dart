@@ -15,7 +15,11 @@ class AccountDesignFixture implements AccountRepository {
   AccountDesignFixture({
     SafetyBoxPinStatus pinStatus = SafetyBoxPinStatus.configured,
   }) : overview = AccountOverview(
+         userId: 101,
+         roles: {'Client'},
          name: 'Angel Test',
+         firstName: 'Angel',
+         mobile: '+971501234567',
          email: 'angel@example.com',
          avatar: Uri(
            scheme: 'asset',
@@ -75,7 +79,11 @@ class AccountDesignFixture implements AccountRepository {
       avatar: avatar,
     );
     overview = AccountOverview(
+      userId: overview.userId,
+      roles: overview.roles,
       name: '${details.firstName} ${details.lastName}',
+      firstName: details.firstName,
+      mobile: '${details.country.callingCode}${details.nationalNumber}',
       email: details.email,
       avatar: avatar,
       verifiedWithUaePass: overview.verifiedWithUaePass,
@@ -98,7 +106,11 @@ class AccountDesignFixture implements AccountRepository {
     pinSaves++;
     if (pinFailure != null) return Left(pinFailure!);
     overview = AccountOverview(
+      userId: overview.userId,
+      roles: overview.roles,
       name: overview.name,
+      firstName: overview.firstName,
+      mobile: overview.mobile,
       email: overview.email,
       avatar: overview.avatar,
       verifiedWithUaePass: overview.verifiedWithUaePass,
@@ -126,7 +138,9 @@ class AccountDesignFixture implements AccountRepository {
   }
 
   @override
-  Future<Either<Failure, AccountOverview>> getOverview() async {
+  Future<Either<Failure, AccountOverview>> getOverview({
+    bool reuseRecent = false,
+  }) async {
     loads++;
     final error = loadFailure;
     return error == null ? Right(overview) : Left(error);

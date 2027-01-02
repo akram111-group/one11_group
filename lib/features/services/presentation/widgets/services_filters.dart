@@ -9,10 +9,12 @@ import 'services_styles.dart';
 class ServicesFilters extends StatelessWidget {
   const ServicesFilters({
     required this.selected,
+    required this.categories,
     required this.onSelected,
     super.key,
   });
   final ServiceCategory? selected;
+  final List<ServiceCategory> categories;
   final ValueChanged<ServiceCategory?> onSelected;
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
@@ -21,10 +23,7 @@ class ServicesFilters extends StatelessWidget {
     padding: EdgeInsets.symmetric(horizontal: 20.0.wMin),
     child: Row(
       children: [
-        for (final category in <ServiceCategory?>[
-          null,
-          ...ServiceCategory.values,
-        ]) ...[
+        for (final category in <ServiceCategory?>[null, ...categories]) ...[
           if (category != null) SizedBox(width: 8.0.wMin),
           Semantics(
             button: true,
@@ -33,7 +32,7 @@ class ServicesFilters extends StatelessWidget {
             excludeSemantics: true,
             onTap: () => onSelected(category),
             child: InkWell(
-              key: ValueKey('services-filter-${category?.name ?? 'all'}'),
+              key: ValueKey('services-filter-${category?.id ?? 'all'}'),
               onTap: () => onSelected(category),
               borderRadius: BorderRadius.circular(999.0.r),
               child: ConstrainedBox(

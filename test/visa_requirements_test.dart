@@ -1,3 +1,4 @@
+import 'package:auto_route/auto_route.dart' show PageRouteInfo;
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,7 +6,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
-import 'package:one11_group/core/presentation/widgets/base_error_widget.dart';
 import 'package:one11_group/core/utils/app_share_utils.dart';
 import 'package:one11_group/core/utils/launcher_utils.dart';
 import 'package:one11_group/features/visa/domain/entities/visa_requirements.dart';
@@ -13,6 +13,15 @@ import '../integration_test/fixtures/visa_actions_fixture.dart';
 import 'package:one11_group/features/visa/domain/entities/visa_selection.dart';
 import 'package:one11_group/features/visa/domain/repositories/visa_repository.dart';
 import 'package:one11_group/injection.dart';
+import 'package:one11_group/core/data/models/session_tokens.dart';
+import 'package:one11_group/core/data/repositories/portal_access_repository_impl.dart';
+import 'package:one11_group/core/domain/repositories/portal_access_repository.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
+import 'package:one11_group/features/account/domain/repositories/account_repository.dart';
+import 'package:one11_group/features/auth/presentation/screens/sign_in_screen.dart';
+import 'package:one11_group/features/support/domain/repositories/support_repository.dart';
+import 'package:one11_group/features/support/presentation/screens/support_screen.dart';
+import '../integration_test/fixtures/support_fixture.dart';
 import '../integration_test/fixtures/visa_fixture.dart';
 import 'helpers/auth_harness.dart';
 
@@ -24,47 +33,6 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({});
   });
   tearDown(resetInjection);
-  Future<void> open(
-    WidgetTester tester, {
-    LanguageEnum language = LanguageEnum.english,
-    ThemeMode theme = ThemeMode.light,
-    VisaFixture? fixture,
-    ValueChanged<VisaCheckRequest>? onApply,
-    VisaCheckRequest? request,
-    VisaShareFixture? share,
-    VisaLauncherFixture? launcher,
-    bool settle = true,
-  }) async {
-    final repo = fixture ?? VisaFixture();
-    await pumpAuthApp(
-      tester,
-      route: VisaRequirementsRoute(
-        request:
-            request ??
-            VisaCheckRequest(
-              passport: repo.options.passports.first,
-              destination: repo.options.destinations.firstWhere(
-                (c) => c.id == 'AO',
-              ),
-            ),
-        onApply: onApply,
-      ),
-      language: language,
-      theme: theme,
-      settleRoute: settle,
-      afterInjection: () async {
-        await getIt.unregister<VisaRepository>();
-        getIt.registerSingleton<VisaRepository>(repo);
-        await getIt.unregister<AppShareUtils>();
-        getIt.registerSingleton<AppShareUtils>(share ?? VisaShareFixture());
-        await getIt.unregister<LauncherUtils>();
-        getIt.registerSingleton<LauncherUtils>(
-          launcher ?? VisaLauncherFixture(),
-        );
-      },
-    );
-  }
-
   Future<void> reveal(WidgetTester tester, Finder finder) async {
     if (finder.evaluate().isEmpty) {
       await tester.scrollUntilVisible(
@@ -75,6 +43,86 @@ void main() {
     }
     await Scrollable.ensureVisible(tester.element(finder));
     await tester.pumpAndSettle();
+  }
+
+  Future<void> open(
+    WidgetTester tester, {
+    LanguageEnum language = LanguageEnum.english,
+    ThemeMode theme = ThemeMode.light,
+    VisaFixture? fixture,
+    SupportFixture? support,
+    ValueChanged<VisaCheckRequest>? onApply,
+    VisaCheckRequest? request,
+    VisaShareFixture? share,
+    VisaLauncherFixture? launcher,
+    bool fromForm = false,
+  }) async {
+    final repo = fixture ?? VisaFixture();
+    final selected =
+        request ??
+        VisaCheckRequest(
+          passport: repo.options.passports.first,
+          destination: repo.options.destinations.firstWhere(
+            (c) => c.id == 'AO',
+          ),
+        );
+    if (fromForm) {
+      repo.options = VisaOptions(
+        passports: repo.options.passports,
+        destinations: repo.options.destinations,
+        residencyPermits: repo.options.residencyPermits,
+        initialPassportId: selected.passport.id,
+        initialDestinationId: selected.destination.id,
+      );
+    }
+    final PageRouteInfo route = fromForm
+        ? VisaRoute()
+        : VisaRequirementsRoute(
+            request: selected,
+            requirements:
+                (await repo.getRequirements(
+                      selected,
+                    )).getOrElse(() => fail('Missing report'))
+                    as VisaRequirements,
+            onApply: onApply,
+          );
+    await pumpAuthApp(
+      tester,
+      route: route,
+      language: language,
+      theme: theme,
+      afterInjection: () async {
+        if (support != null) {
+          await getIt.unregister<SupportRepository>();
+          getIt.registerSingleton<SupportRepository>(support);
+          await getIt<AuthBloc>().signIn(
+            const SessionTokens(accessToken: 'visa-test'),
+          );
+        } else {
+          await getIt.unregister<PortalAccessRepository>();
+          getIt.registerSingleton<PortalAccessRepository>(
+            PortalAccessRepositoryImpl(
+              getIt<AuthBloc>(),
+              getIt<AccountRepository>(),
+            ),
+          );
+        }
+        await getIt.unregister<VisaRepository>();
+        getIt.registerSingleton<VisaRepository>(repo);
+        await getIt.unregister<AppShareUtils>();
+        getIt.registerSingleton<AppShareUtils>(share ?? VisaShareFixture());
+        await getIt.unregister<LauncherUtils>();
+        getIt.registerSingleton<LauncherUtils>(
+          launcher ?? VisaLauncherFixture(),
+        );
+      },
+    );
+    if (fromForm) {
+      final check = find.byKey(const ValueKey('visa-check'));
+      await reveal(tester, check);
+      await tester.tap(check);
+      await tester.pumpAndSettle();
+    }
   }
 
   for (final size in [
@@ -145,6 +193,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(launcher.uri, Uri.https('smevisa.gov.ao'));
   });
+  testWidgets(
+    'Help opens guarded Support once without submitting a ticket and returns to results',
+    (tester) async {
+      final support = SupportFixture();
+      await open(tester, support: support);
+      final button = find.byKey(const ValueKey('visa-help-apply'));
+      await reveal(tester, button);
+      await tester.tap(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(find.byType(SupportScreen), findsOneWidget);
+      expect(support.submissions, 0);
+      await getIt<AppRouter>().maybePop();
+      await tester.pumpAndSettle();
+      expect(button.hitTestable(), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Guests must sign in for visa help and can cancel back to the result',
+    (tester) async {
+      await open(tester);
+      final button = find.byKey(const ValueKey('visa-help-apply'));
+      await reveal(tester, button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(find.byType(SignInScreen), findsOneWidget);
+      expect(find.byType(SupportScreen), findsNothing);
+      await getIt<AppRouter>().maybePop();
+      await tester.pumpAndSettle();
+      expect(button.hitTestable(), findsOneWidget);
+    },
+  );
+
   testWidgets('Help action receives the exact selected request', (
     tester,
   ) async {
@@ -170,16 +252,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(share.calls, 2);
   });
+  testWidgets('Visa service errors keep Retry and hide provider diagnostics', (
+    tester,
+  ) async {
+    const raw =
+        'Timatic document check failed. Status: N/A. Response: No response body.';
+    final repo = VisaFixture()
+      ..requirementsFailure = const ServerFailure(
+        errorCode: ServerErrorCode.serverError,
+        statusCode: 500,
+        message: raw,
+      );
+    await open(tester, fixture: repo, fromForm: true);
+    expect(find.text(raw), findsNothing);
+    expect(
+      find.text(
+        'This service is currently unavailable. Please try again later.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Visa required'), findsNothing);
+    expect(find.byKey(const ValueKey('visa-retry')), findsOneWidget);
+    expect(find.byKey(const ValueKey('visa-contact-support')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('visa-dialog-close')));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+    expect(find.text('Angola'), findsOneWidget);
+  });
+
   testWidgets('Requirements retry keeps the selected request', (tester) async {
     final repo = VisaFixture()
       ..requirementsFailure = const ServerFailure(
         errorCode: ServerErrorCode.timeout,
       );
-    await open(tester, fixture: repo);
-    expect(find.byType(BaseErrorWidget), findsOneWidget);
+    await open(tester, fixture: repo, fromForm: true);
+    expect(find.byKey(const ValueKey('visa-check-error')), findsOneWidget);
     final request = repo.lastRequest;
     repo.requirementsFailure = null;
-    tester.widget<BaseErrorWidget>(find.byType(BaseErrorWidget)).onRetry!();
+    await tester.tap(find.byKey(const ValueKey('visa-retry')));
     await tester.pumpAndSettle();
     expect(find.text('Visa required'), findsOneWidget);
     expect(identical(request, repo.lastRequest), isTrue);
@@ -191,6 +301,7 @@ void main() {
     await open(
       tester,
       fixture: repo,
+      fromForm: true,
       request: VisaCheckRequest(
         passport: repo.options.passports.firstWhere((c) => c.id == 'IN'),
         destination: repo.options.destinations.firstWhere((c) => c.id == 'AO'),
@@ -202,7 +313,42 @@ void main() {
     );
     expect(find.text('Visa required'), findsNothing);
     expect(find.byKey(const ValueKey('visa-section-health')), findsNothing);
+    final contact = find.byKey(const ValueKey('visa-contact-support'));
+    await reveal(tester, contact);
+    await tester.tap(contact);
+    await tester.pumpAndSettle();
+    expect(find.byType(SignInScreen), findsOneWidget);
+    expect(find.byType(SupportScreen), findsNothing);
   });
+  for (final language in LanguageEnum.values) {
+    for (final size in [const Size(280, 653), const Size(568, 320)]) {
+      testWidgets(
+        'Unavailable Visa route scrolls with large text on $size $language',
+        (tester) async {
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = size;
+          tester.platformDispatcher.textScaleFactorTestValue = 2;
+          addTearDown(tester.view.reset);
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          final repo = VisaFixture()
+            ..requirements = const VisaRequirementsUnavailable();
+          await open(
+            tester,
+            language: language,
+            theme: ThemeMode.dark,
+            fixture: repo,
+            fromForm: true,
+          );
+          for (final key in ['visa-contact-support', 'visa-dialog-close']) {
+            final action = find.byKey(ValueKey(key));
+            await reveal(tester, action);
+            expect(action.hitTestable(), findsOneWidget);
+          }
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
   testWidgets('Unsupported URL schemes never reach the launcher', (
     tester,
   ) async {

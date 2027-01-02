@@ -1,7 +1,7 @@
 # News listing
 
-Source: [Figma 49:11779](https://www.figma.com/design/6P42Tv6IjXyov7F36NPMnS/111-Group-App-UI-Improvement?node-id=49-11779).
-Implemented on feature/design. Home's News shortcut pushes the public News route;
+[Updated Figma frame 1106:694](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/?node-id=1106-694)
+Home's News shortcut pushes the public News route;
 Back returns to the existing Home tab and scroll position. There is no duplicated
 bottom navigation on this standalone page. Device chrome is supplied by the OS.
 
@@ -32,20 +32,23 @@ existing color themes are supported.
 
 ## Data and behavior
 
-NewsRepository.getCatalogue is the backend boundary, with NewsCubit using the
-shared request state. The bundled NewsDesignContent contains only the five Figma
-reference articles; these headlines and October 2026 dates are design content,
-not fetched or verified live news. No endpoints or external article URLs are
-invented. Article IDs, country, publication DateTime, both localized titles,
-optional summaries, image URI and featured role are typed separately from UI.
-Asset and remote image URIs are supported; image failures use a bounded fallback.
-DateFormat uses the article's publication date and current locale, never today.
+`NewsListBloc` loads the full catalogue through `NewsRepository.getCatalogue`.
+The list retains its previous catalogue while refreshing. The first story
+uses the featured card. Its excerpt starts at the first content paragraph
+after any repeated publisher line and headline. Other cards load their body
+on demand. See [the API and caching notes](backend_news.md).
 
-All/United States/Canada/Malta/United Arab Emirates filters use country enums.
+Country filters use backend category IDs in order of first appearance in the
+feed. Only categories with stories are included. All also shows uncategorized
+stories. Country flags appear in article metadata, while chips use text only.
+The five original articles remain available as design fixtures for tests.
+
 Changing country resets vertical scrolling; the chip row scrolls horizontally
 to expose the last country. Pull to refresh retains the current filter and
 content, and reports a failed refresh through the shared message service.
-Initial failure offers Retry; an empty category offers All. Cards expose the
+An initial failure centers the message and retry action below the heading.
+The filter row stays hidden until categories are available. Only an empty
+filtered result offers All as a reset action. Cards expose the
 full title, metadata and available summary as an accessible tap target. Selection
 opens the correct article ID in the detail route, preserving listing filters
 and scroll on Back. See [news_article_screen.md](news_article_screen.md).
@@ -59,27 +62,18 @@ sizes, wrapped in finite slots. The drawn time/signal/battery are replaced by OS
 
 | Slot | Figma node | Local asset | Export size / display |
 | --- | --- | --- | --- |
-| Featured Caribbean photo | 49:11719 | caribbean.png | 900×282 → cover aspect 329.521:185.764 |
-| Canada thumbnail | 49:11733 | canada.png | 900×1285 → 84² cover |
-| Malta tax thumbnail | 49:11745 | malta_tax.png | 900×1663 → 84² cover |
-| UAE visa thumbnail | 49:11755 | uae_visa.png | 616×880 → 84² cover |
-| Malta residency thumbnail | 49:11765 | malta_residency.png | 900×1261 → 84² cover |
-| Back arrow | 49:11695 | back.svg | 18.6697² → 20² |
-| Canada chevron | 49:11742 | canada_chevron.svg | 14.9358² → 16² |
-| Malta tax chevron | 49:11752 | malta_tax_chevron.svg | 14.9358² → 16² |
-| UAE visa chevron | 49:11762 | uae_visa_chevron.svg | 14.9358² → 16² |
-| Malta residency chevron | 49:11772 | malta_residency_chevron.svg | 14.9358² → 16² |
+| Featured Caribbean photo | 1106:735 | caribbean.png | 900×282 → cover aspect 329.521:185.764 |
+| Canada thumbnail | 1106:745 | canada.png | 900×1285 → 84² cover |
+| Malta tax thumbnail | 1106:756 | malta_tax.png | 900×1663 → 84² cover |
+| UAE visa thumbnail | 1106:767 | uae_visa.png | 616×880 → 84² cover |
+| Malta residency thumbnail | 1106:778 | malta_residency.png | 900×1261 → 84² cover |
+| Back arrow | 1106:713 | back.svg | 18.6697² → 20² |
+| Canada chevron | 1106:752 | canada_chevron.svg | 14.9358² → 16² |
+| Malta tax chevron | 1106:763 | malta_tax_chevron.svg | 14.9358² → 16² |
+| UAE visa chevron | 1106:774 | uae_visa_chevron.svg | 14.9358² → 16² |
+| Malta residency chevron | 1106:785 | malta_residency_chevron.svg | 14.9358² → 16² |
 
 ## Verification
 
-64 News widget checks pass: a 60-case matrix of five viewport sizes (280×653,
-320×568, 393×852, 568×320, 768×1024), English/Arabic, light/dark and 1×/2×/3× text;
-original image mapping and rendered slot dimensions; offscreen country filtering,
-publication dates/reset; empty/retry/failed refresh; Home shortcut and Back.
-The end of the final card scrolls above the bottom safe area even when large
-text makes a card taller than the viewport. Native iPhone integration checks
-English top/bottom, Canada filtering, the offscreen UAE chip, Arabic dark mode
-and Back to Home. Captures are in output/screenshots/news-ios*.png.
-
-The combined listing/article regression suite passed 1,438 tests. Analysis is clean. The Android dev debug
-APK builds; an Android device was not connected for runtime verification.
+See [News integration checks](backend_news.md#verification) for the current
+simulator and automated coverage.

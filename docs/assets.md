@@ -84,3 +84,25 @@ Citizenship by Investment uses 50 unchanged original Figma SVG exports and five 
 # Real Estate exports
 
 See [real_estate_assets.md](real_estate_assets.md) for the 56 original SVG icons and nine original photos, their source mappings and rendered slots.
+
+## Development launcher and launch screen
+
+The [Figma thumbnail icon](https://www.figma.com/design/6P42Tv6IjXyov7F36NPMnS/111-Group-App-UI-Improvement?node-id=16-1966)
+is a 400 × 400 PNG. Android uses the original `one11_logo.png` for the dev
+launcher and large notifications. The iOS `AppIconDev` catalog uses an opaque
+1024 × 1024 export scaled from the same source against brand gold. Obtain the
+original high-resolution square artwork before a production rollout.
+
+The [official wide wordmark](https://app.111group.ae/images/logo.png) has the
+same proportions as the supplied launch reference. The native launch artwork
+uses white accents on `#E7BD05` with charcoal lettering. Both platforms bundle
+it locally. Loading the artwork requires no network request.
+
+- iOS dev uses `LaunchScreenDev.storyboard` with an aspect-fit wordmark at 68%
+  of the screen width. The other configurations keep `LaunchScreen`.
+- Android dev uses the gold `One11DevLaunch` window while Flutter starts.
+  `DevLaunchScreen` renders the complete wordmark at 68% of the window width
+  outside the masked Android icon area. It stays visible for at least 1.4 seconds
+  while Firebase, app services and the initial route load in parallel.
+- The dev app label is `111`. Verify the `.dev` suffix on the package or bundle
+  identifier when choosing a test build.

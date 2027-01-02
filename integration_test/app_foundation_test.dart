@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
-import 'package:one11_group/core/data/utils/app_settings.dart';
+import 'package:one11_group/features/settings/presentation/blocs/settings/settings_bloc.dart';
 import 'package:one11_group/core/data/utils/flavor_settings.dart';
 import 'package:one11_group/core/presentation/widgets/dropdowns/base_reactive_drop_down.dart';
 import 'package:one11_group/features/welcome/presentation/screens/welcome_screen.dart';
@@ -36,7 +36,7 @@ void main() {
     PlatformDispatcher.instance.onError = testPlatformErrorHandler;
     await tester.pumpAndSettle();
 
-    final settings = getIt<AppSettings>();
+    final settings = getIt<SettingsBloc>();
     final originalLanguage = settings.language;
     final originalTheme = settings.themeMode;
     const storage = FlutterSecureStorage();
@@ -44,8 +44,10 @@ void main() {
         'one11_foundation_check_${DateTime.now().microsecondsSinceEpoch}';
     addTearDown(() async {
       await storage.delete(key: storageKey);
-      await getIt<AppSettings>().setLanguage(originalLanguage);
-      await getIt<AppSettings>().setThemeMode(originalTheme);
+      getIt<SettingsBloc>().add(SettingsLanguageChanged(originalLanguage));
+      await getIt<SettingsBloc>().stream.first;
+      getIt<SettingsBloc>().add(SettingsThemeChanged(originalTheme));
+      await getIt<SettingsBloc>().stream.first;
       await resetInjection();
     });
 
@@ -55,7 +57,10 @@ void main() {
       Firebase.app().options.appId,
       getFlavorSettings().firebaseOptions.appId,
     );
-    expect(Firebase.app().options.projectId, 'divine-tempo-442206-d6');
+    expect(
+      Firebase.app().options.projectId,
+      appFlavor == 'dev' ? 'group-bd58e' : 'divine-tempo-442206-d6',
+    );
     final info = await PackageInfo.fromPlatform();
     final suffix = switch (appFlavor) {
       'dev' => '.dev',
@@ -64,8 +69,10 @@ void main() {
     };
     expect(info.packageName, 'com.mutanttech.one11group$suffix');
 
-    await settings.setLanguage(LanguageEnum.english);
-    await settings.setThemeMode(ThemeMode.light);
+    settings.add(SettingsLanguageChanged(LanguageEnum.english));
+    await settings.stream.first;
+    settings.add(SettingsThemeChanged(ThemeMode.light));
+    await settings.stream.first;
     await tester.pumpAndSettle();
     expect(find.text('Your second home\nstarts here.'), findsOneWidget);
     getIt<AppRouter>().push(const SettingsRoute());
@@ -89,8 +96,8 @@ void main() {
     await configureInjection(getFlavorSettings().environment);
     await tester.pumpWidget(const App());
     await tester.pumpAndSettle();
-    expect(getIt<AppSettings>().language, LanguageEnum.arabic);
-    expect(getIt<AppSettings>().themeMode, ThemeMode.dark);
+    expect(getIt<SettingsBloc>().language, LanguageEnum.arabic);
+    expect(getIt<SettingsBloc>().themeMode, ThemeMode.dark);
     final context = tester.element(find.byType(WelcomeScreen));
     expect(Directionality.of(context), TextDirection.rtl);
     expect(Theme.of(context).brightness, Brightness.dark);

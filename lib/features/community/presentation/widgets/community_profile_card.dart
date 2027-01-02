@@ -43,15 +43,16 @@ class CommunityProfileCard extends StatelessWidget {
                   AppTypography.communityName,
                 ),
               ),
-              Text(
-                setup.mobile,
-                textDirection: TextDirection.ltr,
-                style: CommunityStyles.text(
-                  context,
-                  AppTypography.caption,
-                  color: context.colors.accountSupportingText,
+              if (setup.mobile.trim().isNotEmpty)
+                Text(
+                  setup.mobile,
+                  textDirection: TextDirection.ltr,
+                  style: CommunityStyles.text(
+                    context,
+                    AppTypography.caption,
+                    color: CommunityStyles.supportingColor(context),
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -67,7 +68,7 @@ class CommunityProfileCard extends StatelessWidget {
           context,
           AppTypography.communityPhotoAction,
         ),
-        foregroundColor: context.colors.accountSupportingText,
+        foregroundColor: CommunityStyles.supportingColor(context),
       ),
       child: picking
           ? const SizedBox.square(

@@ -1,5 +1,6 @@
+import 'dart:typed_data';
+
 import 'package:dartz/dartz.dart';
-import 'package:injectable/injectable.dart';
 import '../../../../core/domain/entities/failures.dart';
 import '../../domain/entities/calculator_programme.dart';
 import '../../domain/repositories/calculator_repository.dart';
@@ -11,10 +12,16 @@ import '../../domain/entities/calculator_household.dart';
 import '../datasources/local/calculator_applicant_design_content.dart';
 import '../../domain/entities/calculator_applicant.dart';
 
-@LazySingleton(as: CalculatorRepository)
 class DesignCalculatorRepository implements CalculatorRepository {
   DesignCalculatorRepository(this._content);
   final CalculatorDesignContent _content;
+  @override
+  Future<Either<Failure, Uint8List>> exportPdf(
+    CalculatorEstimateRequest request, {
+    required Map<String, int> selectedTypes,
+    required String language,
+  }) async => const Left(ServerFailure(errorCode: ServerErrorCode.invalidData));
+
   @override
   Future<Either<Failure, CalculatorEstimateOutcome>> getEstimate(
     CalculatorEstimateRequest request,

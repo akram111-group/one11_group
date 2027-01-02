@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../../../../core/theme/app_system_ui.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../domain/entities/property.dart';
+import 'property_photo_carousel.dart';
 import 'property_shared.dart';
 import 'property_styles.dart';
 
@@ -10,86 +13,90 @@ class PropertyDetailHero extends StatefulWidget {
   const PropertyDetailHero({
     required this.property,
     required this.onBack,
-    required this.saved,
-    required this.onSave,
     required this.onShare,
     super.key,
   });
   final Property property;
-  final bool saved;
   final VoidCallback onBack;
-  final VoidCallback? onSave;
   final ValueChanged<BuildContext>? onShare;
   @override
   State<PropertyDetailHero> createState() => _PropertyDetailHeroState();
 }
 
 class _PropertyDetailHeroState extends State<PropertyDetailHero> {
+  final _controller = PageController(keepPage: false);
   int _index = 0;
   bool _gallery = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(PropertyDetailHero oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_index >= widget.property.images.length) {
+      _index = widget.property.images.isEmpty
+          ? 0
+          : widget.property.images.length - 1;
+    }
+  }
+
   Future<void> _photos() async {
-    if (_gallery) return;
+    final property = widget.property;
+    if (_gallery || property.images.isEmpty) return;
     _gallery = true;
+    var selected = _index;
     try {
       await showDialog<void>(
         context: context,
         useRootNavigator: true,
-        builder: (dialog) => Dialog.fullscreen(
-          child: SafeArea(
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    const CloseButton(),
-                    Expanded(
-                      child: Text(
-                        context.l10n.property_photos,
-                        style: PropertyStyles.text(
-                          context,
-                          AppTypography.propertySection,
-                        ),
-                      ),
+        useSafeArea: false,
+        builder: (dialog) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: AppSystemUi.forSurface(dialog.colors.surface),
+          child: Dialog.fullscreen(
+            backgroundColor: dialog.colors.surface,
+            child: SafeArea(
+              child: Column(
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: _GalleryPages(
+                      images: property.images,
+                      initialIndex: selected,
+                      onPageChanged: (index) => selected = index,
                     ),
-                  ],
-                ),
-                Expanded(
-                  flex: 3,
-                  child: PageView.builder(
-                    itemCount: widget.property.images.length,
-                    itemBuilder: (_, i) => InteractiveViewer(
-                      child: Center(
-                        child: AspectRatio(
-                          aspectRatio: 4 / 3,
-                          child: PropertyImage(
-                            image: widget.property.images[i],
+                  ),
+                  if (property.images.length < (property.sourcePhotoCount ?? 0))
+                    Flexible(
+                      flex: 2,
+                      child: SingleChildScrollView(
+                        child: Padding(
+                          padding: EdgeInsets.all(20.0.wMin),
+                          child: Text(
+                            context.l10n.property_photos_pending,
+                            style: PropertyStyles.text(
+                              context,
+                              AppTypography.propertySupporting,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-                if (widget.property.images.length <
-                    widget.property.sourcePhotoCount)
-                  Flexible(
-                    flex: 2,
-                    child: SingleChildScrollView(
-                      child: Padding(
-                        padding: EdgeInsets.all(20.0.wMin),
-                        child: Text(
-                          context.l10n.property_photos_pending,
-                          style: PropertyStyles.text(
-                            context,
-                            AppTypography.propertySupporting,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
       );
+      if (mounted &&
+          _controller.hasClients &&
+          property.id == widget.property.id &&
+          selected < widget.property.images.length) {
+        _controller.jumpToPage(selected);
+      }
     } finally {
       _gallery = false;
     }
@@ -101,12 +108,16 @@ class _PropertyDetailHeroState extends State<PropertyDetailHero> {
     child: Stack(
       children: [
         Positioned.fill(
-          child: PageView.builder(
-            key: const ValueKey('property-hero-photos'),
-            itemCount: widget.property.images.length,
-            onPageChanged: (i) => setState(() => _index = i),
-            itemBuilder: (_, i) =>
-                PropertyImage(image: widget.property.images[i]),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTap: widget.property.images.isEmpty ? null : _photos,
+            child: PropertyPhotoCarousel(
+              key: const ValueKey('property-hero-photos'),
+              images: widget.property.images,
+              controller: _controller,
+              onPageChanged: (index) => setState(() => _index = index),
+            ),
           ),
         ),
         Positioned(
@@ -135,64 +146,137 @@ class _PropertyDetailHeroState extends State<PropertyDetailHero> {
                   size: 19,
                 ),
               ),
-              PropertyAction(
-                key: const ValueKey('property-detail-save'),
-                icon: 'detail_save',
-                label: widget.saved
-                    ? context.l10n.property_unsave
-                    : context.l10n.property_save,
-                onPressed: widget.onSave,
-                white: true,
-                selected: widget.saved,
-              ),
             ],
           ),
         ),
-        PositionedDirectional(
-          end: 16.0.wMin,
-          bottom: 8.0.hMax,
-          child: InkWell(
-            key: const ValueKey('property-photos'),
-            onTap: _photos,
-            borderRadius: BorderRadius.circular(100),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              child: Center(
-                widthFactor: 1,
-                heightFactor: 1,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: context.colors.white,
-                    borderRadius: BorderRadius.circular(100),
-                  ),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 12.0.wMin,
-                    vertical: 6.0.hMax,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      PropertyStyles.icon(context, 'detail_photos', size: 15),
-                      SizedBox(width: 6.0.wMin),
-                      Text(
-                        '${PropertyStyles.number(context, _index + 1)} / ${PropertyStyles.number(context, widget.property.sourcePhotoCount)}',
-                        textDirection: TextDirection.ltr,
-                        style: PropertyStyles.text(
-                          context,
-                          AppTypography.propertyDisclaimer.copyWith(
-                            fontWeight: FontWeight.w600,
+        if (widget.property.images.isNotEmpty)
+          PositionedDirectional(
+            end: 16.0.wMin,
+            bottom: 8.0.hMax,
+            child: InkWell(
+              key: const ValueKey('property-photos'),
+              onTap: _photos,
+              borderRadius: BorderRadius.circular(100),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: context.colors.white,
+                      boxShadow: PropertyStyles.photoShadows(context),
+                      borderRadius: BorderRadius.circular(100),
+                    ),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 12.0.wMin,
+                      vertical: 6.0.hMax,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        PropertyStyles.icon(context, 'detail_photos', size: 15),
+                        if (widget.property.sourcePhotoCount != null) ...[
+                          SizedBox(width: 6.0.wMin),
+                          Text(
+                            '${PropertyStyles.number(context, _index + 1)} / ${PropertyStyles.number(context, widget.property.sourcePhotoCount)}',
+                            textDirection: TextDirection.ltr,
+                            style: PropertyStyles.text(
+                              context,
+                              AppTypography.propertyDisclaimer.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                              color: context.colors.ink900,
+                            ),
                           ),
-                          color: context.colors.ink900,
-                        ),
-                      ),
-                    ],
+                        ],
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
       ],
     ),
+  );
+}
+
+class _GalleryPages extends StatefulWidget {
+  const _GalleryPages({
+    required this.images,
+    required this.initialIndex,
+    required this.onPageChanged,
+  });
+  final List<Uri> images;
+  final int initialIndex;
+  final ValueChanged<int> onPageChanged;
+
+  @override
+  State<_GalleryPages> createState() => _GalleryPagesState();
+}
+
+class _GalleryPagesState extends State<_GalleryPages> {
+  late final _controller = PageController(
+    initialPage: widget.initialIndex,
+    keepPage: false,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  late int _index = widget.initialIndex;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Row(
+        children: [
+          const CloseButton(),
+          Expanded(
+            child: Text(
+              context.l10n.property_photos,
+              style: PropertyStyles.text(
+                context,
+                AppTypography.propertySection,
+              ),
+            ),
+          ),
+          if (widget.images.length > 1)
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16.0.wMin),
+              child: Text(
+                '${PropertyStyles.number(context, _index + 1)} / ${PropertyStyles.number(context, widget.images.length)}',
+                textDirection: TextDirection.ltr,
+                style: PropertyStyles.text(
+                  context,
+                  AppTypography.propertySupporting,
+                ),
+              ),
+            ),
+        ],
+      ),
+      Expanded(
+        child: PageView.builder(
+          controller: _controller,
+          itemCount: widget.images.length,
+          onPageChanged: (index) {
+            setState(() => _index = index);
+            widget.onPageChanged(index);
+          },
+          itemBuilder: (context, index) => InteractiveViewer(
+            child: SizedBox.expand(
+              child: PropertyImage(
+                image: widget.images[index],
+                fit: BoxFit.contain,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ],
   );
 }

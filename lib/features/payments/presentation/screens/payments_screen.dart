@@ -1,20 +1,23 @@
 import 'dart:async';
+
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:reactive_forms/reactive_forms.dart';
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
+
 import '../../../../core/presentation/routes/app_router.dart';
+import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/widgets/base_empty_widget.dart';
 import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
+import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../../../injection.dart';
 import '../../domain/entities/invoice.dart';
-import '../../domain/repositories/payments_repository.dart';
-import '../widgets/payment_request.dart';
+import '../blocs/invoices_list/invoices_list_bloc.dart';
 import '../widgets/payment_components.dart';
+import '../widgets/payment_session.dart';
 import '../widgets/payments_search.dart';
 import '../widgets/payments_styles.dart';
 
@@ -26,15 +29,29 @@ class PaymentsScreen extends StatelessWidget {
   });
   final String? applicationId;
   @override
-  Widget build(BuildContext context) => PaymentRequest<List<Invoice>>(
+  Widget build(BuildContext context) => PaymentSession(
     requestKey: applicationId,
-    load: () =>
-        getIt<PaymentsRepository>().getInvoices(applicationId: applicationId),
-    builder: (context, state, authenticated) => _PaymentsView(
-      key: ValueKey(applicationId),
-      state: state,
-      authenticated: authenticated,
-      applicationId: applicationId,
+    builder: (context, authenticated) => BlocProvider(
+      create: (_) {
+        final bloc = getIt<InvoicesListBloc>();
+        if (authenticated) {
+          bloc.add(InvoicesListFetchRequested(applicationId: applicationId));
+        }
+        return bloc;
+      },
+      child: BlocConsumer<InvoicesListBloc, InvoicesListState>(
+        listenWhen: (_, state) =>
+            state is InvoicesListFailure && state.data != null,
+        listener: (context, state) => getIt<NavigationService>().showMessage(
+          state.failure!.localizedMessage(context),
+        ),
+        builder: (context, state) => _PaymentsView(
+          key: ValueKey(applicationId),
+          state: state,
+          authenticated: authenticated,
+          applicationId: applicationId,
+        ),
+      ),
     ),
   );
 }
@@ -46,7 +63,7 @@ class _PaymentsView extends StatefulWidget {
     this.applicationId,
     super.key,
   });
-  final RequestState<List<Invoice>> state;
+  final InvoicesListState state;
   final bool authenticated;
   final String? applicationId;
   @override
@@ -76,11 +93,16 @@ class _PaymentsViewState extends State<_PaymentsView> {
 
   Future<void> _refresh() async {
     if (widget.authenticated) {
-      await context.read<RequestCubit<List<Invoice>>>().run(
-        () => getIt<PaymentsRepository>().getInvoices(
-          applicationId: widget.applicationId,
-        ),
-      );
+      final bloc = context.read<InvoicesListBloc>();
+      final completed = bloc.stream
+          .where(
+            (state) =>
+                state is InvoicesListSuccessful || state is InvoicesListFailure,
+          )
+          .take(1)
+          .drain<void>();
+      bloc.add(InvoicesListFetchRequested(applicationId: widget.applicationId));
+      await completed;
     }
   }
 
@@ -140,7 +162,7 @@ class _PaymentsViewState extends State<_PaymentsView> {
                       context.l10n.payments_title,
                       style: PaymentsStyles.text(
                         context,
-                        AppTypography.newsTitle,
+                        AppTypography.portalTitle,
                       ),
                     ),
                     SizedBox(height: 4.0.hMax),
@@ -148,7 +170,7 @@ class _PaymentsViewState extends State<_PaymentsView> {
                       context.l10n.payments_description,
                       style: PaymentsStyles.text(
                         context,
-                        AppTypography.newsDescription,
+                        AppTypography.portalDescription,
                         color: context.colors.secondaryText,
                       ),
                     ),
@@ -178,7 +200,7 @@ class _PaymentsViewState extends State<_PaymentsView> {
                     if (!widget.authenticated)
                       const PaymentGuest()
                     else if (invoices == null &&
-                        widget.state.status == RequestStatus.failure)
+                        widget.state is InvoicesListFailure)
                       BaseErrorWidget(
                         failure: widget.state.failure,
                         onRetry: _refresh,

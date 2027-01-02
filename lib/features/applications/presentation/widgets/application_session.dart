@@ -1,13 +1,14 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/presentation/blocs/auth/auth_cubit.dart';
+import '../../../../core/presentation/blocs/auth/auth_bloc.dart';
 import '../../../../injection.dart';
 
 /// A session change disposes private requests and rendered customer data.
 class ApplicationSession extends StatefulWidget {
   const ApplicationSession({required this.builder, super.key});
   final Widget Function(bool authenticated) builder;
+  static final applicationCreated = ValueNotifier<int>(0);
   @override
   State<ApplicationSession> createState() => _ApplicationSessionState();
 }
@@ -20,7 +21,7 @@ class _ApplicationSessionState extends State<ApplicationSession> {
   }
 
   Future<void> _restore() async {
-    final auth = getIt<AuthCubit>();
+    final auth = getIt<AuthBloc>();
     if (auth.state == AuthStatus.unknown) {
       try {
         await auth.restore();
@@ -31,10 +32,10 @@ class _ApplicationSessionState extends State<ApplicationSession> {
   }
 
   @override
-  Widget build(BuildContext context) => BlocBuilder<AuthCubit, AuthStatus>(
-    bloc: getIt<AuthCubit>(),
+  Widget build(BuildContext context) => BlocBuilder<AuthBloc, AuthStatus>(
+    bloc: getIt<AuthBloc>(),
     builder: (context, status) => KeyedSubtree(
-      key: ValueKey('${status.name}-${getIt<AuthCubit>().revision}'),
+      key: ValueKey('${status.name}-${getIt<AuthBloc>().revision}'),
       child: widget.builder(status == AuthStatus.authenticated),
     ),
   );

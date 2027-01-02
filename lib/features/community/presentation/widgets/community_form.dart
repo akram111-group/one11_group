@@ -22,6 +22,7 @@ class CommunityForm extends StatelessWidget {
     this.error,
     this.busy = false,
     this.picking = false,
+    this.onNationalityChanged,
     super.key,
   });
   final CommunityInputForm form;
@@ -30,6 +31,7 @@ class CommunityForm extends StatelessWidget {
   final VoidCallback onJoin, onPhoto;
   final String? error;
   final bool busy, picking;
+  final ValueChanged<String>? onNationalityChanged;
   @override
   Widget build(BuildContext context) {
     final a = Assets.icons.svg.community;
@@ -85,81 +87,85 @@ class CommunityForm extends StatelessWidget {
         ),
       ),
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        CommunityProfileCard(
-          setup: setup,
-          photo: photo,
-          onPhoto: busy ? null : onPhoto,
-          picking: picking,
-        ),
-        SizedBox(height: 12.0.hMax),
-        CommunitySelector(
-          key: const ValueKey('community-nationality'),
-          control: form.nationalityIdControl,
-          label: context.l10n.community_nationality,
-          choices: setup.nationalities,
-          icon: a.nationality,
-          chevron: a.nationalityChevron,
-        ),
-        SizedBox(height: 8.0.hMax),
-        CommunitySelector(
-          key: const ValueKey('community-location'),
-          control: form.communityIdControl,
-          label: context.l10n.community_location,
-          choices: setup.communities,
-          icon: a.community,
-          chevron: a.communityChevron,
-        ),
-        SizedBox(height: 8.0.hMax),
-        BaseReactiveTextField(
-          key: const ValueKey('community-occupation'),
-          control: form.occupationControl,
-          label: context.l10n.community_occupation,
-          decoration: CommunityStyles.occupation(context),
-          textStyle: CommunityStyles.text(context, AppTypography.input),
-          textInputAction: TextInputAction.done,
-          onSubmitted: onJoin,
-          autofillHints: const [AutofillHints.jobTitle],
-        ),
-        if (error != null)
-          Padding(
-            padding: EdgeInsets.only(top: 12.0.hMax),
-            child: Semantics(
-              liveRegion: true,
-              child: Text(
-                error!,
-                style: CommunityStyles.text(
-                  context,
-                  AppTypography.caption,
-                  color: context.colors.error,
+    return AbsorbPointer(
+      absorbing: busy,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CommunityProfileCard(
+            setup: setup,
+            photo: photo,
+            onPhoto: busy ? null : onPhoto,
+            picking: picking,
+          ),
+          SizedBox(height: 12.0.hMax),
+          CommunitySelector(
+            key: const ValueKey('community-nationality'),
+            control: form.nationalityIdControl,
+            label: context.l10n.community_nationality,
+            choices: setup.nationalities,
+            onSelected: onNationalityChanged,
+            icon: a.nationality,
+            chevron: a.nationalityChevron,
+          ),
+          SizedBox(height: 8.0.hMax),
+          CommunitySelector(
+            key: const ValueKey('community-location'),
+            control: form.communityIdControl,
+            label: context.l10n.community_location,
+            choices: setup.communities,
+            icon: a.community,
+            chevron: a.communityChevron,
+          ),
+          SizedBox(height: 8.0.hMax),
+          BaseReactiveTextField(
+            key: const ValueKey('community-occupation'),
+            control: form.occupationControl,
+            label: context.l10n.community_occupation,
+            decoration: CommunityStyles.occupation(context),
+            textStyle: CommunityStyles.text(context, AppTypography.input),
+            textInputAction: TextInputAction.done,
+            onSubmitted: onJoin,
+            autofillHints: const [AutofillHints.jobTitle],
+          ),
+          if (error != null)
+            Padding(
+              padding: EdgeInsets.only(top: 12.0.hMax),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  error!,
+                  style: CommunityStyles.text(
+                    context,
+                    AppTypography.caption,
+                    color: context.colors.error,
+                  ),
                 ),
               ),
             ),
+          SizedBox(height: 20.0.hMax),
+          LayoutBuilder(
+            builder: (context, bounds) =>
+                bounds.maxWidth < 280 ||
+                    MediaQuery.textScalerOf(context).scale(15) > 22.5
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      join,
+                      SizedBox(height: 8.0.hMax),
+                      later,
+                    ],
+                  )
+                : Row(
+                    children: [
+                      Expanded(flex: 188, child: later),
+                      SizedBox(width: 8.0.wMin),
+                      Expanded(flex: 149, child: join),
+                    ],
+                  ),
           ),
-        SizedBox(height: 20.0.hMax),
-        LayoutBuilder(
-          builder: (context, bounds) =>
-              bounds.maxWidth < 280 ||
-                  MediaQuery.textScalerOf(context).scale(15) > 22.5
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    join,
-                    SizedBox(height: 8.0.hMax),
-                    later,
-                  ],
-                )
-              : Row(
-                  children: [
-                    Expanded(child: later),
-                    SizedBox(width: 8.0.wMin),
-                    Expanded(child: join),
-                  ],
-                ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

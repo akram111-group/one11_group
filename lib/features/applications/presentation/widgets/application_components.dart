@@ -44,9 +44,10 @@ class ApplicationBadge extends StatelessWidget {
     final c = context.colors;
     final (background, foreground) = switch (item.status) {
       ApplicationStatus.inProgress => (c.warningContainer, c.warning),
-      ApplicationStatus.actionNeeded => (c.errorContainer, c.error),
+      ApplicationStatus.actionNeeded ||
+      ApplicationStatus.rejected => (c.errorContainer, c.error),
       ApplicationStatus.completed => (c.successContainer, c.success),
-      ApplicationStatus.submitted => (c.infoContainer, c.info),
+      _ => (c.infoContainer, c.info),
     };
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10.0.wMin, vertical: 4.0.hMax),
@@ -64,12 +65,13 @@ class ApplicationBadge extends StatelessWidget {
                 detail
                     ? Assets.icons.svg.applications.detailStatus
                     : Assets.icons.svg.applications.cbiStatus,
-              ApplicationStatus.actionNeeded =>
+              ApplicationStatus.actionNeeded || ApplicationStatus.rejected =>
                 Assets.icons.svg.applications.visaStatus,
               ApplicationStatus.submitted =>
                 Assets.icons.svg.applications.residencyStatus,
               ApplicationStatus.completed =>
                 Assets.icons.svg.applications.attestationStatus,
+              _ => Assets.icons.svg.applications.cbiStatus,
             },
             size: 13,
             color: foreground,
@@ -92,11 +94,12 @@ class ApplicationBadge extends StatelessWidget {
 }
 
 class ApplicationPanel extends StatelessWidget {
-  const ApplicationPanel({required this.child, super.key});
+  const ApplicationPanel({required this.child, this.padding, super.key});
+  final EdgeInsetsGeometry? padding;
   final Widget child;
   @override
   Widget build(BuildContext context) => Container(
-    padding: EdgeInsets.all(16.0.wMin),
+    padding: padding ?? EdgeInsets.all(16.0.wMin),
     decoration: BoxDecoration(
       color: context.colors.accountCardSurface,
       borderRadius: BorderRadius.circular(22.0.wMin),
@@ -115,22 +118,28 @@ class ApplicationFacts extends StatelessWidget {
         rtl = ApplicationsStyles.rtl(context),
         icons = ApplicationsStyles.icons(item);
     final facts = <(SvgGenImage, String, String)>[
-      if (detail) (a.reference, context.l10n.applications_reference, item.id),
+      if (detail)
+        (
+          a.reference,
+          context.l10n.applications_reference,
+          item.reference ?? item.id,
+        ),
       (
         detail ? a.detailApplicant : icons[1],
         context.l10n.applications_applicant,
-        item.owner.label(rtl),
+        item.applicantLabel(rtl),
       ),
       (
         detail ? a.detailSubmitted : icons[2],
         context.l10n.applications_submitted,
         ApplicationsStyles.date(context, item.submitted),
       ),
-      (
-        detail ? a.detailType : icons[3],
-        context.l10n.applications_type,
-        rtl ? item.arabicType : item.type,
-      ),
+      if (item.type.isNotEmpty || item.arabicType.isNotEmpty)
+        (
+          detail ? a.detailType : icons[3],
+          context.l10n.applications_type,
+          rtl ? item.arabicType : item.type,
+        ),
       if (detail && item.office != null)
         (
           a.office,
@@ -162,7 +171,7 @@ class ApplicationFacts extends StatelessWidget {
                         style: ApplicationsStyles.text(
                           context,
                           AppTypography.applicationsFactLabel,
-                          color: context.colors.accountSupportingText,
+                          color: context.colors.portalSupportingText,
                         ),
                       ),
                     ),
@@ -238,7 +247,8 @@ class ApplicationOutlineButton extends StatelessWidget {
           ),
           SizedBox(width: 12.0.wMin),
         ],
-        Expanded(
+        Flexible(
+          fit: trailing ? FlexFit.tight : FlexFit.loose,
           child: Text(
             label,
             textAlign: trailing ? TextAlign.start : TextAlign.center,

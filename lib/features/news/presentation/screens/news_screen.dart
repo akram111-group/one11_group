@@ -1,12 +1,14 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
+import '../../../../core/presentation/widgets/image_feed.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/widgets/base_empty_widget.dart';
 import '../../../../core/presentation/widgets/base_error_widget.dart';
+import '../../../../core/presentation/widgets/base_shimmer_widget.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
@@ -14,7 +16,9 @@ import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../../../injection.dart';
 import '../../domain/entities/news_catalogue.dart';
-import '../blocs/news_cubit.dart';
+import '../blocs/news_list/news_list_bloc.dart';
+import '../news_cover.dart';
+import '../news_startup.dart';
 import '../widgets/news_article_card.dart';
 import '../widgets/news_filters.dart';
 import '../widgets/news_styles.dart';
@@ -24,7 +28,12 @@ class NewsScreen extends StatelessWidget {
   const NewsScreen({super.key});
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => getIt<NewsCubit>()..load(),
+    create: (context) {
+      final bloc =
+          context.read<NewsStartup?>()?.take() ?? getIt<NewsListBloc>();
+      if (bloc.state is! NewsListLoading) bloc.add(const NewsListStarted());
+      return bloc;
+    },
     child: const _NewsView(),
   );
 }
@@ -37,7 +46,7 @@ class _NewsView extends StatefulWidget {
 
 class _NewsViewState extends State<_NewsView> {
   final _scroll = ScrollController();
-  NewsCountry? _country;
+  String? _categoryId;
   bool _openingArticle = false;
   @override
   void dispose() {
@@ -45,8 +54,8 @@ class _NewsViewState extends State<_NewsView> {
     super.dispose();
   }
 
-  void _select(NewsCountry? country) {
-    setState(() => _country = country);
+  void _select(String? categoryId) {
+    setState(() => _categoryId = categoryId);
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
@@ -54,7 +63,9 @@ class _NewsViewState extends State<_NewsView> {
     if (_openingArticle) return;
     _openingArticle = true;
     try {
-      await context.router.root.push(NewsArticleRoute(articleId: article.id));
+      await context.router.root.push(
+        NewsArticleRoute(articleId: article.id, previewNews: article),
+      );
     } finally {
       _openingArticle = false;
     }
@@ -63,17 +74,24 @@ class _NewsViewState extends State<_NewsView> {
   @override
   Widget build(
     BuildContext context,
-  ) => BlocConsumer<NewsCubit, RequestState<NewsCatalogue>>(
+  ) => BlocConsumer<NewsListBloc, NewsListState>(
     listenWhen: (_, state) =>
-        state.status == RequestStatus.failure && state.data != null,
+        state is NewsListFailure && state.catalogue != null,
     listener: (context, state) => getIt<NavigationService>().showMessage(
-      state.failure!.localizedMessage(context),
+      (state as NewsListFailure).failure.localizedMessage(context),
     ),
     builder: (context, state) {
-      final data = state.data;
-      final articles = data?.articles
-          .where((article) => _country == null || article.country == _country)
-          .toList();
+      final data = state.catalogue;
+      final coverInset = NewsCover.inset(MediaQuery.sizeOf(context).width);
+      final selected =
+          data != null && !data.categories.any((c) => c.id == _categoryId)
+          ? null
+          : _categoryId;
+      final articles = selected == null
+          ? data?.articles
+          : data?.articles
+                .where((article) => article.categoryId == selected)
+                .toList();
       final light = context.theme.brightness == Brightness.light;
       return AnnotatedRegion<SystemUiOverlayStyle>(
         value: (light ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light)
@@ -92,10 +110,11 @@ class _NewsViewState extends State<_NewsView> {
             child: Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 480),
+                constraints: const BoxConstraints(maxWidth: NewsCover.maxWidth),
                 child: RefreshIndicator(
-                  onRefresh: context.read<NewsCubit>().load,
+                  onRefresh: () => context.read<NewsListBloc>().refresh(),
                   child: CustomScrollView(
+                    scrollCacheExtent: const ScrollCacheExtent.pixels(0),
                     key: const ValueKey('news-scroll'),
                     controller: _scroll,
                     physics: const AlwaysScrollableScrollPhysics(),
@@ -167,47 +186,84 @@ class _NewsViewState extends State<_NewsView> {
                           ),
                         ),
                       ),
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: EdgeInsets.only(top: 10.0.hMax),
-                          child: NewsFilters(
-                            selected: _country,
-                            onSelected: _select,
+                      if (data != null && data.categories.isNotEmpty)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.only(top: 10.0.hMax),
+                            child: NewsFilters(
+                              selected: selected,
+                              categories: data.categories,
+                              onSelected: _select,
+                            ),
                           ),
                         ),
-                      ),
-                      if (data == null)
+                      if (data == null && state is! NewsListFailure)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 20.0.wMin,
+                              vertical: 14.0.hMax,
+                            ),
+                            child: const ListSkeleton(
+                              thumbnail: true,
+                              header: Column(
+                                children: [
+                                  AspectRatio(
+                                    aspectRatio: 329.521 / 185.764,
+                                    child: SkeletonBlock(
+                                      height: double.infinity,
+                                      radius: 22,
+                                    ),
+                                  ),
+                                  SizedBox(height: 16),
+                                  SkeletonBlock(height: 18),
+                                  SizedBox(height: 8),
+                                  Align(
+                                    alignment: AlignmentDirectional.centerStart,
+                                    child: FractionallySizedBox(
+                                      widthFactor: .7,
+                                      child: SkeletonBlock(height: 14),
+                                    ),
+                                  ),
+                                  SizedBox(height: 16),
+                                ],
+                              ),
+                            ),
+                          ),
+                        )
+                      else if (data == null)
                         SliverFillRemaining(
                           hasScrollBody: false,
-                          child: state.status == RequestStatus.failure
-                              ? BaseErrorWidget(
-                                  failure: state.failure,
-                                  onRetry: context.read<NewsCubit>().load,
-                                )
-                              : const Center(
-                                  child: CircularProgressIndicator.adaptive(),
-                                ),
+                          child: BaseErrorWidget(
+                            failure: (state as NewsListFailure).failure,
+                            onRetry: () => context.read<NewsListBloc>().add(
+                              const NewsListStarted(),
+                            ),
+                          ),
                         )
                       else if (articles!.isEmpty)
                         SliverFillRemaining(
                           hasScrollBody: false,
                           child: BaseEmptyWidget(
                             message: context.l10n.news_empty,
-                            action: TextButton(
-                              onPressed: () => _select(null),
-                              child: Text(context.l10n.news_all),
-                            ),
+                            action: selected == null
+                                ? null
+                                : TextButton(
+                                    onPressed: () => _select(null),
+                                    child: Text(context.l10n.news_all),
+                                  ),
                           ),
                         )
                       else
                         SliverPadding(
                           padding: EdgeInsets.fromLTRB(
-                            20.0.wMin,
+                            coverInset,
                             14.0.hMax,
-                            20.0.wMin,
+                            coverInset,
                             48.0.hMax,
                           ),
-                          sliver: SliverList.builder(
+                          sliver: ImageFeed(
+                            imagesForRow: (index) => [articles[index].image],
                             itemCount: articles.length,
                             itemBuilder: (context, index) {
                               final article = articles[index];

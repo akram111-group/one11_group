@@ -8,7 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/core/presentation/widgets/buttons/base_elevated_button.dart';
 import 'package:one11_group/core/utils/assets_generated/assets.gen.dart';
@@ -73,7 +73,7 @@ void main() {
         await getIt.unregister<CommunityRepository>();
         getIt.registerSingleton<CommunityRepository>(repo);
         if (!guest) {
-          await getIt<AuthCubit>().signIn(
+          await getIt<AuthBloc>().signIn(
             const SessionTokens(accessToken: 'community-test'),
           );
         }
@@ -178,6 +178,28 @@ void main() {
     expect(repo.loads, 0);
     expect(find.text('Angel Test'), findsNothing);
   });
+  testWidgets(
+    'Account shows the profile behind Join and restores the tapped row',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(393, 852));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await open(tester, account: true);
+      final profile = tester.getRect(
+        find.byKey(const ValueKey('account-profile-card')),
+      );
+      expect(profile.top, greaterThanOrEqualTo(0));
+      expect(
+        profile.bottom,
+        lessThan(tester.getTopLeft(find.byType(CommunitySheet)).dy),
+      );
+      await tester.tap(find.byKey(const ValueKey('community-close')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('account-row-community')).hitTestable(),
+        findsOneWidget,
+      );
+    },
+  );
   testWidgets('selectors update payload; joining trims optional occupation', (
     tester,
   ) async {
@@ -292,7 +314,7 @@ void main() {
   });
   testWidgets('sign out closes the private modal', (tester) async {
     await open(tester);
-    await getIt<AuthCubit>().signOut();
+    await getIt<AuthBloc>().signOut();
     await tester.pumpAndSettle();
     expect(find.byType(CommunitySheet), findsNothing);
     expect(tester.takeException(), isNull);
@@ -340,4 +362,28 @@ void main() {
     expect(tester.getRect(button).bottom, lessThanOrEqualTo(288));
     expect(tester.takeException(), isNull);
   });
+  testWidgets(
+    'changing nationality preserves edited occupation; reselecting it retains community',
+    (tester) async {
+      final repo = await open(tester);
+      await reveal(tester, occupation());
+      await tester.enterText(occupation(), 'Designer');
+      await reveal(tester, find.byKey(const ValueKey('community-nationality')));
+      await tester.tap(find.byKey(const ValueKey('community-nationality')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('community-choice-ca')));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<EditableText>(occupation()).controller.text,
+        'Designer',
+      );
+      await tester.tap(find.byKey(const ValueKey('community-nationality')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('community-choice-ca')));
+      await tester.pumpAndSettle();
+      await join(tester);
+      expect(repo.last!.occupation, 'Designer');
+      expect(repo.last!.communityId, 'dubai');
+    },
+  );
 }

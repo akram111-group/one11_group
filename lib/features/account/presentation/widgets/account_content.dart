@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+
 import '../../../../core/data/utils/app_info.dart';
-import '../../../../core/data/utils/app_settings.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../../../injection.dart';
 import '../../../safety_box/domain/entities/safety_box_pin_status.dart';
+import '../../../settings/presentation/blocs/settings/settings_bloc.dart';
 import '../../domain/entities/account_overview.dart';
 import '../account_destination.dart';
 import 'account_profile_card.dart';
@@ -19,12 +20,21 @@ class AccountContent extends StatefulWidget {
     required this.overview,
     required this.guest,
     required this.onNavigate,
+    this.unreadCount,
     this.busy = false,
+    this.signOutBusy = false,
+    this.biometricEnabled,
+    this.biometricBusy = false,
+    this.biometricLabel,
     super.key,
   });
   final AccountOverview overview;
-  final bool guest, busy;
-  final ValueChanged<AccountDestination> onNavigate;
+  final int? unreadCount;
+  final bool guest, busy, signOutBusy;
+  final bool? biometricEnabled;
+  final bool biometricBusy;
+  final String? biometricLabel;
+  final Future<void> Function(AccountDestination) onNavigate;
   @override
   State<AccountContent> createState() => _AccountContentState();
 }
@@ -32,6 +42,28 @@ class AccountContent extends StatefulWidget {
 class _AccountContentState extends State<AccountContent> {
   final _scroll = ScrollController();
   late final Future<PackageInfo> _appInfo = getIt<AppInfo>().info;
+
+  Future<void> _openRow(AccountDestination destination) async {
+    if (destination != AccountDestination.community ||
+        widget.guest ||
+        !_scroll.hasClients) {
+      return widget.onNavigate(destination);
+    }
+    // Keep the profile behind the join sheet, then return to the tapped row.
+    final position = _scroll.position;
+    final offset = position.pixels;
+    position.jumpTo(position.minScrollExtent);
+    try {
+      await widget.onNavigate(destination);
+    } finally {
+      if (mounted && _scroll.hasClients && _scroll.position == position) {
+        position.jumpTo(
+          offset.clamp(position.minScrollExtent, position.maxScrollExtent),
+        );
+      }
+    }
+  }
+
   @override
   void dispose() {
     _scroll.dispose();
@@ -42,7 +74,7 @@ class _AccountContentState extends State<AccountContent> {
   Widget build(BuildContext context) {
     final a = Assets.icons.svg.account;
     final data = widget.overview;
-    final settings = getIt<AppSettings>();
+    final settings = getIt<SettingsBloc>();
     AccountSettingsRow row(
       AccountDestination destination,
       String label,
@@ -58,10 +90,13 @@ class _AccountContentState extends State<AccountContent> {
       detail: detail,
       toggleValue: toggle,
       busy:
-          toggle != null &&
-          destination != AccountDestination.darkAppearance &&
-          widget.busy,
-      onTap: () => widget.onNavigate(destination),
+          (destination == AccountDestination.signOut && widget.signOutBusy) ||
+          (destination == AccountDestination.biometric &&
+              widget.biometricBusy) ||
+          (toggle != null &&
+              destination != AccountDestination.darkAppearance &&
+              widget.busy),
+      onTap: () => _openRow(destination),
     );
     return Scrollbar(
       controller: _scroll,
@@ -116,7 +151,21 @@ class _AccountContentState extends State<AccountContent> {
                             a.notificationsHeader,
                             size: 21,
                           ),
-                          if (data.hasUnreadNotifications)
+                          if ((widget.unreadCount ?? 0) > 0)
+                            PositionedDirectional(
+                              key: const ValueKey('account-unread-count'),
+                              top: 0,
+                              end: 0,
+                              child: Badge.count(
+                                count: widget.unreadCount!,
+                                maxCount: 99,
+                                backgroundColor:
+                                    context.theme.colorScheme.error,
+                                textColor: context.theme.colorScheme.onError,
+                              ),
+                            )
+                          else if (widget.unreadCount == null &&
+                              data.hasUnreadNotifications)
                             PositionedDirectional(
                               key: const ValueKey('account-unread-dot'),
                               top: 6.0.wMin,
@@ -162,12 +211,6 @@ class _AccountContentState extends State<AccountContent> {
                         context.l10n.account_personal_details,
                         a.personal,
                         arrow: a.personalArrow,
-                      ),
-                      row(
-                        AccountDestination.emailMobile,
-                        context.l10n.account_email_mobile,
-                        a.email,
-                        arrow: a.emailArrow,
                       ),
                     ],
                   ),
@@ -220,11 +263,14 @@ class _AccountContentState extends State<AccountContent> {
                       ),
                       row(
                         AccountDestination.biometric,
-                        context.theme.platform == TargetPlatform.iOS
-                            ? context.l10n.account_face_id
-                            : context.l10n.account_biometrics,
+                        widget.biometricLabel ??
+                            (context.theme.platform == TargetPlatform.iOS
+                                ? context.l10n.account_face_id
+                                : context.l10n.account_biometrics),
                         a.biometric,
-                        toggle: data.biometricSignInEnabled,
+                        toggle:
+                            widget.biometricEnabled ??
+                            data.biometricSignInEnabled,
                       ),
                     ],
                   ),

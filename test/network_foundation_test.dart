@@ -10,7 +10,7 @@ import 'package:one11_group/core/data/utils/network/api_error_mapper.dart';
 import 'package:one11_group/core/data/utils/network/interceptor/auth_interceptor.dart';
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 
 class _Adapter implements HttpClientAdapter {
   _Adapter(this.respond);
@@ -28,12 +28,12 @@ class _Adapter implements HttpClientAdapter {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late TokenStorage storage;
-  late AuthCubit auth;
+  late AuthBloc auth;
   late Dio dio;
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
     storage = TokenStorage(const FlutterSecureStorage());
-    auth = AuthCubit(storage);
+    auth = AuthBloc(storage: storage);
     dio = Dio(BaseOptions(baseUrl: 'https://api.one11.test/v1/'))
       ..interceptors.add(
         AuthInterceptor(storage, auth, 'https://api.one11.test/v1/'),
@@ -50,7 +50,7 @@ void main() {
       await auth.signIn(
         const SessionTokens(accessToken: 'access', refreshToken: 'refresh'),
       );
-      final restored = AuthCubit(storage);
+      final restored = AuthBloc(storage: storage);
       addTearDown(restored.close);
       await restored.restore();
       expect(restored.state, AuthStatus.authenticated);
@@ -181,6 +181,9 @@ void main() {
             errorCode: ServerErrorCode.wrongInput,
             statusCode: 422,
             message: 'Already registered',
+            fieldErrors: {
+              'email': ['Already registered'],
+            },
           ),
         ),
         (_) => fail('Expected a typed failure'),

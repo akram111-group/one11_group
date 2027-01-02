@@ -34,7 +34,7 @@ application uses native system bars. No prototype interactions were defined.
 ## Backend boundary and navigation
 
 `SignInRepository` accepts typed phone/email credentials and exposes UAE PASS
-authentication. `SignInCubit` is factory-injected and disposed with the route.
+authentication. `SignInBloc` is factory-injected and disposed with the route.
 It prevents duplicate submissions and ignores responses after disposal or after
 a newer authentication session replaces the request's session revision.
 
@@ -43,7 +43,7 @@ localized unavailable state for both credentials and UAE PASS. It does not send
 network requests, create fake sessions or persist credentials. Replace this
 binding with a real implementation using the agreed Retrofit/Dio API, mapping
 the real response into `SessionTokens`. Successful tokens are stored exclusively
-through shared `AuthCubit`/`TokenStorage`; storage failures remain failures.
+through shared `AuthBloc`/`TokenStorage`; storage failures remain failures.
 Input model stringification is disabled to avoid printing password fields.
 
 Navigation actions expose an `onNavigate(AuthDestination)` callback. The

@@ -1,5 +1,4 @@
 import 'package:dartz/dartz.dart';
-import 'package:injectable/injectable.dart';
 import '../../../../core/data/repositories/base_repository_impl.dart';
 import '../../../../core/domain/entities/failures.dart';
 import '../../domain/entities/news_catalogue.dart';
@@ -7,7 +6,6 @@ import '../../domain/entities/news_article_detail.dart';
 import '../../domain/repositories/news_repository.dart';
 import '../datasources/local/news_design_content.dart';
 
-@LazySingleton(as: NewsRepository)
 class DesignNewsRepository extends BaseRepositoryImpl
     implements NewsRepository {
   DesignNewsRepository(this._content);

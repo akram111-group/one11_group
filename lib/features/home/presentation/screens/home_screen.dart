@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/theme/app_system_ui.dart';
 import '../../../../core/presentation/routes/app_router.dart';
+import '../../../../core/presentation/routes/portal_access_guard.dart';
+import '../../../../injection.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../home_destination.dart';
 import '../widgets/home_bottom_navigation.dart';
@@ -38,12 +40,12 @@ class _HomeScreenState extends State<HomeScreen> {
     controller: _homeScroll,
     child: AutoTabsRouter(
       homeIndex: 0,
-      routes: const [
-        HomeOverviewRoute(),
-        ServicesRoute(),
-        ApplicationsRoute(),
+      routes: [
+        const HomeOverviewRoute(),
+        const ServicesRoute(),
+        const ApplicationsRoute(),
         AppointmentsRoute(),
-        AccountRoute(),
+        const AccountRoute(),
       ],
       builder: (context, child) {
         final router = AutoTabsRouter.of(context);
@@ -63,41 +65,47 @@ class _HomeScreenState extends State<HomeScreen> {
             body: child,
             bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
                 ? null
-                : ColoredBox(
-                    color: background,
-                    child: HomeBottomNavigation(
-                      selected: _tabs[router.activeIndex],
-                      onSelected: (tab) {
-                        FocusManager.instance.primaryFocus?.unfocus();
-                        if (tab == HomeTab.account) {
+                : HomeBottomNavigation(
+                    selected: _tabs[router.activeIndex],
+                    onSelected: (tab) {
+                      FocusManager.instance.primaryFocus?.unfocus();
+                      if (tab == HomeTab.appointments) {
+                        unawaited(
+                          getIt<PortalAccessGuard>().openTab(
+                            context,
+                            () => router.setActiveIndex(_tabs.indexOf(tab)),
+                          ),
+                        );
+                        return;
+                      }
+                      if (tab == HomeTab.account) {
+                        unawaited(
+                          router.navigate(
+                            const AccountRoute(
+                              children: [AccountOverviewRoute()],
+                            ),
+                          ),
+                        );
+                        return;
+                      }
+                      final index = _tabs.indexOf(tab);
+                      if (index == 0 &&
+                          router.activeIndex == 0 &&
+                          _homeScroll.hasClients) {
+                        if (MediaQuery.disableAnimationsOf(context)) {
+                          _homeScroll.jumpTo(0);
+                        } else {
                           unawaited(
-                            router.navigate(
-                              const AccountRoute(
-                                children: [AccountOverviewRoute()],
-                              ),
+                            _homeScroll.animateTo(
+                              0,
+                              duration: const Duration(milliseconds: 320),
+                              curve: Curves.easeOutCubic,
                             ),
                           );
-                          return;
                         }
-                        final index = _tabs.indexOf(tab);
-                        if (index == 0 &&
-                            router.activeIndex == 0 &&
-                            _homeScroll.hasClients) {
-                          if (MediaQuery.disableAnimationsOf(context)) {
-                            _homeScroll.jumpTo(0);
-                          } else {
-                            unawaited(
-                              _homeScroll.animateTo(
-                                0,
-                                duration: const Duration(milliseconds: 320),
-                                curve: Curves.easeOutCubic,
-                              ),
-                            );
-                          }
-                        }
-                        router.setActiveIndex(index);
-                      },
-                    ),
+                      }
+                      router.setActiveIndex(index);
+                    },
                   ),
           ),
         );

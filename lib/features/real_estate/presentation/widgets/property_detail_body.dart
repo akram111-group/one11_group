@@ -18,6 +18,8 @@ class PropertyDetailBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = detail.property;
+    final location = PropertyStyles.label(context, p.location);
+    final country = PropertyStyles.label(context, detail.country.name);
     return Padding(
       padding: EdgeInsets.fromLTRB(24.0.wMin, 20.0.hMax, 24.0.wMin, 24.0.hMax),
       child: Column(
@@ -29,12 +31,10 @@ class PropertyDetailBody extends StatelessWidget {
             spacing: 12.0.wMin,
             runSpacing: 8.0.hMax,
             children: [
-              Text(
-                PropertyStyles.price(context, p),
-                style: PropertyStyles.text(
-                  context,
-                  AppTypography.propertyPrice,
-                ),
+              PropertyStyles.priceLabel(
+                context,
+                p,
+                AppTypography.propertyPrice,
               ),
               Container(
                 padding: EdgeInsets.symmetric(
@@ -73,16 +73,26 @@ class PropertyDetailBody extends StatelessWidget {
                 context,
                 'detail_location',
                 size: 15,
-                color: context.colors.accountSupportingText,
+                color: PropertyStyles.muted(context),
               ),
               SizedBox(width: 6.0.wMin),
               Expanded(
                 child: Text(
-                  '${PropertyStyles.label(context, p.location)}, ${PropertyStyles.label(context, detail.country.name)}',
+                  location == country || country.isEmpty
+                      ? location
+                      : [location, country]
+                            .where((part) => part.isNotEmpty)
+                            .join(
+                              Directionality.of(context) == TextDirection.rtl
+                                  ? '، '
+                                  : ', ',
+                            ),
                   style: PropertyStyles.text(
                     context,
-                    AppTypography.propertySupporting,
-                    color: context.colors.accountSupportingText,
+                    AppTypography.propertySupporting.copyWith(
+                      fontSize: AppTypography.propertyFilter.fontSize,
+                    ),
+                    color: PropertyStyles.muted(context),
                   ),
                 ),
               ),
@@ -232,7 +242,7 @@ class PropertyDetailBody extends StatelessWidget {
                             style: PropertyStyles.text(
                               context,
                               AppTypography.propertySupporting,
-                              color: context.colors.accountSupportingText,
+                              color: PropertyStyles.muted(context),
                             ),
                           ),
                         ],
@@ -251,7 +261,7 @@ class PropertyDetailBody extends StatelessWidget {
               style: PropertyStyles.text(
                 context,
                 AppTypography.propertyDisclaimer,
-                color: context.colors.accountSupportingText,
+                color: PropertyStyles.muted(context),
               ),
             ),
           ),
@@ -289,7 +299,12 @@ class PropertyDetailBody extends StatelessWidget {
             PropertyStyles.number(context, p.area),
           ),
         ),
-        ('detail_type', PropertyStyles.type(context, p.type)),
+        (
+          'detail_type',
+          p.type == PropertyType.other
+              ? p.typeLabel
+              : PropertyStyles.type(context, p.type),
+        ),
       ];
       final columns =
           bounds.maxWidth < 280 ||
@@ -332,7 +347,12 @@ class PropertyDetailBody extends StatelessWidget {
   Widget _facts(BuildContext context, Property p) {
     final rows = [
       if (p.reference != null) (context.l10n.property_reference, p.reference!),
-      (context.l10n.property_type, PropertyStyles.type(context, p.type)),
+      (
+        context.l10n.property_type,
+        p.type == PropertyType.other
+            ? p.typeLabel
+            : PropertyStyles.type(context, p.type),
+      ),
       (context.l10n.property_status, PropertyStyles.status(context, p.status)),
       if (p.community != null)
         (
@@ -363,7 +383,7 @@ class PropertyDetailBody extends StatelessWidget {
                       style: PropertyStyles.text(
                         context,
                         AppTypography.propertyBody.copyWith(height: 1.5),
-                        color: context.colors.accountSupportingText,
+                        color: PropertyStyles.muted(context),
                       ),
                     ),
                     value = Text(
@@ -448,7 +468,7 @@ class PropertyDetailBody extends StatelessWidget {
                     style: PropertyStyles.text(
                       context,
                       AppTypography.propertySupporting,
-                      color: context.colors.accountSupportingText,
+                      color: PropertyStyles.muted(context),
                     ),
                   ),
                 ],

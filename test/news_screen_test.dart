@@ -9,9 +9,10 @@ import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/core/presentation/widgets/base_error_widget.dart';
 import 'package:one11_group/features/news/domain/entities/news_catalogue.dart';
 import 'package:one11_group/features/news/domain/repositories/news_repository.dart';
-import 'package:one11_group/features/news/presentation/blocs/news_cubit.dart';
+import 'package:one11_group/features/news/presentation/blocs/news_list/news_list_bloc.dart';
 import 'package:one11_group/features/news/presentation/screens/news_screen.dart';
 import 'package:one11_group/features/news/presentation/widgets/news_filters.dart';
+import 'package:one11_group/features/news/presentation/widgets/news_styles.dart';
 import 'package:one11_group/features/home/presentation/widgets/home_bottom_navigation.dart';
 import 'package:one11_group/injection.dart';
 import '../integration_test/fixtures/news_fixture.dart';
@@ -46,7 +47,7 @@ void main() {
       () => Future.wait([
         for (final article in repo.catalogue.articles)
           precacheImage(
-            AssetImage(article.image.path),
+            AssetImage(article.image!.path),
             tester.element(find.byType(NewsScreen)),
           ),
       ]),
@@ -79,10 +80,53 @@ void main() {
     tester.state<ScrollableState>(getScroll()).position.jumpTo(0);
     await tester.pumpAndSettle();
     final chip = find.byKey(ValueKey('news-filter-$id'));
+    if (chip.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        chip,
+        id == 'all' ? -140 : 140,
+        scrollable: find.descendant(
+          of: find.byKey(const ValueKey('news-filters')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+    }
     await Scrollable.ensureVisible(tester.element(chip));
     await tester.pumpAndSettle();
     await tester.tap(chip);
     await tester.pumpAndSettle();
+  }
+
+  for (final language in LanguageEnum.values) {
+    testWidgets(
+      'live News labels and flags use the selected language $language',
+      (tester) async {
+        await open(tester, language: language);
+        final context = tester.element(find.byType(NewsScreen));
+        const country = NewsCategory(id: '85', name: 'Grenada');
+        const topic = NewsCategory(id: '17', name: 'Residency');
+        final expected = language == LanguageEnum.arabic
+            ? 'غرينادا'
+            : 'Grenada';
+        String label(NewsCategory value) => NewsStyles.articleCategory(
+          context,
+          NewsArticle(
+            id: '426',
+            category: value,
+            publishedAt: DateTime(2026),
+            title: 'Title',
+            arabicTitle: '',
+            image: null,
+          ),
+        );
+        expect(NewsStyles.category(context, country), expected);
+        expect(label(country), '🇬🇩 $expected');
+        expect(label(topic), 'Residency');
+        expect(
+          label(const NewsCategory(id: '99', name: 'UAE')),
+          startsWith('🇦🇪 '),
+        );
+      },
+    );
   }
 
   for (final size in [
@@ -141,7 +185,7 @@ void main() {
         of: article(item.id),
         matching: find.byType(Image),
       );
-      expect(tester.widget<Image>(image).image, AssetImage(item.image.path));
+      expect(tester.widget<Image>(image).image, AssetImage(item.image!.path));
       final rect = tester.getRect(image);
       if (item.featured) {
         expect(rect.width, closeTo(353, .1));
@@ -171,6 +215,34 @@ void main() {
     await filter(tester, 'all');
     expect(article('caribbean-funding'), findsOneWidget);
   });
+  testWidgets('A long News category list builds chips on demand', (
+    tester,
+  ) async {
+    final repo = NewsFixture()
+      ..catalogue = NewsCatalogue(
+        articles: const [],
+        categories: [
+          for (var i = 1; i <= 239; i++)
+            NewsCategory(id: '$i', name: 'Category $i'),
+        ],
+      );
+    await open(tester, fixture: repo);
+    expect(find.byKey(const ValueKey('news-filter-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('news-filter-20')), findsNothing);
+    await filter(tester, '20');
+    expect(tester.widget<NewsFilters>(find.byType(NewsFilters)).selected, '20');
+    expect(repo.calls, 1);
+  });
+
+  testWidgets('No All chip or reset action without news categories', (
+    tester,
+  ) async {
+    final repo = NewsFixture()
+      ..catalogue = NewsCatalogue(articles: [], categories: []);
+    await open(tester, fixture: repo);
+    expect(find.byType(NewsFilters), findsNothing);
+    expect(find.text('All'), findsNothing);
+  });
   testWidgets('Empty country, retry and failed refresh keep selection', (
     tester,
   ) async {
@@ -178,22 +250,23 @@ void main() {
       ..failure = const ServerFailure(errorCode: ServerErrorCode.timeout);
     await open(tester, fixture: repo);
     expect(find.byType(BaseErrorWidget), findsOneWidget);
+    expect(find.byType(NewsFilters), findsNothing);
     repo.failure = null;
     tester.widget<BaseErrorWidget>(find.byType(BaseErrorWidget)).onRetry!();
     await tester.pumpAndSettle();
     await filter(tester, 'canada');
-    final cubit = tester.element(find.byType(NewsFilters)).read<NewsCubit>();
+    final bloc = tester.element(find.byType(NewsFilters)).read<NewsListBloc>();
     repo.failure = const ServerFailure(errorCode: ServerErrorCode.timeout);
-    await cubit.load();
+    await bloc.refresh();
     await tester.pumpAndSettle();
     expect(article('canada-election'), findsOneWidget);
     expect(
       tester.widget<NewsFilters>(find.byType(NewsFilters)).selected,
-      NewsCountry.canada,
+      'canada',
     );
     repo.failure = null;
     repo.catalogue = NewsCatalogue(articles: []);
-    await cubit.load();
+    await bloc.refresh();
     await tester.pumpAndSettle();
     expect(find.text('No news in this category yet.'), findsOneWidget);
     expect(tester.takeException(), isNull);

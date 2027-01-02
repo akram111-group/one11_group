@@ -4,29 +4,37 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
-import 'package:one11_group/core/data/utils/app_settings.dart';
+import 'package:one11_group/features/settings/presentation/blocs/settings/settings_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/features/suggestion/presentation/widgets/suggestion_sheet.dart';
 import 'package:one11_group/injection.dart';
-import 'fixtures/fixture_app.dart';
-import 'fixtures/suggestion_fixture.dart';
+import 'package:one11_group/src/app.dart';
+import 'fixtures/home_reference_fixture.dart';
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets('Suggestion modal native layout and isolated submission', (
     tester,
   ) async {
-    await startFixtureApp();
-    final fixture = await SuggestionFixture.install();
-    final settings = getIt<AppSettings>();
+    await configureInjection('dev');
+    addTearDown(resetInjection);
+    final fixture = await HomeReferenceFixture.install(authenticated: false);
+    addTearDown(fixture.close);
+    runApp(const App());
+    await tester.pumpAndSettle();
+    final settings = getIt<SettingsBloc>();
     final language = settings.language;
     final theme = settings.themeMode;
     addTearDown(() async {
-      await settings.setLanguage(language);
-      await settings.setThemeMode(theme);
+      settings.add(SettingsLanguageChanged(language));
+      await settings.stream.first;
+      settings.add(SettingsThemeChanged(theme));
+      await settings.stream.first;
     });
-    await settings.setLanguage(LanguageEnum.english);
-    await settings.setThemeMode(ThemeMode.light);
+    settings.add(SettingsLanguageChanged(LanguageEnum.english));
+    await settings.stream.first;
+    settings.add(SettingsThemeChanged(ThemeMode.light));
+    await settings.stream.first;
     unawaited(getIt<AppRouter>().push(const HomeRoute()));
     await tester.pumpAndSettle();
     Future<void> open() async {
@@ -71,8 +79,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(send);
     await tester.pumpAndSettle();
-    expect(fixture.sends, 1);
-    expect(fixture.last!.mobile, isNull);
+    final request = fixture.content.requests
+        .where((r) => r.path == 'submit-suggestion')
+        .single;
+    expect(request.data, {
+      'name': 'Designer',
+      'email': 'designer@example.com',
+      'body': 'Please add search filters.',
+    });
+    expect(request.headers.containsKey('Authorization'), isFalse);
     expect(find.byType(SuggestionSheet), findsNothing);
     expect(
       find.text('Thank you. Your suggestion has been sent.'),
@@ -80,8 +95,10 @@ void main() {
     );
     await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
-    await settings.setLanguage(LanguageEnum.arabic);
-    await settings.setThemeMode(ThemeMode.dark);
+    settings.add(SettingsLanguageChanged(LanguageEnum.arabic));
+    await settings.stream.first;
+    settings.add(SettingsThemeChanged(ThemeMode.dark));
+    await settings.stream.first;
     await tester.pumpAndSettle();
     await open();
     await binding.takeScreenshot('suggestion-$platform-ar-dark');

@@ -4,6 +4,12 @@ import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 
 abstract final class VisaStyles {
+  static Color resultMuted(BuildContext context) =>
+      context.theme.brightness == Brightness.light &&
+          !MediaQuery.highContrastOf(context)
+      ? context.colors.gray500
+      : context.colors.accountSupportingText;
+
   static TextStyle text(
     BuildContext context,
     TextStyle token, {

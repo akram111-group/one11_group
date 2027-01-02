@@ -2,26 +2,45 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
-import 'package:one11_group/core/data/utils/app_settings.dart';
+import 'package:one11_group/core/presentation/blocs/bloc_storage.dart';
+import 'package:one11_group/features/settings/presentation/blocs/settings/settings_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/injection.dart';
 import 'package:one11_group/features/support/presentation/screens/support_screen.dart';
-import 'fixtures/fixture_app.dart';
+import 'package:one11_group/src/app.dart';
+import 'fixtures/catalogue_design_fixtures.dart';
+import 'fixtures/home_reference_fixture.dart';
+import 'fixtures/support_fixture.dart';
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets('Real Estate countries, filters, property details and enquiry', (
     tester,
   ) async {
-    await startFixtureApp();
-    final settings = getIt<AppSettings>(),
+    HydratedBloc.storage = MemoryBlocStorage();
+    addTearDown(() async {
+      await HydratedBloc.storage.close();
+      HydratedBloc.storage = null;
+    });
+    await configureInjection('dev');
+    addTearDown(resetInjection);
+    final session = await HomeReferenceFixture.install();
+    addTearDown(session.close);
+    await installCatalogueDesignFixtures();
+    final support = await SupportFixture.install();
+    runApp(const App());
+    await tester.pumpAndSettle();
+    final settings = getIt<SettingsBloc>(),
         language = settings.language,
         theme = settings.themeMode;
     addTearDown(() async {
-      await settings.setLanguage(language);
-      await settings.setThemeMode(theme);
+      settings.add(SettingsLanguageChanged(language));
+      await settings.stream.first;
+      settings.add(SettingsThemeChanged(theme));
+      await settings.stream.first;
     });
     if (Platform.isAndroid) await binding.convertFlutterSurfaceToImage();
     Future<void> capture(String name) async {
@@ -33,27 +52,51 @@ void main() {
 
     Future<void> tap(String key) async {
       final target = find.byKey(ValueKey(key));
-      await Scrollable.ensureVisible(tester.element(target), alignment: .3);
+      if (target.hitTestable().evaluate().isEmpty) {
+        await Scrollable.ensureVisible(tester.element(target), alignment: .3);
+      }
       await tester.pumpAndSettle();
       await tester.tap(target);
       await tester.pumpAndSettle();
     }
 
     for (final rtl in [false, true]) {
-      await settings.setLanguage(
-        rtl ? LanguageEnum.arabic : LanguageEnum.english,
+      settings.add(
+        SettingsLanguageChanged(
+          rtl ? LanguageEnum.arabic : LanguageEnum.english,
+        ),
       );
-      await settings.setThemeMode(rtl ? ThemeMode.dark : ThemeMode.light);
+      await settings.stream.first;
+      settings.add(
+        SettingsThemeChanged(rtl ? ThemeMode.dark : ThemeMode.light),
+      );
+      await settings.stream.first;
       unawaited(
         getIt<AppRouter>().replaceAll([
           const HomeRoute(),
           const RealEstateRoute(),
-        ]),
+        ], updateExistingRoutes: false),
       );
       await tester.pumpAndSettle();
       final suffix =
           '${Platform.isIOS ? 'ios' : 'android'}-${rtl ? 'ar-dark' : 'en'}';
       await capture('real-estate-countries-$suffix');
+      expect(
+        find.byKey(const ValueKey('property-back')).hitTestable(),
+        findsOneWidget,
+      );
+      await tap('property-country-uae');
+      await capture('real-estate-empty-$suffix');
+      expect(
+        find.byKey(const ValueKey('property-filters-button')),
+        findsNothing,
+      );
+      await tap('property-empty-action');
+      await tester.enterText(
+        find.byKey(const ValueKey('property-country-field')),
+        rtl ? 'اليونان' : 'Greece',
+      );
+      await tester.pumpAndSettle();
       await tap('property-country-greece');
       await capture('real-estate-listing-$suffix');
       final listingPosition = tester
@@ -69,7 +112,14 @@ void main() {
       listingPosition.jumpTo(listingPosition.maxScrollExtent);
       await tester.pumpAndSettle();
       await capture('real-estate-listing-bottom-$suffix');
+      // The feed releases offscreen controls while browsing the last card.
+      listingPosition.jumpTo(listingPosition.minScrollExtent);
+      await tester.pumpAndSettle();
       await tap('property-filter-rent');
+      expect(
+        find.byKey(const ValueKey('property-open-curve-park-6')),
+        findsNothing,
+      );
       await capture('real-estate-rent-$suffix');
       await tap('property-filter-all');
       await tap('property-open-curve-park-6');
@@ -97,6 +147,11 @@ void main() {
       );
       await tap('property-contact');
       expect(find.byType(SupportScreen), findsOneWidget);
+      expect(
+        tester.widget<SupportScreen>(find.byType(SupportScreen)).initialMessage,
+        contains('G06'),
+      );
+      expect(support.submissions, 0);
     }
     expect(tester.takeException(), isNull);
   });

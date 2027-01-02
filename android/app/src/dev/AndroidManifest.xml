@@ -1,0 +1,21 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application android:icon="@drawable/one11_logo" tools:replace="android:icon">
+        <activity android:name=".MainActivity" android:theme="@style/One11DevLaunch" tools:replace="android:theme">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="app111.mutant.ae"
+                    android:path="/portal/profile/" />
+                <data android:path="/portal/profile" />
+            </intent-filter>
+        </activity>
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_one11_notification" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/one11_notification_gold" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="one11_alerts" />
+    </application>
+</manifest>

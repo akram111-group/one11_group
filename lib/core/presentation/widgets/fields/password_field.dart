@@ -15,7 +15,9 @@ class PasswordField extends StatefulWidget {
     this.textInputAction,
     this.onSubmitted,
     this.validationMessages,
+    this.showErrors,
   });
+  final ShowErrorsFunction<String>? showErrors;
   final FormControl<String> control;
   final String label;
   final bool newPassword;
@@ -36,6 +38,7 @@ class _PasswordFieldState extends State<PasswordField> {
     textDirection: TextDirection.ltr,
     child: ReactiveTextField<String>(
       formControl: widget.control,
+      showErrors: widget.showErrors,
       validationMessages: widget.validationMessages,
       style: widget.textStyle ?? context.textStyles.input,
       obscureText: _obscure,

@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:reactive_forms/reactive_forms.dart';
 
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
+import '../../../../core/domain/entities/failures.dart';
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/theme/typography_tokens.dart';
@@ -15,11 +16,13 @@ import '../../../../injection.dart';
 import '../../domain/entities/registration_details.dart';
 import '../../domain/entities/registration_result.dart';
 import '../auth_destination.dart';
-import '../blocs/create_account_cubit.dart';
+import '../blocs/create_account/create_account_bloc.dart';
 import '../ui-models/create_account_input.dart';
+import '../widgets/auth_legal_text.dart';
 import '../widgets/auth_scaffold.dart';
 import '../widgets/auth_styles.dart';
 import '../widgets/create_account_form.dart';
+import '../widgets/registration_cooldown.dart';
 
 @RoutePage()
 class CreateAccountScreen extends StatelessWidget {
@@ -45,6 +48,8 @@ class CreateAccountScreen extends StatelessWidget {
       } else {
         context.router.replace(SignInRoute());
       }
+    } else if (destination == AuthDestination.privacy) {
+      openAuthPrivacyPolicy(context);
     } else {
       getIt<NavigationService>().showMessage(
         context.l10n.page_unavailable_message,
@@ -53,41 +58,74 @@ class CreateAccountScreen extends StatelessWidget {
   }
 
   void _submit(BuildContext context, CreateAccountInputForm form) {
-    if (context.read<CreateAccountCubit>().state.status ==
-        RequestStatus.loading) {
+    if (context.read<CreateAccountBloc>().state is CreateAccountLoading) {
       return;
     }
-    form.fullNameControl.updateValue(form.fullNameControl.value?.trim());
+    form.firstNameControl.updateValue(form.firstNameControl.value?.trim());
+    form.lastNameControl.updateValue(form.lastNameControl.value?.trim());
     form.emailControl.updateValue(form.emailControl.value?.trim());
     form.form.markAllAsTouched();
     if (!form.form.valid) return;
     FocusManager.instance.primaryFocus?.unfocus();
-    context.read<CreateAccountCubit>().register(
-      RegistrationDetails(
-        fullName: form.fullNameControl.value!,
-        callingCode: form.countryControl.value!.callingCode,
-        nationalNumber: form.phoneControl.value!,
-        email: form.emailControl.value!,
-        password: form.passwordControl.value!,
-        acceptedTerms: form.acceptedTermsControl.value!,
+    context.read<CreateAccountBloc>().add(
+      CreateAccountRequested(
+        RegistrationDetails(
+          firstName: form.firstNameControl.value!,
+          lastName: form.lastNameControl.value!,
+          dateOfBirth: form.dateOfBirthControl.value!,
+          callingCode: form.countryControl.value!.callingCode,
+          nationalNumber: form.phoneControl.value!,
+          email: form.emailControl.value!,
+          password: form.passwordControl.value!,
+          passwordConfirmation: form.confirmPasswordControl.value!,
+          acceptedTerms: form.acceptedTermsControl.value!,
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => getIt<CreateAccountCubit>(),
+    create: (_) => getIt<CreateAccountBloc>(),
     child: CreateAccountInputFormBuilder(
       model: const CreateAccountInput(),
       builder: (context, form, child) =>
-          BlocConsumer<CreateAccountCubit, RequestState<RegistrationResult>>(
+          BlocConsumer<CreateAccountBloc, CreateAccountState>(
             listener: (context, state) {
-              if (state.status == RequestStatus.failure) {
+              if (state is CreateAccountFailure) {
+                if (state.failure case ServerFailure(:final fieldErrors)) {
+                  final controls = <String, AbstractControl<dynamic>>{
+                    'name': form.firstNameControl,
+                    'lastName': form.lastNameControl,
+                    'email': form.emailControl,
+                    'areaCode': form.countryControl,
+                    'mobile': form.phoneControl,
+                    'dob': form.dateOfBirthControl,
+                    'password': form.passwordControl,
+                    'password_confirmation': form.confirmPasswordControl,
+                  };
+                  for (final entry in fieldErrors.entries) {
+                    final control = controls[entry.key];
+                    if (control != null && entry.value.isNotEmpty) {
+                      control.setErrors({
+                        ...control.errors,
+                        'server': entry.value.first,
+                      }, markAsDirty: false);
+                      control.markAsTouched();
+                    }
+                  }
+                }
                 getIt<NavigationService>().showMessage(
-                  state.failure!.localizedMessage(context),
+                  state.failure.localizedMessage(context),
                 );
-              } else if (state.status == RequestStatus.success) {
+              } else if (state is CreateAccountSuccessful) {
                 switch (state.data!) {
+                  case RegistrationCreated():
+                    TextInput.finishAutofillContext();
+                    _navigate(context, AuthDestination.signIn);
+                    getIt<NavigationService>().showMessage(
+                      context.l10n.registration_created_message,
+                    );
                   case final RegistrationVerificationRequired challenge:
                     if (onVerificationRequired case final callback?) {
                       callback(challenge);
@@ -115,16 +153,20 @@ class CreateAccountScreen extends StatelessWidget {
                 }
               },
               pinFooterToBottom: false,
-              body: CreateAccountForm(
-                form: form,
-                loading: state.status == RequestStatus.loading,
-                onSubmit: () => _submit(context, form),
-                onSignIn: () => _navigate(context, AuthDestination.signIn),
-                onTerms: () => _navigate(context, AuthDestination.terms),
-                onPrivacy: () => _navigate(context, AuthDestination.privacy),
-                onUaePass: () {
-                  _navigate(context, AuthDestination.uaePassSignUp);
-                },
+              body: RegistrationCooldown(
+                until: context.read<CreateAccountBloc>().retryAt,
+                builder: (context, seconds) => CreateAccountForm(
+                  retrySeconds: seconds,
+                  form: form,
+                  loading: state is CreateAccountLoading,
+                  onSubmit: () => _submit(context, form),
+                  onSignIn: () => _navigate(context, AuthDestination.signIn),
+                  onTerms: () => _navigate(context, AuthDestination.terms),
+                  onPrivacy: () => _navigate(context, AuthDestination.privacy),
+                  onUaePass: () {
+                    _navigate(context, AuthDestination.uaePassSignUp);
+                  },
+                ),
               ),
               footer: Padding(
                 padding: EdgeInsets.fromLTRB(

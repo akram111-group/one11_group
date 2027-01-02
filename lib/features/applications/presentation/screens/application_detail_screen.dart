@@ -1,9 +1,8 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
+
 import '../../../../core/presentation/routes/app_router.dart';
-import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/presentation/widgets/base_empty_widget.dart';
 import '../../../../core/presentation/widgets/base_error_widget.dart';
 import '../../../../core/theme/typography_tokens.dart';
@@ -12,8 +11,9 @@ import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../../../injection.dart';
 import '../../domain/entities/application.dart';
-import '../../domain/repositories/applications_repository.dart';
+import '../blocs/application_details/application_details_bloc.dart';
 import '../widgets/application_components.dart';
+import '../widgets/application_items_panel.dart';
 import '../widgets/application_session.dart';
 import '../widgets/applications_styles.dart';
 
@@ -21,23 +21,26 @@ import '../widgets/applications_styles.dart';
 class ApplicationDetailScreen extends StatelessWidget {
   const ApplicationDetailScreen({
     @PathParam('applicationId') required this.applicationId,
+    this.showTasks = false,
     super.key,
   });
   final String applicationId;
+  final bool showTasks;
   @override
   Widget build(BuildContext context) => ApplicationSession(
     builder: (authenticated) => BlocProvider(
       create: (_) {
-        final cubit = RequestCubit<ApplicationRecord>();
+        final bloc = getIt<ApplicationDetailsBloc>();
         if (authenticated) {
-          cubit.run(
-            () => getIt<ApplicationsRepository>().getApplication(applicationId),
+          bloc.add(
+            ApplicationDetailsFetchRequested(applicationId: applicationId),
           );
         }
-        return cubit;
+        return bloc;
       },
       child: _ApplicationDetail(
         id: applicationId,
+        showTasks: showTasks,
         authenticated: authenticated,
       ),
     ),
@@ -45,15 +48,23 @@ class ApplicationDetailScreen extends StatelessWidget {
 }
 
 class _ApplicationDetail extends StatefulWidget {
-  const _ApplicationDetail({required this.id, required this.authenticated});
+  const _ApplicationDetail({
+    required this.id,
+    required this.authenticated,
+    required this.showTasks,
+  });
   final String id;
-  final bool authenticated;
+  final bool authenticated, showTasks;
   @override
   State<_ApplicationDetail> createState() => _ApplicationDetailState();
 }
 
+enum _Section { documents, fees }
+
 class _ApplicationDetailState extends State<_ApplicationDetail> {
   final _scroll = ScrollController();
+  final _actions = GlobalKey();
+  _Section? _section;
   bool _signingIn = false;
   @override
   void dispose() {
@@ -71,9 +82,17 @@ class _ApplicationDetailState extends State<_ApplicationDetail> {
 
   Future<void> _refresh() async {
     if (widget.authenticated) {
-      await context.read<RequestCubit<ApplicationRecord>>().run(
-        () => getIt<ApplicationsRepository>().getApplication(widget.id),
-      );
+      final bloc = context.read<ApplicationDetailsBloc>();
+      final completed = bloc.stream
+          .where(
+            (state) =>
+                state is ApplicationDetailsSuccessful ||
+                state is ApplicationDetailsFailure,
+          )
+          .take(1)
+          .drain<void>();
+      bloc.add(ApplicationDetailsFetchRequested(applicationId: widget.id));
+      await completed;
     }
   }
 
@@ -88,7 +107,7 @@ class _ApplicationDetailState extends State<_ApplicationDetail> {
     }
   }
 
-  Future<void> _fees() async {
+  Future<void> _previewFees() async {
     await context.router.root.navigate(
       HomeRoute(
         children: [
@@ -103,252 +122,350 @@ class _ApplicationDetailState extends State<_ApplicationDetail> {
     );
   }
 
-  void _pending() => getIt<NavigationService>().showMessage(
-    context.l10n.page_unavailable_message,
-  );
+  void _toggle(_Section section) {
+    setState(() => _section = _section == section ? null : section);
+    if (_section == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final actions = _actions.currentContext;
+      if (actions != null) {
+        Scrollable.ensureVisible(
+          actions,
+          duration: const Duration(milliseconds: 240),
+        );
+      }
+    });
+  }
+
   @override
-  Widget build(BuildContext context) =>
-      BlocBuilder<
-        RequestCubit<ApplicationRecord>,
-        RequestState<ApplicationRecord>
-      >(
-        builder: (context, state) {
-          final item = state.data;
-          return ColoredBox(
-            key: const ValueKey('application-detail-screen'),
-            color: context.colors.surface,
-            child: SafeArea(
-              bottom: false,
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 480),
-                  child: RefreshIndicator(
-                    onRefresh: _refresh,
-                    child: SingleChildScrollView(
-                      controller: _scroll,
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: EdgeInsets.only(
-                        top: 32.14.hMax,
-                        bottom:
-                            24.0.hMax + MediaQuery.paddingOf(context).bottom,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 16.0.wMin,
-                            ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                ApplicationBack(onPressed: _back),
-                                SizedBox(width: 8.0.wMin),
-                                if (item != null)
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        ApplicationBadge(
-                                          item: item,
-                                          detail: true,
-                                        ),
-                                        SizedBox(height: 6.43.hMax),
-                                        Text(
-                                          item.label(
-                                            ApplicationsStyles.rtl(context),
-                                          ),
-                                          style: ApplicationsStyles.text(
-                                            context,
-                                            AppTypography
-                                                .applicationsDetailTitle,
-                                          ),
-                                        ),
-                                        SizedBox(height: 6.43.hMax),
-                                        Text(
-                                          item.id,
-                                          textDirection: TextDirection.ltr,
-                                          style: ApplicationsStyles.text(
-                                            context,
-                                            AppTypography
-                                                .applicationsStageDescription,
-                                            color: context
-                                                .colors
-                                                .accountSupportingText,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                              ],
-                            ),
+  Widget build(
+    BuildContext context,
+  ) => BlocBuilder<ApplicationDetailsBloc, ApplicationDetailsState>(
+    builder: (context, state) {
+      final item = state.data;
+      final failed = widget.authenticated && state is ApplicationDetailsFailure;
+      return ColoredBox(
+        key: const ValueKey('application-detail-screen'),
+        color: context.colors.surface,
+        child: SafeArea(
+          bottom: false,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: RefreshIndicator(
+                onRefresh: _refresh,
+                child: failed
+                    ? ErrorScrollView(
+                        controller: _scroll,
+                        header: Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            16.0.wMin,
+                            32.14.hMax,
+                            16.0.wMin,
+                            0,
                           ),
-                          Padding(
-                            padding: EdgeInsets.fromLTRB(
-                              24.0.wMin,
-                              17.3.hMax,
-                              24.0.wMin,
-                              0,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                if (!widget.authenticated)
-                                  BaseEmptyWidget(
-                                    message: context.l10n.applications_sign_in,
-                                    action: TextButton(
-                                      onPressed: _signIn,
-                                      child: Text(
-                                        context
-                                            .l10n
-                                            .appointments_sign_in_action,
-                                      ),
-                                    ),
-                                  )
-                                else if (state.status == RequestStatus.failure)
-                                  BaseErrorWidget(
-                                    failure: state.failure,
-                                    onRetry: _refresh,
-                                  )
-                                else if (item == null)
-                                  const Center(
-                                    child: CircularProgressIndicator.adaptive(),
-                                  )
-                                else ...[
-                                  ApplicationPanel(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        Text(
-                                          context.l10n.applications_details,
-                                          style: ApplicationsStyles.text(
-                                            context,
-                                            AppTypography.applicationsSection,
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: ApplicationBack(onPressed: _back),
+                          ),
+                        ),
+                        error: BaseErrorWidget(
+                          failure: state.failure,
+                          onRetry: _refresh,
+                        ),
+                      )
+                    : SingleChildScrollView(
+                        controller: _scroll,
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: EdgeInsets.only(
+                          top: 32.14.hMax,
+                          bottom:
+                              24.0.hMax + MediaQuery.paddingOf(context).bottom,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 16.0.wMin,
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  ApplicationBack(onPressed: _back),
+                                  SizedBox(width: 8.0.wMin),
+                                  if (item != null)
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          SizedBox(height: 4.0.hMax),
+                                          ApplicationBadge(
+                                            item: item,
+                                            detail: true,
                                           ),
-                                        ),
-                                        SizedBox(height: 4.0.hMax),
-                                        ApplicationFacts(
-                                          item: item,
-                                          detail: true,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  SizedBox(height: 12.0.hMax),
-                                  ApplicationPanel(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        Text(
-                                          context.l10n.applications_progress,
-                                          style: ApplicationsStyles.text(
-                                            context,
-                                            AppTypography.applicationsSection,
-                                          ),
-                                        ),
-                                        SizedBox(height: 12.0.hMax),
-                                        if (item.stages.isEmpty)
+                                          SizedBox(height: 6.43.hMax),
                                           Text(
-                                            ApplicationsStyles.rtl(context)
-                                                ? item.arabicNote
-                                                : item.note,
+                                            item.label(
+                                              ApplicationsStyles.rtl(context),
+                                            ),
                                             style: ApplicationsStyles.text(
                                               context,
-                                              AppTypography.applicationsNote,
+                                              AppTypography
+                                                  .applicationsDetailTitle,
+                                            ),
+                                          ),
+                                          SizedBox(height: 6.43.hMax),
+                                          Text(
+                                            item.reference ?? item.id,
+                                            textDirection: TextDirection.ltr,
+                                            style: ApplicationsStyles.text(
+                                              context,
+                                              AppTypography
+                                                  .applicationsStageDescription,
                                               color: context
                                                   .colors
-                                                  .accountSupportingText,
+                                                  .portalSupportingText,
                                             ),
-                                          )
-                                        else
-                                          _ProgressTimeline(
-                                            stages: item.stages,
                                           ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                  SizedBox(height: 12.0.hMax),
-                                  LayoutBuilder(
-                                    builder: (context, constraints) {
-                                      final documents =
-                                          ApplicationOutlineButton(
-                                            key: const ValueKey(
-                                              'application-documents',
-                                            ),
-                                            label: context
-                                                .l10n
-                                                .applications_documents,
-                                            icon: Assets
-                                                .icons
-                                                .svg
-                                                .applications
-                                                .documents,
-                                            onPressed: _pending,
-                                          );
-                                      final fees = ApplicationOutlineButton(
-                                        key: const ValueKey('application-fees'),
-                                        label: context.l10n.applications_fees,
-                                        icon:
-                                            Assets.icons.svg.applications.fees,
-                                        onPressed: _fees,
-                                      );
-                                      return constraints.maxWidth < 310 ||
-                                              MediaQuery.textScalerOf(
-                                                    context,
-                                                  ).scale(15) >
-                                                  21
-                                          ? Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.stretch,
-                                              children: [
-                                                documents,
-                                                SizedBox(height: 8.0.hMax),
-                                                fees,
-                                              ],
-                                            )
-                                          : Row(
-                                              children: [
-                                                Expanded(child: documents),
-                                                SizedBox(width: 8.0.wMin),
-                                                Expanded(child: fees),
-                                              ],
-                                            );
-                                    },
-                                  ),
                                 ],
-                              ],
+                              ),
                             ),
-                          ),
-                        ],
+                            Padding(
+                              padding: EdgeInsets.fromLTRB(
+                                24.0.wMin,
+                                17.3.hMax,
+                                24.0.wMin,
+                                0,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  if (!widget.authenticated)
+                                    BaseEmptyWidget(
+                                      message:
+                                          context.l10n.applications_sign_in,
+                                      action: TextButton(
+                                        onPressed: _signIn,
+                                        child: Text(
+                                          context
+                                              .l10n
+                                              .appointments_sign_in_action,
+                                        ),
+                                      ),
+                                    )
+                                  else if (item == null)
+                                    const Center(
+                                      child:
+                                          CircularProgressIndicator.adaptive(),
+                                    )
+                                  else ...[
+                                    if (widget.showTasks) ...[
+                                      ApplicationDocumentsPanel(
+                                        key: const ValueKey(
+                                          'application-tasks',
+                                        ),
+                                        item: item,
+                                        refresh: _refresh,
+                                        content: ApplicationPanelContent.tasks,
+                                      ),
+                                      SizedBox(height: 12.0.hMax),
+                                    ],
+                                    _ApplicationSummary(item: item),
+                                    SizedBox(height: 12.0.hMax),
+                                    ApplicationPanel(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          Text(
+                                            context.l10n.applications_progress,
+                                            style: ApplicationsStyles.text(
+                                              context,
+                                              AppTypography.applicationsSection,
+                                            ),
+                                          ),
+                                          SizedBox(height: 12.0.hMax),
+                                          if (item.progressUnavailable)
+                                            Padding(
+                                              padding: EdgeInsets.only(
+                                                bottom: 8.0.hMax,
+                                              ),
+                                              child: Text(
+                                                context
+                                                    .l10n
+                                                    .intake_progress_error,
+                                              ),
+                                            ),
+                                          if (item.note.isNotEmpty ||
+                                              (item.stages.isEmpty &&
+                                                  !item.progressUnavailable))
+                                            Text(
+                                              item.note.isEmpty
+                                                  ? context
+                                                        .l10n
+                                                        .applications_no_progress
+                                                  : ApplicationsStyles.rtl(
+                                                      context,
+                                                    )
+                                                  ? item.arabicNote
+                                                  : item.note,
+                                              style: ApplicationsStyles.text(
+                                                context,
+                                                AppTypography.applicationsNote,
+                                                color: context
+                                                    .colors
+                                                    .portalSupportingText,
+                                              ),
+                                            ),
+                                          if (item.note.isNotEmpty &&
+                                              item.stages.isNotEmpty)
+                                            SizedBox(height: 12.0.hMax),
+                                          for (
+                                            var i = 0;
+                                            i < item.stages.length;
+                                            i++
+                                          )
+                                            _Stage(
+                                              key: ValueKey((
+                                                item.id,
+                                                item.stages[i].number,
+                                                i,
+                                              )),
+                                              stage: item.stages[i],
+                                              index: i,
+                                              last: i == item.stages.length - 1,
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                    SizedBox(height: 12.0.hMax),
+                                    LayoutBuilder(
+                                      key: _actions,
+                                      builder: (context, constraints) {
+                                        final documents =
+                                            ApplicationOutlineButton(
+                                              key: const ValueKey(
+                                                'application-documents',
+                                              ),
+                                              label: context
+                                                  .l10n
+                                                  .applications_documents,
+                                              icon: Assets
+                                                  .icons
+                                                  .svg
+                                                  .applications
+                                                  .documents,
+                                              onPressed: () =>
+                                                  _toggle(_Section.documents),
+                                            );
+                                        final fees = ApplicationOutlineButton(
+                                          key: const ValueKey(
+                                            'application-fees',
+                                          ),
+                                          label: context.l10n.applications_fees,
+                                          icon: Assets
+                                              .icons
+                                              .svg
+                                              .applications
+                                              .fees,
+                                          onPressed: item.reference == null
+                                              ? _previewFees
+                                              : () => _toggle(_Section.fees),
+                                        );
+                                        return constraints.maxWidth < 310 ||
+                                                MediaQuery.textScalerOf(
+                                                      context,
+                                                    ).scale(15) >
+                                                    21
+                                            ? Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.stretch,
+                                                children: [
+                                                  documents,
+                                                  SizedBox(height: 8.0.hMax),
+                                                  fees,
+                                                ],
+                                              )
+                                            : Row(
+                                                children: [
+                                                  Expanded(child: documents),
+                                                  SizedBox(width: 8.0.wMin),
+                                                  Expanded(child: fees),
+                                                ],
+                                              );
+                                      },
+                                    ),
+                                    if (_section != null) ...[
+                                      SizedBox(height: 12.0.hMax),
+                                      if (_section == _Section.documents)
+                                        ApplicationDocumentsPanel(
+                                          key: ObjectKey(item),
+                                          content: widget.showTasks
+                                              ? ApplicationPanelContent
+                                                    .documents
+                                              : ApplicationPanelContent
+                                                    .documentsAndUploads,
+                                          item: item,
+                                          refresh: _refresh,
+                                        )
+                                      else
+                                        ApplicationFeesPanel(
+                                          key: ObjectKey(item),
+                                          applicationId: item.id,
+                                        ),
+                                    ],
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ),
-                ),
               ),
             ),
-          );
-        },
+          ),
+        ),
       );
+    },
+  );
 }
 
-class _ProgressTimeline extends StatelessWidget {
-  const _ProgressTimeline({required this.stages});
-  final List<ApplicationStage> stages;
+class _ApplicationSummary extends StatelessWidget {
+  const _ApplicationSummary({required this.item});
+  final ApplicationRecord item;
+
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      for (var i = 0; i < stages.length; i++)
-        _Stage(stage: stages[i], index: i, last: i == stages.length - 1),
-    ],
+  Widget build(BuildContext context) => ApplicationPanel(
+    padding: EdgeInsets.fromLTRB(16.0.wMin, 16.0.hMax, 16.0.wMin, 8.0.hMax),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          context.l10n.applications_details,
+          style: ApplicationsStyles.text(
+            context,
+            AppTypography.applicationsSection,
+          ),
+        ),
+        SizedBox(height: 4.0.hMax),
+        ApplicationFacts(item: item, detail: true),
+      ],
+    ),
   );
 }
 
 class _Stage extends StatelessWidget {
-  const _Stage({required this.stage, required this.index, required this.last});
+  const _Stage({
+    super.key,
+    required this.stage,
+    required this.index,
+    required this.last,
+  });
   final ApplicationStage stage;
   final int index;
   final bool last;
@@ -358,16 +475,22 @@ class _Stage extends StatelessWidget {
         current = stage.state == ApplicationStageState.current,
         rtl = ApplicationsStyles.rtl(context),
         a = Assets.icons.svg.applications;
-    final description = rtl
-        ? (stage.arabicDescription ?? stage.description)
-        : stage.description;
+    final description =
+        (rtl
+            ? (stage.arabicDescription ?? stage.description)
+            : stage.description) ??
+        (complete
+            ? context.l10n.applications_completed
+            : current && !stage.formUnavailable
+            ? context.l10n.applications_current_stage
+            : null);
     final text = ApplicationsStyles.text(
       context,
       stage.state == ApplicationStageState.pending
           ? AppTypography.applicationsStagePending
           : AppTypography.applicationsStage,
       color: stage.state == ApplicationStageState.pending
-          ? context.colors.accountSupportingText
+          ? context.colors.portalSupportingText
           : context.colors.onSurface,
     );
     return IntrinsicHeight(
@@ -407,13 +530,18 @@ class _Stage extends StatelessWidget {
                         )
                       : FittedBox(
                           child: Text(
-                            ApplicationsStyles.number(context, index + 1),
+                            ApplicationsStyles.number(
+                              context,
+                              stage.number ?? index + 1,
+                            ),
                             style: ApplicationsStyles.text(
                               context,
-                              AppTypography.applicationsReference,
+                              AppTypography.applicationsReference.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
                               color: current
                                   ? context.colors.onSurface
-                                  : context.colors.accountSupportingText,
+                                  : context.colors.portalSupportingText,
                             ),
                           ),
                         ),
@@ -441,7 +569,11 @@ class _Stage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    rtl ? stage.arabicTitle : stage.title,
+                    stage.title.isEmpty && stage.arabicTitle.isEmpty
+                        ? context.l10n.intake_stage
+                        : rtl
+                        ? stage.arabicTitle
+                        : stage.title,
                     style: current
                         ? text.copyWith(fontWeight: FontWeight.w700)
                         : text,
@@ -453,7 +585,7 @@ class _Stage extends StatelessWidget {
                       style: ApplicationsStyles.text(
                         context,
                         AppTypography.applicationsStageDescription,
-                        color: context.colors.accountSupportingText,
+                        color: context.colors.portalSupportingText,
                       ),
                     ),
                   ],

@@ -1,4 +1,9 @@
 import 'dart:async';
+import 'package:dio/dio.dart';
+import 'package:one11_group/core/data/models/session_tokens.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
+import 'package:one11_group/features/visa/presentation/widgets/visa_country_selector.dart';
+import 'visa_nationality_test.dart' show Adapter;
 import 'package:dartz/dartz.dart' hide State;
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -11,7 +16,7 @@ import 'package:one11_group/core/presentation/widgets/base_error_widget.dart';
 import 'package:one11_group/core/presentation/widgets/buttons/base_elevated_button.dart';
 import 'package:one11_group/features/visa/domain/entities/visa_selection.dart';
 import 'package:one11_group/features/visa/domain/repositories/visa_repository.dart';
-import 'package:one11_group/features/visa/presentation/blocs/visa_selection_cubit.dart';
+import 'package:one11_group/features/visa/presentation/blocs/visa_selection/visa_selection_bloc.dart';
 import 'package:one11_group/features/visa/presentation/screens/visa_screen.dart';
 import 'package:one11_group/injection.dart';
 import '../integration_test/fixtures/visa_fixture.dart';
@@ -69,6 +74,12 @@ void main() {
     await tester.tap(find.byKey(ValueKey('visa-$field')));
     await tester.pumpAndSettle();
     final item = find.byKey(ValueKey('visa-choice-$id'));
+    if (item.evaluate().isEmpty) {
+      final search = find.byKey(const ValueKey('selection-search'));
+      await tester.enterText(search, id);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+    }
     await Scrollable.ensureVisible(tester.element(item));
     await tester.pumpAndSettle();
     await tester.tap(item);
@@ -196,19 +207,27 @@ void main() {
     expect(find.text('Angola'), findsOneWidget);
   });
   test('Refresh preserves choices and rejects unknown IDs', () async {
-    final repo = VisaFixture(), cubit = VisaSelectionCubit(VisaFixture());
-    await cubit.load();
-    cubit.select(VisaField.passport, 'IN');
-    cubit.select(VisaField.destination, 'QA');
-    cubit.select(VisaField.residency, 'AE');
-    cubit.select(VisaField.passport, null);
-    cubit.select(VisaField.destination, 'missing');
-    await cubit.load();
-    expect(cubit.state.data!.request!.passport.id, 'IN');
-    expect(cubit.state.data!.request!.destination.id, 'QA');
-    expect(cubit.state.data!.request!.residencyPermit!.id, 'AE');
+    final repo = VisaFixture(),
+        bloc = VisaSelectionBloc(visaRepository: VisaFixture());
+    bloc.add(VisaSelectionRequested());
+    await pumpEventQueue();
+    bloc.add(VisaCountrySelected(VisaField.passport, 'IN'));
+    await pumpEventQueue();
+    bloc.add(VisaCountrySelected(VisaField.destination, 'QA'));
+    await pumpEventQueue();
+    bloc.add(VisaCountrySelected(VisaField.residency, 'AE'));
+    await pumpEventQueue();
+    bloc.add(VisaCountrySelected(VisaField.passport, null));
+    await pumpEventQueue();
+    bloc.add(VisaCountrySelected(VisaField.destination, 'missing'));
+    await pumpEventQueue();
+    bloc.add(VisaSelectionRequested());
+    await pumpEventQueue();
+    expect(bloc.state.data!.request!.passport.id, 'IN');
+    expect(bloc.state.data!.request!.destination.id, 'QA');
+    expect(bloc.state.data!.request!.residencyPermit!.id, 'AE');
     expect(() => repo.options.passports.clear(), throwsUnsupportedError);
-    await cubit.close();
+    await bloc.close();
   });
   testWidgets('Back ignores a late catalogue response', (tester) async {
     final repo = _DelayedVisa();
@@ -236,4 +255,54 @@ void main() {
     expect(find.byType(VisaScreen), findsNothing);
     expect(scroll.position.pixels, offset);
   });
+  testWidgets(
+    'injected authenticated selector loads/saves nationality and retains choice on failure',
+    (tester) async {
+      final adapter = Adapter();
+      await pumpAuthApp(
+        tester,
+        route: VisaRoute(),
+        afterInjection: () async {
+          await getIt<AuthBloc>().signIn(
+            const SessionTokens(accessToken: 'visa-widget-token'),
+          );
+          getIt<Dio>().httpClientAdapter = adapter;
+        },
+      );
+      String? passport() => tester
+          .widget<VisaCountrySelector>(
+            find.byWidgetPredicate(
+              (widget) =>
+                  widget is VisaCountrySelector &&
+                  widget.field == VisaField.passport,
+            ),
+          )
+          .country
+          ?.id;
+      expect(passport(), 'IN');
+      await choose(tester, 'passport', 'GB');
+      expect(passport(), 'GB');
+      expect(adapter.requests.last.data, {'nationality': 'GB'});
+      expect(
+        adapter.requests.last.headers['Authorization'],
+        'Bearer visa-widget-token',
+      );
+      expect(find.text('Default passport nationality saved.'), findsOneWidget);
+      adapter.status = 422;
+      adapter.body = {
+        'message': 'Check nationality',
+        'errors': {
+          'nationality': ['Check nationality'],
+        },
+      };
+      await choose(tester, 'passport', 'AE');
+      expect(passport(), 'GB');
+      expect(find.text('Check nationality'), findsOneWidget);
+      adapter.status = 200;
+      adapter.body = null;
+      await choose(tester, 'passport', 'AE');
+      expect(passport(), 'AE');
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

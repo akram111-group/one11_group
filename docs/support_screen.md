@@ -1,11 +1,22 @@
 # Support
 
-Source: [Figma 70:31214](https://www.figma.com/design/6P42Tv6IjXyov7F36NPMnS/111-Group-App-UI-Improvement?node-id=70-31214).
+The client API is now connected. See [ticket integration](backend_support_tickets.md)
+for current contracts, validation, attachment limitations and test results.
 
-Home's Support shortcut and Account's Technical support row open the public
-Support route. Back returns to the previous page. The screen composes the shared
+[Support](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/?node-id=1106-845),
+[My tickets](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/?node-id=1106-8750)
+and [Ticket details](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/?node-id=1106-8785)
+are linked in the updated prototype.
+
+Home, Account → Technical support, Visa and News use the guarded Support
+screen. Guests sign in before entry. New ticket and My tickets come first.
+The form is followed by contact details and social links.
+Account → Contact us opens a separate public page at `/contact-us` with the
+same contact options plus the office address, hours and directions. It never loads a ticket or a ticket count.
+Back from details returns to history. Back from history returns
+to the draft. Back from the form returns to the caller. The screen composes the shared
 AccountEditorScaffold with Support-specific spacing: 16 units before the heading,
-4 before its description, 24 before contacts and 40 at the bottom. Existing
+4 before its description, 24 before the tabs and 40 at the bottom. Existing
 Personal details and PIN spacing defaults remain unchanged. Native safe areas
 replace Figma's drawn phone chrome. The content caps at 480 logical units,
 scrolls with the keyboard and supports Arabic, dark mode and enlarged text.
@@ -19,25 +30,31 @@ designed gray panel with a location marker, not an invented live map.
 ## Ticket flow
 
 The form requires a topic and a nonblank message. Message whitespace is trimmed.
-An optional JPG/PNG screenshot uses the existing validated gallery picker, up to
-5 MB; cancellation preserves the draft and the attachment can be removed. Image
-bytes remain in memory until submission and are not persisted locally.
+The mobile API accepts an optional JPEG, PNG or WebP screenshot up to 5 MiB.
+The gallery selection can be removed before submission. Cancelling selection
+preserves the draft. The app sends the selected topic and message as separate
+fields and lets the server associate the signed-in identity.
 
-SupportRepository.createTicket accepts SupportTicketInput and an optional
-SupportScreenshot, returning the server-created SupportTicket. getTickets returns
-the member's ticket records. PendingSupportRepository returns unavailable until
-API contracts are supplied. No endpoint, successful receipt, reference or ticket
-count is invented in production. The five topics are typed UI choices; API wire
-codes remain a responsibility of the future repository implementation.
+My tickets shows the server total and up to 20 records at a time. Load more
+appends additional pages. Selecting a card opens the numeric ticket ID and
+shows its current status, topic, message and submission time. When a screenshot
+is available, View screenshot retrieves it using the authenticated API.
+Pull down to refresh the ticket. The app formats numeric references as #T-123
+and keeps the numeric ID for API calls. The account supplies the sender avatar.
+The attachment chip shows the filename when provided and its size after download.
 
-Contacts and the new-ticket draft are public. Private tickets load only when
-signed in. My tickets prompts guests to sign in. Opening a valid new ticket also
-requires sign-in, with the existing callback returning the user to Support.
-Success clears the draft and screenshot, opens My tickets and refreshes its
-server-backed count. Failures preserve the draft and show inline feedback.
-History supports loading, retry and confirmed empty states; simple read-only
-records show the returned reference, date, message and status. Ticket conversation
-UI is not part of the supplied frame.
+The subject is optional. When it is blank the server uses the opening message.
+History cards use the latest sender, text and time, together with the server's
+New reply flag. The oldest message appears once at the start of the thread.
+The app marks new replies read only after displaying the thread in the
+foreground. Returning to history reloads the list.
+
+When replies are enabled on an Open or Answered ticket, clients can send
+text, one file, or both. A file-only reply shows the filename in the thread
+and a localized attachment label in the ticket list. Tap the paperclip to
+select a file. Tapping the download icon opens the native save dialog. A Closed ticket replaces the
+composer with a read-only notice. The same rule applies if the ticket closes
+during a send. Pull to refresh for new messages or a status change.
 
 Duplicate submission, stale history refreshes and late responses after Back are
 guarded. Sign-out resets private history, clears the draft/attachment and
@@ -46,64 +63,58 @@ session revision before accepting an asynchronously selected file.
 
 ## Contact configuration
 
-Call (+971 4 385 1115), email (info@111group.ae), office address and hours are copied
-from Figma. LauncherUtils opens the dialer, mail composer or directions search
-only after a tap. Directions use an HTTPS Google Maps search for the given public
-address; no map API key or location permission is required.
-
-The user explicitly approved leaving WhatsApp and social destinations ready for
-configuration. SupportContactConfig.links is intentionally empty in production.
-Unconfigured actions show a localized message; they never open guessed accounts.
-Both WhatsApp controls use the same SupportContact.whatsapp entry. The other keys
-are facebook, instagram, tiktok, x, telegram and youtube. Supply official HTTP(S)
-URIs through this injectable configuration when available. Invalid links and
-unavailable device handlers produce a localized failure message.
+The app reads `GET /api/cms/public/footer` for email, WhatsApp chat and
+the Facebook, Instagram, TikTok, X, WhatsApp channel, Telegram and YouTube links.
+A successful empty response hides missing destinations. If the request fails,
+the existing support email is the fallback. Calls, office address, hours and
+directions retain their approved local configuration because the CMS has no
+dedicated fields for them. The WhatsApp phone is used for chat only.
 
 ## Original assets
 
-Eighteen unchanged, non-empty SVGs are in assets/icons/svg/support. FlutterGen and
-BaseSvgIcon retain their original root bounds. Back layer 70:31073 uses exactly
+Twenty-three unchanged, non-empty SVGs are in assets/icons/svg/support. FlutterGen and
+BaseSvgIcon retain their original root bounds. Back layer 1106:864 uses exactly
 the same 6053f131f562d299 asset as Personal details, reused in its 20-unit slot.
 Native status bars replace the source signal/battery artwork. All visible source
 assets were checked at their rendering callsites and in native captures.
 
 | Asset | Figma layer | Root bounds | Slot |
 | --- | --- | --- | --- |
-| call | 70:31086 | 22.4037² | 24 |
-| call_chevron | 70:31095 | 14.9358² | 16 |
-| whatsapp | 70:31098 | 22.4037² | 24 |
-| whatsapp_chevron | 70:31105 | 14.9358² | 16 |
-| email | 70:31108 | 22.4037² | 24 |
-| email_chevron | 70:31115 | 14.9358² | 16 |
-| attachment | 70:31149 | 14.9358² | 16 |
-| ticket | 70:31153 | 18.6697² | 20 |
-| location | 70:31170 | 20.5367² | 22 |
-| clock | 70:31179 | 13.0688² | 14 |
-| directions | 70:31184 | 15.8693² | 17 |
-| facebook | 70:31192 | 18.6697² | 20 |
-| instagram | 70:31195 | 18.6697² | 20 |
-| tiktok | 70:31198 | 18.6697² | 20 |
-| x | 70:31201 | 18.6697² | 20 |
-| social_whatsapp | 70:31204 | 18.6697² | 20 |
-| telegram | 70:31207 | 18.6697² | 20 |
-| youtube | 70:31210 | 18.6697² | 20 |
-
-The explicit integration_test/support_preview.dart target supplies three sample
-tickets and an in-memory create operation. It never sends a real support enquiry.
+| call | 1106:874 | 22.4037² | 24 |
+| call_chevron | 1106:881 | 14.9358² | 16 |
+| whatsapp | 1106:884 | 22.4037² | 24 |
+| whatsapp_chevron | 1106:891 | 14.9358² | 16 |
+| email | 1106:894 | 22.4037² | 24 |
+| email_chevron | 1106:901 | 14.9358² | 16 |
+| attachment | 1106:936 | 14.9358² | 16 |
+| ticket | 1106:941 | 18.6697² | 20 |
+| location | 1106:951 | 20.5367² | 22 |
+| clock | 1106:959 | 13.0688² | 14 |
+| directions | 1106:964 | 15.8693² | 17 |
+| facebook | 1106:969 | 18.6697² | 20 |
+| instagram | 1106:972 | 18.6697² | 20 |
+| tiktok | 1106:975 | 18.6697² | 20 |
+| x | 1106:978 | 18.6697² | 20 |
+| social_whatsapp | 1106:981 | 18.6697² | 20 |
+| telegram | 1106:984 | 18.6697² | 20 |
+| youtube | 1106:987 | 18.6697² | 20 |
+| new_reply | 1088:317 | 7² | 7.5 |
+| ticket_image | 1106:8821 | 18² | 19 |
+| reply_attachment | 1106:8843 | 19² | 20 |
+| ticket_back | 1106:8769, 1106:8803 | 20² | 21 |
+| staff | 1106:8829 | 14² | 15 |
 
 ## Verification
 
-The full regression suite passes 841 tests, including 74 Support checks. Layout
-coverage is 60 combinations across 280×653, 320×568, 393×852, 568×320 and
-768×1024, English/Arabic, light/dark and 1×/2×/3× text. Behavior checks cover
-validation, ticket creation/count refresh, failed creation preservation, history
-retry/empty states, guest privacy and return from sign-in, duplicate requests,
-late results after Back/sign-out, screenshot handling, contact configuration,
-launcher failures, keyboard clearance and both entry points/Back navigation.
-
-Native iPhone 16 Pro / iOS 18.6 checks pass for rendering, form submission with
-isolated data, history, Visit us/social layout and Arabic/dark. Captures are
-output/screenshots/support-ios-{en,form,history,visit,ar-dark,ar-dark-visit}.png.
-The Android dev debug APK builds successfully. Actual support requests, phone/mail
-handlers on a physical device, configured social links and Android device visuals
-remain unverified.
+The focused tests cover English and Arabic, both themes, large text, retained
+drafts, both Back actions, sign-out and session replacement, validation,
+ticket history, reply previews, ticket details and error recovery.
+The iPhone 16 Pro simulator runs `integration_test/support_backend_test.dart`
+with isolated authentication and an in-memory HTTP adapter. It uses the
+generated client and the production repository without creating a live ticket.
+Both English light mode and Arabic dark mode cover multipart creation with
+a synthetic PNG and three ticket IDs. Opening closed ticket #T-1029 leaves
+the badge on #T-1042 intact. Opening #T-1042 sends one read receipt, and
+replying changes Answered to Open. Simulated closure removes the composer.
+The [backend test results](backend_support_tickets.md) record the separate
+development API checks on #T-62.

@@ -1,12 +1,10 @@
 import 'package:dartz/dartz.dart';
-import 'package:injectable/injectable.dart';
 import '../../../../core/domain/entities/failures.dart';
 import '../../domain/entities/citizenship_programme.dart';
 import '../../domain/repositories/citizenship_repository.dart';
 import '../datasources/local/citizenship_design_content.dart';
 
 /// Public Figma reference content, replaceable when programme APIs are supplied.
-@LazySingleton(as: CitizenshipRepository)
 class DesignCitizenshipRepository implements CitizenshipRepository {
   DesignCitizenshipRepository(this._content);
   final CitizenshipDesignContent _content;

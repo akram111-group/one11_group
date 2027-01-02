@@ -1,23 +1,16 @@
 # Safety Box guest sheet
 
-Source: [requested Figma container](https://www.figma.com/design/6P42Tv6IjXyov7F36NPMnS/111-Group-App-UI-Improvement?node-id=23-4072).
-The modal body is `23:4293`; the close SVG is `23:4350`. The requested version has
-no icon badge above its title. Existing Home refinements remain in the background.
+The [updated guest sheet](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/-Updated--111-Group-App-UI-Improvement-4--Copy-?node-id=1106-5843) opens from the Home header.
 
 ## Behavior
 
-Home's header safe icon opens the sheet for a guest. Close, backdrop tap, drag and
-Back dismiss it without replacing Home. Duplicate opening requests are ignored.
-Sign in to open and Create a free account dismiss the sheet and open the existing
-root authentication routes. Returning from authentication does not reopen it.
-For a signed-in session, the sheet loads PIN status through SafetyBoxAccessCubit
-and the typed SafetyBoxRepository. A confirmed missing PIN shows a Go to account
-prompt and selects the existing Account tab. The Account page now uses its requested Figma design and separate profile data
-boundary; its PIN setup screen remains future work. An unknown/error status is never interpreted as a missing PIN.
-The repository's pending binding returns an unavailable failure until the API is
-supplied. A configured PIN does not grant access or reopen setup; the verification
-screen and vault remain pending. No PIN or credential is persisted by this feature.
-This informational sheet neither stores documents nor simulates authentication.
+Guests can dismiss the sheet, sign in or create an account. Returning with an
+authenticated session continues the same flow. The app checks PIN status via
+SafetyBoxAccessBloc inside the protected Safety Box route. Signed-in users skip
+the introduction sheet. A configured PIN opens verification directly. A missing
+PIN opens the shared setup form. After successful setup, verification starts with
+an empty PIN. A failed status check shows Retry.
+See [vault APIs and file actions](backend_save_box.md) for lifecycle and access.
 
 ## Design and assets
 
@@ -71,24 +64,20 @@ which contains four PIN fields, four confirmation fields and an UPDATE action.
 No PIN was created or changed. The configured-PIN unlock flow and vault contents
 remain unverified. Do not present recommended behavior as observed website behavior.
 
-## Authenticated access preparation
+## Signed-in mobile flow
 
-The mobile entry behavior follows the observed website flow; no automatic vault
-redirect is added after sign-in. Home remains the mobile dashboard. The Account tab is the mobile counterpart of the website Profile destination.
-Tests inject explicit not-set/configured PIN states and errors, check account-tab
-navigation, retry, pending API behavior, and dismissal while a check is in flight.
-These test responses are not used by the production repository. Full PIN setup,
-PIN verification and the vault require their screens and the actual API contract.
+Tapping the safe icon opens one screen. Back returns to Home even while profile
+loading is in progress. File access requires a successful user-files PIN check.
+Tests use simulated status responses for setup, existing PIN, failure, retry
+and dismissal while a check is in flight.
 
 ## Isolated simulator testing
 
 `integration_test/fixtures/safety_box_fixture.dart` replaces authentication storage
 with an in-memory implementation and provides explicit PIN-status responses. It
 never writes a test session to the device keychain or calls a live account API.
-The native test now passes guest navigation, missing-PIN → Account, request
-failure/retry, configured-PIN handling, and Arabic/dark guest appearance.
-The Account destination now renders its requested design with isolated sample
-profile data in the test preview.
+The native test covers guest navigation, direct setup and PIN entry,
+request failure, retry and Arabic dark-mode guest appearance.
 
 For an interactive signed-in/no-PIN preview, run this explicit test-only target:
 
@@ -97,6 +86,5 @@ flutter run --debug --flavor dev --no-pub \
   --target=integration_test/safety_box_preview.dart -d <device-id>
 ```
 
-Open Home's safe icon to view the prompt. Normal `lib/main.dart` never imports
+Open Home's safe icon to view PIN setup. Normal `lib/main.dart` never imports
 this fixture. Restart the normal app target to leave test mode.
-Native missing-PIN capture: `output/screenshots/safety-box-ios-pin-required.png`.

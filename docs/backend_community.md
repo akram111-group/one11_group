@@ -1,0 +1,90 @@
+# Community membership integration
+
+## Mobile scope
+
+The [updated membership form](community_modal.md) opens from Home or Account.
+The prototype links Join to [Chats](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/?node-id=1106-8510).
+Chat remains deferred. A confirmed join closes the sheet and refreshes the
+calling screen. The description follows Figma layer 1106:1454 in English
+and Arabic. “Near you” refers to the selected community. The app does not
+request location permission or send coordinates when joining.
+
+## Endpoints and payloads
+
+- Authenticated `GET profile`: display the caller's name, private mobile, photo,
+  existing country-name nationality, active community and job title.
+- `GET user-community/nationalities`: use each option's `value` country NAME,
+  with the server label for display. Do not send demonyms or visa ISO codes.
+- `GET user-community/communities?nationality=<country name>`: load whenever the
+  nationality changes, clear stale community choices and preselect the first
+  available option. Existing valid profile selections are retained initially.
+- `POST user-community/join`: multipart `nationality`, optional numeric
+  `social_community_id`, `job_title` and an optional real `profileImage` upload.
+  The `__default__` lookup placeholder is represented by omitting
+  `social_community_id`; it is never sent as a value to Join.
+- Country and community must come from the loaded options. The designed mobile
+  form requires nationality even though the API can infer it for some VIP users.
+- Existing job title is prefilled because omitting it clears it on the backend.
+  Edited occupation is trimmed and limited to 150 characters. An intentionally
+  blank field sends an empty job_title; photo omission preserves the old image.
+- No name, mobile, email, user ID, role or unrelated profile fields are submitted.
+
+## State and feedback
+
+Profile and nationality options load independently in parallel. Community
+lookups follow the selected nationality. Changing nationality preserves typed
+occupation and the local photo preview; choosing the same nationality preserves
+the current community unless retrying a failure. Pending requests block duplicate
+actions. Failed lookups clear incompatible choices and allow retry. HTTP 422
+field errors attach to the matching controls; message-only errors remain visible.
+
+The join response must identify the profile that opened the form and the
+selected community. Default joins accept a positive community ID. The app
+then requests the profile again. The modal closes with localized acknowledgement. When launched from
+Account, Account re-fetches its profile too, reflecting a changed photo.
+Closing/Later does not join; private data stays behind the existing auth gate.
+Revision checks reject results after a different login and avoid re-fetching a
+new user's profile for an older join. No raw user model, PIN/OTP/reset/chat token
+or membership/profile cache is persisted. Each modal gets its own repository.
+
+Memberships accumulate on the backend. This flow changes the active community.
+There is no Leave action. The [Home integration](backend_home.md) adds a
+community browser with membership status and counts. It offers no directory
+of individual members.
+
+## Backend alignment and acceptance limits
+
+Figma promises that only name, photo and occupation are shown publicly, but the
+documented member-list API also returns email and mobile. That backend response
+needs privacy filtering before the wider community experience can meet the
+design promise. The mobile join flow does not call or display that directory.
+Join/profile responses also expose sensitive fields in the supplied documentation;
+the client selects only needed fields and does not retain the raw user model.
+
+Anonymous checks on Mutant returned 401 for nationality options, communities
+and membership browsing. Automated tests do not join live communities or
+change profiles. A failed profile refresh after a confirmed join does not
+invite resubmission. Session changes still invalidate the result.
+
+## Checks
+
+Socket-free contract tests cover country-name IDs, dependent choices, default
+community omission, exact multipart payloads, photo upload, errors, refresh,
+missing profile nationality and stale-session rejection. Existing Figma modal
+tests plus new edit-preservation tests cover English/Arabic, themes, responsive
+layouts and the input/selection workflow. The native iOS test exercises the real
+generated lookup/join requests with local fixtures, then profile refresh and
+the other authenticated flows. It never changes a real membership.
+
+Results: **3,260 unit/widget tests passed**, static analysis reported no issues,
+and the native iOS join/profile-refresh flow passed. The normal Firebase-enabled
+simulator build passed. Logs are retained in
+`tmp/community-backend-2026-12-20/` (ignored by Git).
+
+## Live membership verification on 24 December 2026
+
+On the signed-in iPhone 16 Pro dev build, the tester selected Canada for both
+nationality and community, leaving the occupation and photo unchanged. One Join
+submission succeeded. Home changed to Open community. The browser displayed
+Canada as active on initial load and after Refresh communities. The account
+remains a member. The mobile browser did not request a member directory.

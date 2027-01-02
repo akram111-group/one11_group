@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["P8G4485QG2.com.mutanttech.one11group.dev"],
+        "components": [
+          { "/": "/portal/profile/", "?": { "token": "?*" } },
+          { "/": "/portal/profile", "?": { "token": "?*" } }
+        ]
+      }
+    ]
+  }
+}

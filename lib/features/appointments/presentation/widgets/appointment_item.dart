@@ -23,15 +23,20 @@ class AppointmentItem extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
       final rtl = Directionality.of(context) == TextDirection.rtl;
-      final time = DateFormat.Hm(
-        AppointmentsStyles.locale(context),
-      ).format(appointment.displayStart);
-      final format = appointment.format == AppointmentFormat.videoCall
-          ? context.l10n.appointments_video
-          : listView
-          ? context.l10n.appointments_office_short
-          : context.l10n.appointments_office;
+      final time = AppointmentsStyles.appointmentTime(
+        context,
+        appointment.displayStart,
+      );
+      final title = AppointmentsStyles.title(context, appointment);
+      final status = AppointmentsStyles.status(context, appointment);
       final advisor = appointment.advisorLabel(rtl);
+      final metadata = [
+        if (appointment.format case final format?)
+          AppointmentsStyles.meetingType(context, format, compact: listView),
+        if (status.isNotEmpty) status,
+        if (advisor.isNotEmpty) advisor,
+        if (appointment.subId ?? appointment.mainId case final id?) '#$id',
+      ].join(' · ');
       final icons = AppointmentsStyles.itemIcons(
         appointment,
         listView: listView,
@@ -43,7 +48,7 @@ class AppointmentItem extends StatelessWidget {
       final text = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(appointment.label(rtl), style: titleStyle),
+          Text(title, style: titleStyle),
           Text.rich(
             TextSpan(
               children: [
@@ -51,18 +56,32 @@ class AppointmentItem extends StatelessWidget {
                   alignment: PlaceholderAlignment.middle,
                   child: AppointmentsStyles.icon(context, icons.$1, size: 13),
                 ),
-                TextSpan(text: ' $time · '),
-                WidgetSpan(
-                  alignment: PlaceholderAlignment.middle,
-                  child: AppointmentsStyles.icon(context, icons.$2, size: 13),
-                ),
-                TextSpan(text: ' $format · $advisor'),
+                TextSpan(text: ' $time'),
+                if (metadata.isNotEmpty) ...[
+                  const TextSpan(text: ' · '),
+                  if (appointment.format != null)
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: appointment.format == AppointmentFormat.phoneCall
+                          ? Icon(
+                              Icons.phone_outlined,
+                              size: 13,
+                              color: context.colors.portalSupportingText,
+                            )
+                          : AppointmentsStyles.icon(
+                              context,
+                              icons.$2,
+                              size: 13,
+                            ),
+                    ),
+                  TextSpan(text: ' $metadata'),
+                ],
               ],
             ),
             style: AppointmentsStyles.text(
               context,
               AppTypography.appointmentsMetadata,
-              color: context.colors.accountSupportingText,
+              color: context.colors.portalSupportingText,
             ),
           ),
         ],
@@ -108,7 +127,7 @@ class AppointmentItem extends StatelessWidget {
       return Semantics(
         button: true,
         label:
-            '${DateFormat.yMMMMd(AppointmentsStyles.locale(context)).format(appointment.displayStart)}, ${appointment.label(rtl)}, $time, $format, $advisor',
+            '${DateFormat.yMMMMd(AppointmentsStyles.locale(context)).format(appointment.displayStart)}, $title, $time, $metadata',
         onTap: onSelected,
         excludeSemantics: true,
         child: grouped
@@ -134,7 +153,7 @@ class AppointmentItem extends StatelessWidget {
     final monthStyle = AppointmentsStyles.text(
       context,
       AppTypography.appointmentsBadgeMonth,
-      color: context.colors.accountSupportingText,
+      color: context.colors.portalSupportingText,
     );
     final dayStyle = AppointmentsStyles.text(
       context,

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
-import 'package:one11_group/core/data/utils/app_settings.dart';
+import 'package:one11_group/features/settings/presentation/blocs/settings/settings_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/features/calculator/domain/entities/calculator_programme.dart';
 import 'package:one11_group/features/calculator/presentation/widgets/calculator_programme_card.dart';
@@ -17,16 +17,20 @@ void main() {
     'Calculator step one native selection and typed Continue handoff',
     (tester) async {
       await startFixtureApp();
-      final settings = getIt<AppSettings>();
+      final settings = getIt<SettingsBloc>();
       final language = settings.language;
       final theme = settings.themeMode;
       addTearDown(() async {
-        await settings.setLanguage(language);
-        await settings.setThemeMode(theme);
+        settings.add(SettingsLanguageChanged(language));
+        await settings.stream.first;
+        settings.add(SettingsThemeChanged(theme));
+        await settings.stream.first;
       });
-      await settings.setLanguage(LanguageEnum.english);
-      await settings.setThemeMode(ThemeMode.light);
-      CalculatorProgramme? chosen;
+      settings.add(SettingsLanguageChanged(LanguageEnum.english));
+      await settings.stream.first;
+      settings.add(SettingsThemeChanged(ThemeMode.light));
+      await settings.stream.first;
+      List<CalculatorProgramme>? chosen;
       unawaited(
         getIt<AppRouter>().push(
           CalculatorRoute(onContinue: (programme) => chosen = programme),
@@ -60,9 +64,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(button);
       await tester.pumpAndSettle();
-      expect(chosen!.id, 'antigua-barbuda');
-      await settings.setLanguage(LanguageEnum.arabic);
-      await settings.setThemeMode(ThemeMode.dark);
+      expect(chosen!.map((p) => p.id), ['st-kitts-nevis', 'antigua-barbuda']);
+      settings.add(SettingsLanguageChanged(LanguageEnum.arabic));
+      await settings.stream.first;
+      settings.add(SettingsThemeChanged(ThemeMode.dark));
+      await settings.stream.first;
       await tester.pumpAndSettle();
       final scroll = tester.state<ScrollableState>(
         find.byType(Scrollable).first,

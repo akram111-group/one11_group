@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../../../core/presentation/widgets/base_sheet/base_sheet.dart';
-import '../../../../core/presentation/widgets/dropdowns/searchable_option_list.dart';
-import '../../domain/entities/calculator_applicant.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
-import '../blocs/calculator_applicant_cubit.dart';
+import '../blocs/calculator_applicant/calculator_applicant_bloc.dart';
+import 'calculator_nationality_field.dart';
 import 'calculator_styles.dart';
 
 class CalculatorApplicantFields extends StatelessWidget {
@@ -22,49 +20,8 @@ class CalculatorApplicantFields extends StatelessWidget {
   final ValueChanged<String> onNationality;
   final ValueChanged<int> onAge;
   final bool enabled;
-  Future<void> _choose(BuildContext context) async {
-    final id = await BaseSheet.show<String>(
-      context,
-      useRootNavigator: true,
-      scrollable: false,
-      builder: (context) => SearchableOptionList<CalculatorNationality>(
-        items: data.options.nationalities,
-        searchTerms: (item) => [item.name, item.arabicName, item.id],
-        header: Text(
-          context.l10n.calculator_nationality,
-          style: CalculatorStyles.text(
-            context,
-            AppTypography.accountDetailsTitle,
-          ),
-        ),
-        itemBuilder: (context, nationality) => ListTile(
-          key: ValueKey('nationality-${nationality.id}'),
-          title: Text(
-            nationality.label(Directionality.of(context) == TextDirection.rtl),
-          ),
-          selected: nationality.id == data.draft.nationalityId,
-          trailing: nationality.id == data.draft.nationalityId
-              ? CalculatorStyles.icon(
-                  context,
-                  Assets.icons.svg.calculator.selected,
-                  size: 15,
-                )
-              : null,
-          onTap: () => Navigator.of(context).pop(nationality.id),
-        ),
-      ),
-    );
-    if (context.mounted && enabled && id != null) onNationality(id);
-  }
-
   @override
   Widget build(BuildContext context) {
-    final value =
-        data.nationality?.label(
-          Directionality.of(context) == TextDirection.rtl,
-        ) ??
-        context.l10n.community_choose;
-    final canChoose = enabled && data.options.nationalities.isNotEmpty;
     Widget ageButton(bool plus) => IconButton(
       key: ValueKey(plus ? 'calculator-age-plus' : 'calculator-age-minus'),
       tooltip: plus
@@ -104,72 +61,12 @@ class CalculatorApplicantFields extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          key: const ValueKey('calculator-nationality-semantics'),
-          excludeSemantics: true,
-          button: true,
-          enabled: canChoose,
-          onTap: canChoose ? () => _choose(context) : null,
-          label: context.l10n.calculator_nationality,
-          value: value,
-          child: Material(
-            color: context.colors.accountCardSurface,
-            borderRadius: BorderRadius.circular(14.0.r),
-            child: InkWell(
-              key: const ValueKey('calculator-nationality'),
-              onTap: canChoose ? () => _choose(context) : null,
-              borderRadius: BorderRadius.circular(14.0.r),
-              child: Container(
-                constraints: BoxConstraints(minHeight: 56.0.hMax),
-                padding: EdgeInsets.symmetric(
-                  horizontal: 16.0.wMin,
-                  vertical: 8.0.hMax,
-                ),
-                child: Row(
-                  children: [
-                    CalculatorStyles.icon(
-                      context,
-                      Assets.icons.svg.calculator.nationality,
-                      color: context.colors.accountSupportingText,
-                    ),
-                    SizedBox(width: 12.0.wMin),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            context.l10n.calculator_nationality,
-                            style: CalculatorStyles.text(
-                              context,
-                              AppTypography.communityChoiceLabel,
-                              color: context.colors.accountSupportingText,
-                            ),
-                          ),
-                          Text(
-                            value,
-                            style: CalculatorStyles.text(
-                              context,
-                              AppTypography.calculatorNationality,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(width: 12.0.wMin),
-                    RotatedBox(
-                      quarterTurns: 1,
-                      child: CalculatorStyles.icon(
-                        context,
-                        Assets.icons.svg.calculator.nationalityChevron,
-                        color: context.colors.accountSupportingText,
-                        size: 16,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+        CalculatorNationalityField(
+          fieldId: 'calculator-nationality',
+          nationalities: data.options.nationalities,
+          selected: data.nationality,
+          enabled: enabled,
+          onSelected: (choice) => onNationality(choice.id),
         ),
         SizedBox(height: 12.0.hMax),
         Container(
@@ -190,7 +87,7 @@ class CalculatorApplicantFields extends StatelessWidget {
                 style: CalculatorStyles.text(
                   context,
                   AppTypography.calculatorAgeLabel,
-                  color: context.colors.accountSupportingText,
+                  color: CalculatorStyles.muted(context),
                 ),
               ),
               SizedBox(height: 12.0.hMax),

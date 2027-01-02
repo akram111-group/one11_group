@@ -72,6 +72,12 @@ abstract final class PersonalDetailsStyles {
   }
 
   static final _sizes = {
+    Assets.icons.svg.accountDetails.lock.path: const Size.square(18.6697),
+    Assets.icons.svg.accountDetails.eye.path: const Size.square(19.6032),
+    Assets.icons.svg.accountDetails.trash.path: const Size.square(18),
+    Assets.icons.svg.accountDetails.dismiss.path: const Size.square(14),
+    Assets.icons.svg.accountDetails.warning.path: const Size.square(18),
+
     Assets.icons.svg.accountDetails.back.path: const Size(18.6697, 18.6697),
     Assets.icons.svg.accountDetails.calendar.path: const Size(18.6697, 18.6697),
     Assets.icons.svg.accountDetails.camera.path: const Size(14.0023, 14.0023),

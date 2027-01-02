@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:intl/intl.dart';
 import '../../../../core/presentation/widgets/base_svg_icon.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/typography_tokens.dart';
@@ -9,6 +10,35 @@ import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../domain/entities/support_ticket.dart';
 
 abstract final class SupportStyles {
+  static Color get replyGold => const Color(0xFF967600);
+  static Color get closedBackground => const Color(0xFFE0E0E5);
+  static Color messageBackground(BuildContext context) =>
+      context.theme.brightness == Brightness.light
+      ? const Color(0xFFFCF3C4)
+      : context.colors.gold900;
+
+  static Color muted(BuildContext context) =>
+      context.theme.brightness == Brightness.light &&
+          !MediaQuery.highContrastOf(context)
+      ? context.colors.gray500
+      : context.colors.accountSupportingText;
+
+  static String date(
+    BuildContext context,
+    DateTime value, {
+    bool includeTime = false,
+  }) {
+    final local = value.toLocal();
+    final locale = Localizations.localeOf(context).toString();
+    final today = DateUtils.isSameDay(local, DateTime.now());
+    final day = today
+        ? context.l10n.support_today
+        : DateFormat('d MMM yyyy', locale).format(local);
+    return today || includeTime
+        ? '$day, ${DateFormat.Hm(locale).format(local)}'
+        : day;
+  }
+
   static TextStyle text(
     BuildContext context,
     TextStyle token, {
@@ -51,7 +81,7 @@ abstract final class SupportStyles {
       hintStyle: text(
         context,
         AppTypography.supportMessage,
-        color: context.colors.accountSupportingText,
+        color: muted(context),
       ),
       filled: true,
       fillColor: context.colors.accountCardSurface,
@@ -77,6 +107,12 @@ abstract final class SupportStyles {
   }
 
   static final _sizes = {
+    Assets.icons.svg.safetyBox.download.path: const Size.square(20),
+    Assets.icons.svg.support.ticketImage.path: const Size.square(18),
+    Assets.icons.svg.support.newReply.path: const Size.square(7),
+    Assets.icons.svg.support.replyAttachment.path: const Size.square(19),
+    Assets.icons.svg.support.ticketBack.path: const Size.square(20),
+    Assets.icons.svg.support.staff.path: const Size.square(14),
     Assets.icons.svg.support.call.path: const Size.square(22.4037),
     Assets.icons.svg.support.whatsapp.path: const Size.square(22.4037),
     Assets.icons.svg.support.email.path: const Size.square(22.4037),

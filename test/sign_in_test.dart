@@ -10,19 +10,19 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
-import 'package:one11_group/core/data/utils/app_settings.dart';
+import 'package:one11_group/features/settings/presentation/blocs/settings/settings_bloc.dart';
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
-import 'package:one11_group/core/presentation/blocs/request/request_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/core/presentation/widgets/dropdowns/base_reactive_drop_down.dart';
 import 'package:one11_group/core/utils/assets_generated/assets.gen.dart';
 import 'package:one11_group/features/auth/data/repositories/pending_sign_in_repository.dart';
 import 'package:one11_group/features/auth/domain/entities/dialing_country.dart';
 import 'package:one11_group/features/auth/domain/entities/sign_in_credentials.dart';
+import 'package:one11_group/features/auth/domain/entities/sign_in_result.dart';
 import 'package:one11_group/features/auth/domain/repositories/sign_in_repository.dart';
-import 'package:one11_group/features/auth/presentation/blocs/sign_in_cubit.dart';
+import 'package:one11_group/features/auth/presentation/blocs/sign_in/sign_in_bloc.dart';
 import 'package:one11_group/features/auth/presentation/screens/sign_in_screen.dart';
 import 'package:one11_group/features/auth/presentation/auth_destination.dart';
 import 'package:one11_group/injection.dart';
@@ -30,19 +30,19 @@ import 'package:one11_group/src/app.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _ControlledSignInRepository implements SignInRepository {
-  final response = Completer<Either<Failure, SessionTokens>>();
+  final response = Completer<Either<Failure, SignInResult>>();
   int calls = 0;
   SignInCredentials? credentials;
 
   @override
-  Future<Either<Failure, SessionTokens>> signIn(SignInCredentials value) {
+  Future<Either<Failure, SignInResult>> signIn(SignInCredentials value) {
     calls++;
     credentials = value;
     return response.future;
   }
 
   @override
-  Future<Either<Failure, SessionTokens>> signInWithUaePass() {
+  Future<Either<Failure, SignInResult>> signInWithUaePass() {
     calls++;
     return response.future;
   }
@@ -82,8 +82,10 @@ void main() {
       await getIt.unregister<SignInRepository>();
       getIt.registerSingleton<SignInRepository>(repository);
     }
-    await getIt<AppSettings>().setLanguage(language);
-    await getIt<AppSettings>().setThemeMode(theme);
+    getIt<SettingsBloc>().add(SettingsLanguageChanged(language));
+    await getIt<SettingsBloc>().stream.first;
+    getIt<SettingsBloc>().add(SettingsThemeChanged(theme));
+    await getIt<SettingsBloc>().stream.first;
     final preview = GlobalKey();
     await tester.pumpWidget(RepaintBoundary(key: preview, child: const App()));
     await tester.pumpAndSettle();
@@ -246,8 +248,18 @@ void main() {
       await tester.tap(submit);
       await tester.pumpAndSettle();
       expect(repository.calls, 0);
-      expect(find.text('This field is required'), findsNWidgets(2));
-      await tester.enterText(phoneField, '12');
+      expect(
+        tester
+            .widget<ElevatedButton>(
+              find.descendant(
+                of: submit,
+                matching: find.byType(ElevatedButton),
+              ),
+            )
+            .onPressed,
+        isNull,
+      );
+      await tester.enterText(phoneField, '');
       await tester.enterText(passwordField, 'existing-password');
       await tester.ensureVisible(submit);
       await tester.pumpAndSettle();
@@ -283,7 +295,7 @@ void main() {
       final credentials = repository.credentials! as PhoneSignInCredentials;
       expect(credentials.callingCode, '+966');
       expect(credentials.nationalNumber, '501234567');
-      expect(getIt<AuthCubit>().state, isNot(AuthStatus.authenticated));
+      expect(getIt<AuthBloc>().state, isNot(AuthStatus.authenticated));
       repository.response.complete(
         const Left(
           ServerFailure(errorCode: ServerErrorCode.serviceUnavailable),
@@ -321,8 +333,15 @@ void main() {
     await tester.tap(submit);
     await tester.pumpAndSettle();
     expect(repository.calls, 0);
-    expect(find.text('Enter a valid email address'), findsOneWidget);
-    await tester.enterText(emailField, ' user@example.com ');
+    expect(
+      tester
+          .widget<ElevatedButton>(
+            find.descendant(of: submit, matching: find.byType(ElevatedButton)),
+          )
+          .onPressed,
+      isNull,
+    );
+    await tester.enterText(emailField, 'user@example.com');
     await tester.ensureVisible(submit);
     await tester.pumpAndSettle();
     await tester.tap(submit);
@@ -379,39 +398,52 @@ void main() {
 
   test('pending repository never creates an authenticated session', () async {
     final storage = TokenStorage(const FlutterSecureStorage());
-    final auth = AuthCubit(storage);
-    final cubit = SignInCubit(PendingSignInRepository(), auth);
-    addTearDown(cubit.close);
+    final auth = AuthBloc(storage: storage);
+    final bloc = SignInBloc(
+      signInRepository: PendingSignInRepository(),
+      session: auth,
+    );
+    addTearDown(bloc.close);
     addTearDown(auth.close);
-    await cubit.signIn(
-      const EmailSignInCredentials(
-        email: 'user@example.com',
-        password: 'password',
+    bloc.add(
+      SignInRequested(
+        const EmailSignInCredentials(
+          email: 'user@example.com',
+          password: 'password',
+        ),
       ),
     );
-    expect(cubit.state.status, RequestStatus.failure);
-    await cubit.signInWithUaePass();
-    expect(cubit.state.status, RequestStatus.failure);
+    await bloc.stream.firstWhere(
+      (s) => s is SignInSuccessful || s is SignInFailure,
+    );
+    expect(bloc.state, isA<SignInFailure>());
+    bloc.add(SignInWithUaePassRequested());
+    await bloc.stream.firstWhere(
+      (s) => s is SignInSuccessful || s is SignInFailure,
+    );
+    expect(bloc.state, isA<SignInFailure>());
     expect(await storage.read(), isNull);
     expect(auth.state, isNot(AuthStatus.authenticated));
   });
 
   test(
-    'future successful repository result is stored by shared AuthCubit',
+    'future successful repository result is stored by shared AuthBloc',
     () async {
       final repository = _ControlledSignInRepository();
       final storage = TokenStorage(const FlutterSecureStorage());
-      final auth = AuthCubit(storage);
-      final cubit = SignInCubit(repository, auth);
-      addTearDown(cubit.close);
+      final auth = AuthBloc(storage: storage);
+      final bloc = SignInBloc(signInRepository: repository, session: auth);
+      addTearDown(bloc.close);
       addTearDown(auth.close);
-      final request = cubit.signInWithUaePass();
+      bloc.add(SignInWithUaePassRequested());
       repository.response.complete(
-        const Right(SessionTokens(accessToken: 'test-only-token')),
+        const Right(
+          SignInAuthenticated(SessionTokens(accessToken: 'test-only-token')),
+        ),
       );
-      await request;
+      await pumpEventQueue();
       expect(auth.state, AuthStatus.authenticated);
-      expect(cubit.state.status, RequestStatus.success);
+      expect(bloc.state, isA<SignInSuccessful>());
       expect((await storage.read())!.accessToken, 'test-only-token');
     },
   );
@@ -419,15 +451,17 @@ void main() {
   test('leaving the screen ignores a late successful response', () async {
     final repository = _ControlledSignInRepository();
     final storage = TokenStorage(const FlutterSecureStorage());
-    final auth = AuthCubit(storage);
-    final cubit = SignInCubit(repository, auth);
+    final auth = AuthBloc(storage: storage);
+    final bloc = SignInBloc(signInRepository: repository, session: auth);
     addTearDown(auth.close);
-    final request = cubit.signInWithUaePass();
-    await cubit.close();
+    bloc.add(SignInWithUaePassRequested());
+    await bloc.close();
     repository.response.complete(
-      const Right(SessionTokens(accessToken: 'test-only-token')),
+      const Right(
+        SignInAuthenticated(SessionTokens(accessToken: 'test-only-token')),
+      ),
     );
-    await request;
+    await pumpEventQueue();
     expect(await storage.read(), isNull);
     expect(auth.state, isNot(AuthStatus.authenticated));
   });
@@ -435,17 +469,19 @@ void main() {
   test('an older sign-in cannot replace a newer session', () async {
     final repository = _ControlledSignInRepository();
     final storage = TokenStorage(const FlutterSecureStorage());
-    final auth = AuthCubit(storage);
-    final cubit = SignInCubit(repository, auth);
-    addTearDown(cubit.close);
+    final auth = AuthBloc(storage: storage);
+    final bloc = SignInBloc(signInRepository: repository, session: auth);
+    addTearDown(bloc.close);
     addTearDown(auth.close);
-    final request = cubit.signInWithUaePass();
+    bloc.add(SignInWithUaePassRequested());
     await auth.signIn(const SessionTokens(accessToken: 'newer-test-session'));
     repository.response.complete(
-      const Right(SessionTokens(accessToken: 'older-test-session')),
+      const Right(
+        SignInAuthenticated(SessionTokens(accessToken: 'older-test-session')),
+      ),
     );
-    await request;
+    await pumpEventQueue();
     expect((await storage.read())!.accessToken, 'newer-test-session');
-    expect(cubit.state.status, RequestStatus.failure);
+    expect(bloc.state, isA<SignInFailure>());
   });
 }

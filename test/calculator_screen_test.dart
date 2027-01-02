@@ -11,7 +11,7 @@ import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/core/presentation/widgets/buttons/base_elevated_button.dart';
 import 'package:one11_group/features/calculator/domain/entities/calculator_programme.dart';
 import 'package:one11_group/features/calculator/domain/repositories/calculator_repository.dart';
-import 'package:one11_group/features/calculator/presentation/blocs/calculator_selection_cubit.dart';
+import 'package:one11_group/features/calculator/presentation/blocs/calculator_selection/calculator_selection_bloc.dart';
 import 'package:one11_group/features/calculator/presentation/screens/calculator_screen.dart';
 import 'package:one11_group/features/calculator/presentation/widgets/calculator_programme_card.dart';
 import 'package:one11_group/injection.dart';
@@ -40,7 +40,7 @@ void main() {
     LanguageEnum language = LanguageEnum.english,
     ThemeMode theme = ThemeMode.light,
     CalculatorFixture? fixture,
-    ValueChanged<CalculatorProgramme>? onContinue,
+    ValueChanged<List<CalculatorProgramme>>? onContinue,
     bool settle = true,
   }) async {
     final repo = fixture ?? CalculatorFixture();
@@ -156,7 +156,7 @@ void main() {
   testWidgets('exact programme selection is handed to the next-step callback', (
     tester,
   ) async {
-    CalculatorProgramme? selected;
+    List<CalculatorProgramme>? selected;
     await open(tester, onContinue: (programme) => selected = programme);
     await reveal(tester, card('antigua-barbuda'));
     await tester.tap(card('antigua-barbuda'));
@@ -167,17 +167,56 @@ void main() {
         )
         .where((c) => c.selected)
         .toList();
-    expect(cards.length, 1);
-    expect(cards.single.programme.id, 'antigua-barbuda');
+    expect(cards.map((c) => c.programme.id), [
+      'st-kitts-nevis',
+      'antigua-barbuda',
+    ]);
     final button = find.byKey(const ValueKey('calculator-continue'));
     await reveal(tester, button);
     await tester.tap(button);
     await tester.pumpAndSettle();
-    expect(selected!.id, 'antigua-barbuda');
-    expect(selected!.currency, 'USD');
-    expect(selected!.minimumInvestment, 230000);
+    expect(selected!.map((p) => p.id), ['st-kitts-nevis', 'antigua-barbuda']);
+    expect(selected!.last.currency, 'USD');
+    expect(selected!.last.minimumInvestment, 230000);
     expect(find.byType(CalculatorScreen), findsOneWidget);
   });
+  testWidgets(
+    'Select all, exclude one, reselect, clear and continue with one programme',
+    (tester) async {
+      List<CalculatorProgramme>? chosen;
+      await open(tester, onContinue: (value) => chosen = value);
+      final all = find.byKey(const ValueKey('calculator-select-all'));
+      final button = find.byKey(const ValueKey('calculator-continue'));
+      bool? checked() => tester.widget<Checkbox>(find.byType(Checkbox)).value;
+      Future<void> tap(Finder target) async {
+        await reveal(tester, target);
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      expect(checked(), isNull);
+      await tap(all);
+      expect(checked(), isTrue);
+      expect(find.text('4 of 4 selected'), findsOneWidget);
+      await tap(card('portugal'));
+      expect(checked(), isNull);
+      await tap(button);
+      expect(chosen!.map((p) => p.id), [
+        'st-kitts-nevis',
+        'antigua-barbuda',
+        'turkiye',
+      ]);
+      await tap(all);
+      expect(checked(), isTrue);
+      await tap(all);
+      expect(checked(), isFalse);
+      await reveal(tester, button);
+      expect(tester.widget<BaseElevatedButton>(button).onPressed, isNull);
+      await tap(card('antigua-barbuda'));
+      await tap(button);
+      expect(chosen!.single.id, 'antigua-barbuda');
+    },
+  );
   testWidgets('no default means Continue stays disabled until a selection', (
     tester,
   ) async {
@@ -224,18 +263,19 @@ void main() {
     await reveal(tester, card('portugal'));
     await tester.tap(card('portugal'));
     await tester.pumpAndSettle();
-    final cubit = tester
+    final bloc = tester
         .element(find.byType(CalculatorProgrammeCard).first)
-        .read<CalculatorSelectionCubit>();
-    cubit.select('not-in-catalogue');
-    expect(cubit.state.data!.selectedId, 'portugal');
-    await cubit.load();
+        .read<CalculatorSelectionBloc>();
+    bloc.add(CalculatorProgrammeSelected('not-in-catalogue'));
+    await tester.pump();
+    expect(bloc.state.data!.selectedIds, {'st-kitts-nevis', 'portugal'});
+    bloc.add(CalculatorSelectionRequested());
     await tester.pumpAndSettle();
-    expect(cubit.state.data!.selectedId, 'portugal');
+    expect(bloc.state.data!.selectedIds, {'st-kitts-nevis', 'portugal'});
     repo.failure = const ServerFailure(errorCode: ServerErrorCode.timeout);
-    await cubit.load();
+    bloc.add(CalculatorSelectionRequested());
     await tester.pumpAndSettle();
-    expect(cubit.state.data!.selectedId, 'portugal');
+    expect(bloc.state.data!.selectedIds, {'st-kitts-nevis', 'portugal'});
     expect(find.byType(SnackBar), findsOneWidget);
   });
   testWidgets('returning Back ignores a late catalogue response', (

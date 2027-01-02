@@ -4,25 +4,37 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
-import 'package:one11_group/core/data/utils/app_settings.dart';
+import 'package:one11_group/features/settings/presentation/blocs/settings/settings_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/injection.dart';
-import 'fixtures/fixture_app.dart';
+import 'package:one11_group/src/app.dart';
+import 'fixtures/catalogue_design_fixtures.dart';
+import 'fixtures/home_reference_fixture.dart';
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets('Calculator estimate end-to-end, Back, restart and close', (
     tester,
   ) async {
-    await startFixtureApp();
-    final settings = getIt<AppSettings>();
+    await configureInjection('dev');
+    addTearDown(resetInjection);
+    final fixture = await HomeReferenceFixture.install(authenticated: false);
+    addTearDown(fixture.close);
+    await installCatalogueDesignFixtures();
+    runApp(const App());
+    await tester.pumpAndSettle();
+    final settings = getIt<SettingsBloc>();
     final language = settings.language, theme = settings.themeMode;
     addTearDown(() async {
-      await settings.setLanguage(language);
-      await settings.setThemeMode(theme);
+      settings.add(SettingsLanguageChanged(language));
+      await settings.stream.first;
+      settings.add(SettingsThemeChanged(theme));
+      await settings.stream.first;
     });
-    await settings.setLanguage(LanguageEnum.english);
-    await settings.setThemeMode(ThemeMode.light);
+    settings.add(SettingsLanguageChanged(LanguageEnum.english));
+    await settings.stream.first;
+    settings.add(SettingsThemeChanged(ThemeMode.light));
+    await settings.stream.first;
     unawaited(
       getIt<AppRouter>().replaceAll([const HomeRoute(), CalculatorRoute()]),
     );
@@ -39,6 +51,8 @@ void main() {
       await Scrollable.ensureVisible(tester.element(button));
       await tester.pumpAndSettle();
       await tester.tap(button);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
     }
 
@@ -90,12 +104,16 @@ void main() {
     await tapVisible('family-parent-minus');
     await tapVisible('calculator-continue');
     expect(find.text(r'$372,500'), findsOneWidget);
-    await settings.setLanguage(LanguageEnum.arabic);
-    await settings.setThemeMode(ThemeMode.dark);
+    settings.add(SettingsLanguageChanged(LanguageEnum.arabic));
+    await settings.stream.first;
+    settings.add(SettingsThemeChanged(ThemeMode.dark));
+    await settings.stream.first;
     await tester.pumpAndSettle();
     await binding.takeScreenshot('calculator-result-$platform-ar-dark');
-    await settings.setLanguage(LanguageEnum.english);
-    await settings.setThemeMode(ThemeMode.light);
+    settings.add(SettingsLanguageChanged(LanguageEnum.english));
+    await settings.stream.first;
+    settings.add(SettingsThemeChanged(ThemeMode.light));
+    await settings.stream.first;
     await tester.pumpAndSettle();
     await tapVisible('calculator-result-back');
     await tapVisible('family-parent-plus');

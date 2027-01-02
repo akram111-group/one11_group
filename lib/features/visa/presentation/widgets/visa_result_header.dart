@@ -4,6 +4,7 @@ import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
+import '../../domain/entities/visa_selection.dart';
 import 'visa_styles.dart';
 
 class VisaResultHeader extends StatelessWidget {
@@ -63,48 +64,52 @@ class VisaResultHeader extends StatelessWidget {
               ),
             ),
           ),
-          Builder(
-            builder: (anchor) => Semantics(
-              button: true,
-              enabled: onShare != null,
-              excludeSemantics: true,
-              label: context.l10n.visa_share,
-              onTap: onShare == null ? null : () => onShare!(anchor),
-              child: InkWell(
-                key: const ValueKey('visa-share'),
+          Flexible(
+            child: Builder(
+              builder: (anchor) => Semantics(
+                button: true,
+                enabled: onShare != null,
+                excludeSemantics: true,
+                label: context.l10n.visa_share,
                 onTap: onShare == null ? null : () => onShare!(anchor),
-                borderRadius: BorderRadius.circular(999.0.r),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 4.0.wMin),
-                    child: Center(
-                      widthFactor: 1,
-                      heightFactor: 1,
-                      child: Container(
-                        decoration: decoration(),
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 15.0.wMin,
-                          vertical: 9.0.hMax,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            VisaStyles.icon(
-                              context,
-                              Assets.icons.svg.visa.share,
-                              size: 14,
-                              color: context.colors.onSurface,
-                            ),
-                            SizedBox(width: 6.0.wMin),
-                            Text(
-                              context.l10n.visa_share,
-                              style: VisaStyles.text(
+                child: InkWell(
+                  key: const ValueKey('visa-share'),
+                  onTap: onShare == null ? null : () => onShare!(anchor),
+                  borderRadius: BorderRadius.circular(999.0.r),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 4.0.wMin),
+                      child: Center(
+                        widthFactor: 1,
+                        heightFactor: 1,
+                        child: Container(
+                          decoration: decoration(),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 14.0.wMin,
+                            vertical: 8.0.hMax,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              VisaStyles.icon(
                                 context,
-                                AppTypography.visaShare,
+                                Assets.icons.svg.visa.share,
+                                size: 14,
+                                color: context.colors.onSurface,
                               ),
-                            ),
-                          ],
+                              SizedBox(width: 6.0.wMin),
+                              Flexible(
+                                child: Text(
+                                  context.l10n.visa_share,
+                                  style: VisaStyles.text(
+                                    context,
+                                    AppTypography.visaShare,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -113,6 +118,58 @@ class VisaResultHeader extends StatelessWidget {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class VisaRouteSummary extends StatelessWidget {
+  const VisaRouteSummary({
+    required this.request,
+    this.centered = false,
+    super.key,
+  });
+  final VisaCheckRequest request;
+  final bool centered;
+
+  @override
+  Widget build(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final color = centered
+        ? context.colors.secondaryText
+        : VisaStyles.resultMuted(context);
+    final style = VisaStyles.text(
+      context,
+      AppTypography.visaRouteLabel,
+      color: color,
+    );
+    Widget country(VisaCountry country) => Text(
+      '${country.flag} ${country.label(rtl)}',
+      style: style,
+      textAlign: centered ? TextAlign.center : TextAlign.start,
+    );
+    return Semantics(
+      excludeSemantics: true,
+      label: context.l10n.visa_route_summary(
+        request.passport.label(rtl),
+        request.destination.label(rtl),
+      ),
+      child: Wrap(
+        alignment: centered ? WrapAlignment.center : WrapAlignment.start,
+        spacing: 8.0.wMin,
+        runSpacing: 4.0.hMax,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          country(request.passport),
+          VisaStyles.icon(
+            context,
+            Assets.icons.svg.visa.flight,
+            color: color,
+            size: 13,
+            directional: true,
+          ),
+          country(request.destination),
         ],
       ),
     );

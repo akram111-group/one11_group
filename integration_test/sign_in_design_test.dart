@@ -4,12 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
-import 'package:one11_group/core/data/utils/app_settings.dart';
+import 'package:one11_group/features/settings/presentation/blocs/settings/settings_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/core/presentation/routes/navigation_service.dart';
 import 'package:one11_group/features/auth/presentation/screens/sign_in_screen.dart';
 import 'package:one11_group/injection.dart';
 import 'package:one11_group/main.dart' as application;
+import 'fixtures/sign_in_fixture.dart';
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -19,15 +20,20 @@ void main() {
   ) async {
     await application.main();
     await tester.pumpAndSettle();
-    final settings = getIt<AppSettings>();
+    await SignInFixture.install();
+    final settings = getIt<SettingsBloc>();
     final originalLanguage = settings.language;
     final originalTheme = settings.themeMode;
     addTearDown(() async {
-      await settings.setLanguage(originalLanguage);
-      await settings.setThemeMode(originalTheme);
+      settings.add(SettingsLanguageChanged(originalLanguage));
+      await settings.stream.first;
+      settings.add(SettingsThemeChanged(originalTheme));
+      await settings.stream.first;
     });
-    await settings.setLanguage(LanguageEnum.english);
-    await settings.setThemeMode(ThemeMode.light);
+    settings.add(SettingsLanguageChanged(LanguageEnum.english));
+    await settings.stream.first;
+    settings.add(SettingsThemeChanged(ThemeMode.light));
+    await settings.stream.first;
     unawaited(getIt<AppRouter>().push(SignInRoute()));
     await tester.pumpAndSettle();
     expect(find.byType(SignInScreen), findsOneWidget);
@@ -69,8 +75,10 @@ void main() {
     getIt<NavigationService>().messengerKey.currentState?.clearSnackBars();
     await tester.pumpAndSettle();
     await getIt<AppRouter>().maybePop();
-    await settings.setLanguage(LanguageEnum.arabic);
-    await settings.setThemeMode(ThemeMode.dark);
+    settings.add(SettingsLanguageChanged(LanguageEnum.arabic));
+    await settings.stream.first;
+    settings.add(SettingsThemeChanged(ThemeMode.dark));
+    await settings.stream.first;
     unawaited(getIt<AppRouter>().push(SignInRoute()));
     await tester.pumpAndSettle();
     expect(find.text('تسجيل الدخول'), findsNWidgets(2));

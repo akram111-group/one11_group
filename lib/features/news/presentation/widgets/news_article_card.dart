@@ -1,6 +1,6 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../../core/presentation/widgets/based_custom_network_image_widget.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
@@ -37,7 +37,7 @@ class NewsArticleCard extends StatelessWidget {
           article.featured
               ? AppTypography.newsFeaturedMetadata
               : AppTypography.newsMetadata,
-          color: context.colors.accountSupportingText,
+          color: NewsStyles.muted(context),
         ),
       );
       final heading = Text(
@@ -50,7 +50,7 @@ class NewsArticleCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12.0.r),
         child: SizedBox.square(
           dimension: 84.0.wMin,
-          child: NewsArticleImage(article: article),
+          child: NewsArticleImage(article: article, thumbnailSize: 84.0.wMin),
         ),
       );
       return Semantics(
@@ -93,7 +93,7 @@ class NewsArticleCard extends StatelessWidget {
                                 style: NewsStyles.text(
                                   context,
                                   AppTypography.newsSummary,
-                                  color: context.colors.accountSupportingText,
+                                  color: NewsStyles.muted(context),
                                 ),
                               ),
                             ],
@@ -155,16 +155,16 @@ class NewsArticleCard extends StatelessWidget {
 }
 
 class NewsArticleImage extends StatelessWidget {
-  const NewsArticleImage({required this.article, super.key});
+  const NewsArticleImage({
+    required this.article,
+    this.thumbnailSize,
+    super.key,
+  });
+  final double? thumbnailSize;
   final NewsArticle article;
   @override
-  Widget build(BuildContext context) => Image(
-    image: article.image.scheme == 'asset'
-        ? AssetImage(article.image.path)
-        : CachedNetworkImageProvider(article.image.toString()) as ImageProvider,
-    fit: BoxFit.cover,
-    excludeFromSemantics: true,
-    errorBuilder: (_, error, stack) => ColoredBox(
+  Widget build(BuildContext context) {
+    Widget fallback() => ColoredBox(
       color: context.colors.accountCardSurface,
       child: Center(
         child: Icon(
@@ -172,6 +172,23 @@ class NewsArticleImage extends StatelessWidget {
           color: context.colors.accountSupportingText,
         ),
       ),
-    ),
-  );
+    );
+    final uri = article.image;
+    if (uri == null) return fallback();
+    if (uri.scheme == 'asset') {
+      return Image.asset(
+        uri.path,
+        fit: BoxFit.cover,
+        excludeFromSemantics: true,
+        errorBuilder: (_, _, _) => fallback(),
+      );
+    }
+    return BaseNetworkImage(
+      url: uri.toString(),
+      thumbnail: thumbnailSize != null,
+      width: thumbnailSize,
+      height: thumbnailSize,
+      errorBuilder: (_) => fallback(),
+    );
+  }
 }

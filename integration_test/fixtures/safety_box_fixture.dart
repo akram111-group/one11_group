@@ -3,7 +3,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/features/safety_box/domain/entities/safety_box_pin_status.dart';
 import 'package:one11_group/features/safety_box/domain/repositories/safety_box_repository.dart';
 import 'package:one11_group/injection.dart';
@@ -15,10 +15,10 @@ class SafetyBoxFixture implements SafetyBoxRepository {
   int requests = 0;
 
   static Future<SafetyBoxFixture> install() async {
-    await getIt.unregister<AuthCubit>();
-    getIt.registerSingleton<AuthCubit>(
-      AuthCubit(_MemoryTokenStorage()),
-      dispose: (cubit) => cubit.close(),
+    await getIt.unregister<AuthBloc>();
+    getIt.registerSingleton<AuthBloc>(
+      AuthBloc(storage: _MemoryTokenStorage()),
+      dispose: (bloc) => bloc.close(),
     );
     await getIt.unregister<SafetyBoxRepository>();
     final fixture = SafetyBoxFixture();
@@ -26,7 +26,7 @@ class SafetyBoxFixture implements SafetyBoxRepository {
     return fixture;
   }
 
-  Future<void> signIn() => getIt<AuthCubit>().signIn(
+  Future<void> signIn() => getIt<AuthBloc>().signIn(
     const SessionTokens(accessToken: 'integration-test-only'),
   );
 

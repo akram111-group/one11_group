@@ -11,7 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/core/presentation/widgets/base_error_widget.dart';
 import 'package:one11_group/core/presentation/widgets/buttons/base_elevated_button.dart';
@@ -76,7 +76,7 @@ void main() {
         await getIt.unregister<AccountRepository>();
         getIt.registerSingleton<AccountRepository>(fixture);
         if (!guest) {
-          await getIt<AuthCubit>().signIn(
+          await getIt<AuthBloc>().signIn(
             const SessionTokens(accessToken: 'details-widget-test'),
           );
         }
@@ -115,6 +115,62 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets(
+    'Personal details opens the shared deletion sheet and cancels without leaving the form',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(393, 852);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final (preview, _) = await open(tester);
+      final delete = find.byKey(const ValueKey('details-delete-account'));
+      await reveal(tester, delete);
+      await tester.tap(delete);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.byKey(const ValueKey('account-confirm-delete')),
+            )
+            .onPressed,
+        isNull,
+      );
+      Future<void> captureSheet(String name) async {
+        if (!const bool.fromEnvironment('SAVE_DETAILS_PREVIEWS')) return;
+        await tester.runAsync(() async {
+          final boundary =
+              preview.currentContext!.findRenderObject()!
+                  as RenderRepaintBoundary;
+          final image = await boundary.toImage();
+          final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+          final file = File('tmp/personal-details-review/$name.png');
+          await file.parent.create(recursive: true);
+          await file.writeAsBytes(bytes!.buffer.asUint8List());
+          image.dispose();
+        });
+      }
+
+      await captureSheet('delete');
+      await tester.tap(find.byKey(const ValueKey('account-delete-consent')));
+      await tester.pumpAndSettle();
+      final yes = tester.widget<FilledButton>(
+        find.byKey(const ValueKey('account-confirm-delete')),
+      );
+      expect(yes.onPressed, isNotNull);
+      expect(yes.style!.backgroundColor!.resolve({}), const Color(0xFFE5484D));
+      expect(yes.style!.foregroundColor!.resolve({}), Colors.white);
+      final close = tester.widget<TextButton>(
+        find.byKey(const ValueKey('account-delete-cancel')),
+      );
+      expect(close.style!.side!.resolve({})!.color, const Color(0xFFD9D9DB));
+      await captureSheet('delete-confirmed');
+      await tester.tap(find.byKey(const ValueKey('account-delete-cancel')));
+      await tester.pumpAndSettle();
+      expect(delete, findsOneWidget);
+      expect(preview.currentContext, isNotNull);
+      expect(getIt<AuthBloc>().state, AuthStatus.authenticated);
+    },
+  );
   Future<void> save(WidgetTester tester) async {
     if (find.byType(SnackBar).evaluate().isNotEmpty) {
       await tester.pump(const Duration(seconds: 6));
@@ -346,4 +402,23 @@ void main() {
       expect(result.$2.lastPhoto!.name, 'avatar.jpg');
     },
   );
+  testWidgets('profile server validation maps to email and clears on edit', (
+    tester,
+  ) async {
+    final result = await open(tester);
+    result.$2.saveDetailsFailure = const ServerFailure(
+      errorCode: ServerErrorCode.wrongInput,
+      statusCode: 422,
+      fieldErrors: {
+        'email': ['Email is already used.'],
+      },
+    );
+    await save(tester);
+    expect(find.text('Email is already used.'), findsOneWidget);
+    result.$2.saveDetailsFailure = null;
+    await tester.enterText(field('details-email'), 'new@example.com');
+    await save(tester);
+    expect(result.$2.lastSaved!.email, 'new@example.com');
+    expect(find.byType(PersonalDetailsScreen), findsNothing);
+  });
 }

@@ -1,0 +1,21 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.mutanttech.one11group.dev",
+      "sha256_cert_fingerprints": [
+        "1D:8C:48:23:78:F1:C2:A9:10:FA:AE:E6:DE:BF:DD:AA:72:8E:0F:4E:1B:DF:9A:F0:7E:8B:C0:13:65:52:F8:6C"
+      ]
+    },
+    "relation_extensions": {
+      "delegate_permission/common.handle_all_urls": {
+        "dynamic_app_link_components": [
+          { "/": "/portal/profile/", "?": { "token": "?*" } },
+          { "/": "/portal/profile", "?": { "token": "?*" } },
+          { "/": "*", "exclude": true }
+        ]
+      }
+    }
+  }
+]

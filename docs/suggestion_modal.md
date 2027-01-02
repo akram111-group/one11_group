@@ -1,6 +1,6 @@
 # Share a suggestion
 
-Source: [Figma 41:8841](https://www.figma.com/design/6P42Tv6IjXyov7F36NPMnS/111-Group-App-UI-Improvement?node-id=41-8841).
+[Updated Figma frame 1106:990](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/?node-id=1106-990)
 
 Home's Suggestion action and Account's Share a suggestion row open the same
 public sheet for guests and signed-in users. Existing Home visuals and the
@@ -10,7 +10,7 @@ The modal uses BaseSheet's root navigator, 50% backdrop, 28-unit top radius,
 safe area, scroll view and keyboard inset. Normalized geometry is 24-unit page
 insets, 4×40 drag handle, 80-unit icon circle with 44-unit original idea SVG,
 21-unit title, 14-unit supporting text, 56-unit fields, 12-unit form gaps,
-72-unit two-line suggestion field and 56-unit yellow action. Close has a
+75-unit two-line suggestion field and 56-unit yellow action. Close has a
 36-unit visual circle within a minimum 48-unit target. The total bottom inset
 is at least the device safe area, aiming for 36 normalized units. Wide sheets
 cap at the shared 600-unit width. English/Arabic, light/dark and enlarged text
@@ -23,8 +23,8 @@ when supplied, it accepts a leading plus and common spaces/brackets/hyphens with
 7–15 digits. All values are trimmed before validation and submission; an empty
 mobile becomes null. Contact details start blank rather than using sample data.
 SuggestionRepository.send receives the immutable Suggestion entity and returns
-Either<Failure, Unit>. PendingSuggestionRepository reports unavailable until the
-API contract is supplied. No message is sent or stored locally as a replacement.
+Either<Failure, Unit>. The production repository uses the [public suggestion API](backend_suggestion.md).
+The offline preview alone uses PendingSuggestionRepository.
 
 The sheet disables fields and blocks duplicate submits while sending. A failure
 appears inline and preserves input. A successful repository response closes the
@@ -42,27 +42,18 @@ URLs are used at runtime.
 
 | Asset | Figma layer | Original bounds | Normalized slot |
 | --- | --- | --- | --- |
-| idea | 41:8798 | 41.0734² | 44 |
-| person | 41:8812 | 18.6697² | 20 |
-| email | 41:8817 | 18.6697² | 20 |
-| phone | 41:8822 | 18.6697² | 20 |
-| send | 41:8832 | 16.8027² | 18 |
-| close | 41:8794 | 14.9358² | 16 |
+| idea | 1106:1184 | 41.0734² | 44 |
+| person | 1106:1193 | 18.6697² | 20 |
+| email | 1106:1199 | 18.6697² | 20 |
+| phone | 1106:1205 | 18.6697² | 20 |
+| send | 1106:1216 | 16.8027² | 18 |
+| close | 1106:1219 | 14.9358² | 16 |
 
 ## Verification
 
-The full host suite passes 698 tests, including 66 suggestion checks. Modal
-layouts cover five viewport sizes (280×653, 320×568, 393×852, 568×320 and
-768×1024), English/Arabic, light/dark and 1×/2×/3× text. Behavior checks cover
-required fields, invalid contacts, trimmed submission, optional mobile, inline
-failure/retry, duplicate submits, dismissal with a pending response, guest Account
-entry and keyboard clearance. Analyzer is clean.
-
-Native iPhone 16 Pro / iOS 18.6 checks pass for opening from Home, original asset
-rendering, form entry, isolated submission, success acknowledgement, Arabic/dark
-rendering and close. Captures: output/screenshots/suggestion-ios-{en,ar-dark}.png.
-The Android dev debug APK builds. Android device visuals and the production send
-endpoint remain unverified.
-
-To review without sending messages, run integration_test/suggestion_preview.dart;
-this target keeps PendingSuggestionRepository so Send reports the missing API.
+The iPhone 16 Pro test opens the sheet from Home, checks the public POST
+with an in-memory HTTP adapter and verifies success. It also checks Arabic
+number input and closing without sending. RTL layouts keep the contact icons
+on the right while phone numbers and addresses retain left-to-right order.
+The Mutant OPTIONS response permits POST. No new live suggestion was sent.
+See output/screenshots/suggestion-ios-{en,ar-dark}.png.

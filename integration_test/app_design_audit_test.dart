@@ -28,6 +28,14 @@ import 'payments_design_test.dart' as audit_22;
 import 'appointments_design_test.dart' as audit_23;
 import 'citizenship_design_test.dart' as audit_24;
 import 'real_estate_design_test.dart' as audit_25;
+import 'sign_in_backend_test.dart' as audit_26;
+import 'password_recovery_backend_test.dart' as audit_27;
+import 'account_security_backend_test.dart' as audit_28;
+import 'support_backend_test.dart' as audit_29;
+import 'account_deletion_backend_test.dart' as audit_30;
+import 'biometric_backend_test.dart' as audit_31;
+import 'home_backend_test.dart' as audit_32;
+import 'home_reference_backend_test.dart' as audit_33;
 
 /// Force cached asset layers to repaint in native integration captures.
 class AppDesignAuditBinding extends IntegrationTestWidgetsFlutterBinding {
@@ -46,6 +54,14 @@ class AppDesignAuditBinding extends IntegrationTestWidgetsFlutterBinding {
     String name, [
     Map<String, Object?>? args,
   ]) async {
+    // Functional sweeps can omit PNGs to keep the final driver RPC small.
+    // Visual audits retain screenshot capture by default.
+    if (!const bool.fromEnvironment(
+      'AUDIT_CAPTURE_SCREENSHOTS',
+      defaultValue: true,
+    )) {
+      return const [];
+    }
     if (Platform.isAndroid) {
       await convertFlutterSurfaceToImage();
     }
@@ -60,6 +76,51 @@ void main() {
   tearDown(() async {
     await resetInjection();
   });
+  if (const bool.fromEnvironment('AUDIT_HOME_REFERENCE_ONLY')) {
+    group('Home reference integration', audit_33.main);
+    return;
+  }
+  if (const bool.fromEnvironment('AUDIT_HOME_BACKEND_ONLY')) {
+    group('Home public API', audit_32.main);
+    return;
+  }
+  if (const bool.fromEnvironment('AUDIT_BIOMETRIC_ONLY')) {
+    group('biometric sign-in', audit_31.main);
+    return;
+  }
+  if (const bool.fromEnvironment('AUDIT_ACCOUNT_DELETION_ONLY')) {
+    group('own-account deletion', audit_30.main);
+    return;
+  }
+  if (const bool.fromEnvironment('AUDIT_TICKETS_ONLY')) {
+    group('support UI', audit_12.main);
+    group('client ticket API', audit_29.main);
+    return;
+  }
+  if (const bool.fromEnvironment('AUDIT_SECURITY_UI_ONLY')) {
+    group('account security', audit_28.main);
+    return;
+  }
+  if (const bool.fromEnvironment('AUDIT_SECURITY_ONLY')) {
+    group('account security', audit_28.main);
+    group('backend sign in', audit_26.main);
+    group('recovery', audit_27.main);
+    return;
+  }
+  if (const bool.fromEnvironment('AUDIT_AUTH_PROFILE_ONLY')) {
+    group('sign in', audit_1.main);
+    group('create account', audit_2.main);
+    group('account', audit_6.main);
+    group('personal details', audit_7.main);
+    group('safety box pin', audit_8.main);
+    group('safety box', audit_9.main);
+    group('community', audit_11.main);
+    group('visa', audit_17.main);
+    group('backend sign in', audit_26.main);
+    group('recovery', audit_27.main);
+    group('account security', audit_28.main);
+    return;
+  }
   if (const bool.fromEnvironment('AUDIT_VISUAL_POLISH_ONLY')) {
     group('sign in', audit_1.main);
     group('services', audit_5.main);
@@ -69,6 +130,10 @@ void main() {
   }
   if (const bool.fromEnvironment('AUDIT_HOME_ONLY')) {
     group('home', audit_4.main);
+    return;
+  }
+  if (const bool.fromEnvironment('AUDIT_LOGIN_ONLY')) {
+    group('backend sign in', audit_26.main);
     return;
   }
   if (const bool.fromEnvironment('AUDIT_CALCULATOR_ONLY')) {
@@ -86,6 +151,9 @@ void main() {
   group('sign in', audit_1.main);
   group('create account', audit_2.main);
   group('uae pass sign up', audit_3.main);
+  group('backend sign in', audit_26.main);
+  group('recovery', audit_27.main);
+  group('account security', audit_28.main);
   if (const bool.fromEnvironment('AUDIT_AUTH_ONLY')) return;
   group('home', audit_4.main);
   group('services', audit_5.main);

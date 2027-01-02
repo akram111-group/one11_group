@@ -50,18 +50,18 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyClOpYskGAkUH27BY63hJNOBS1K-w9YIgA',
-    appId: '1:503631575209:android:d09c7797d1b8b9942cd1b8',
-    messagingSenderId: '503631575209',
-    projectId: 'divine-tempo-442206-d6',
-    storageBucket: 'divine-tempo-442206-d6.firebasestorage.app',
+    apiKey: 'AIzaSyBJMzIw1PceH7fCR_7pwwFwuOMxUSYXUQU',
+    appId: '1:1008179026250:android:5fc79cf35bd66d7ada49b3',
+    messagingSenderId: '1008179026250',
+    projectId: 'group-bd58e',
+    storageBucket: 'group-bd58e.firebasestorage.app',
   );
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyAvSm78-mAh3QdiouSHyst3Y8fpAyFzGwo',
-    appId: '1:503631575209:ios:3eec1d09a71061112cd1b8',
-    messagingSenderId: '503631575209',
-    projectId: 'divine-tempo-442206-d6',
-    storageBucket: 'divine-tempo-442206-d6.firebasestorage.app',
+    apiKey: 'AIzaSyDcXmC53uoJSB-E3mrOp_BcAAXugUTNDd8',
+    appId: '1:1008179026250:ios:6f007c6b590cb32bda49b3',
+    messagingSenderId: '1008179026250',
+    projectId: 'group-bd58e',
+    storageBucket: 'group-bd58e.firebasestorage.app',
     iosBundleId: 'com.mutanttech.one11group.dev',
   );
 }

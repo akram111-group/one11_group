@@ -4,13 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
-import 'package:one11_group/core/data/utils/app_settings.dart';
+import 'package:one11_group/features/settings/presentation/blocs/settings/settings_bloc.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
 import 'package:one11_group/core/presentation/widgets/base_error_widget.dart';
 import 'package:one11_group/features/safety_box/domain/entities/safety_box_pin_status.dart';
 import 'fixtures/account_fixture.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/features/safety_box/presentation/widgets/safety_box_sheet.dart';
 import 'package:one11_group/injection.dart';
 import 'fixtures/fixture_app.dart';
@@ -24,15 +24,19 @@ void main() {
       final fixture = await startFixtureApp();
       await AccountDesignFixture.install(pinStatus: SafetyBoxPinStatus.notSet);
       await tester.pumpAndSettle();
-      final settings = getIt<AppSettings>();
+      final settings = getIt<SettingsBloc>();
       final language = settings.language;
       final theme = settings.themeMode;
       addTearDown(() async {
-        await settings.setLanguage(language);
-        await settings.setThemeMode(theme);
+        settings.add(SettingsLanguageChanged(language));
+        await settings.stream.first;
+        settings.add(SettingsThemeChanged(theme));
+        await settings.stream.first;
       });
-      await settings.setLanguage(LanguageEnum.english);
-      await settings.setThemeMode(ThemeMode.light);
+      settings.add(SettingsLanguageChanged(LanguageEnum.english));
+      await settings.stream.first;
+      settings.add(SettingsThemeChanged(ThemeMode.light));
+      await settings.stream.first;
       final router = getIt<AppRouter>();
       unawaited(router.push(const HomeRoute()));
       await tester.pumpAndSettle();
@@ -68,50 +72,40 @@ void main() {
       }
       expect(fixture.requests, 0);
       await fixture.signIn();
-      await open();
-      expect(
-        find.byKey(const ValueKey('safety-box-pin-required')),
-        findsOneWidget,
-      );
-      expect(find.byKey(const ValueKey('safety-box-sign-in')), findsNothing);
-      await binding.takeScreenshot('safety-box-$platform-pin-required');
-      await tester.tap(find.byKey(const ValueKey('safety-box-go-to-account')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('account-screen')), findsOneWidget);
-      await binding.takeScreenshot('safety-box-$platform-account');
-      await tester.tap(find.byKey(const ValueKey('home-nav-home')));
+      Future<void> openVault() async {
+        await tester.tap(find.byKey(const ValueKey('home-safety-box')));
+        await tester.pumpAndSettle();
+        expect(find.byType(SafetyBoxSheet), findsNothing);
+        expect(router.current.name, SaveBoxRoute.name);
+      }
+
+      await openVault();
+      expect(find.byKey(const ValueKey('pin-new')), findsOneWidget);
+      await binding.takeScreenshot('safety-box-$platform-pin-setup');
+      await router.maybePopTop();
       await tester.pumpAndSettle();
       fixture.failure = const ServerFailure(errorCode: ServerErrorCode.timeout);
-      await open();
+      await openVault();
       expect(find.byType(BaseErrorWidget), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('safety-box-pin-required')),
-        findsNothing,
-      );
+      expect(find.byKey(const ValueKey('pin-new')), findsNothing);
       fixture.failure = null;
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('safety-box-pin-required')),
-        findsOneWidget,
-      );
-      await tester.tap(find.byKey(const ValueKey('safety-box-close')));
+      expect(find.byKey(const ValueKey('pin-new')), findsOneWidget);
+      await router.maybePopTop();
       await tester.pumpAndSettle();
       fixture.status = SafetyBoxPinStatus.configured;
-      await open();
-      expect(
-        find.byKey(const ValueKey('safety-box-pin-required')),
-        findsNothing,
-      );
-      expect(
-        find.byKey(const ValueKey('safety-box-go-to-account')),
-        findsNothing,
-      );
-      await tester.tap(find.byKey(const ValueKey('safety-box-close')));
+      await openVault();
+      expect(find.byKey(const ValueKey('save-box-pin')), findsOneWidget);
+      expect(find.byKey(const ValueKey('save-box-upload')), findsNothing);
+      await binding.takeScreenshot('safety-box-$platform-pin-entry');
+      await router.maybePopTop();
       await tester.pumpAndSettle();
-      await getIt<AuthCubit>().signOut();
-      await settings.setThemeMode(ThemeMode.dark);
-      await settings.setLanguage(LanguageEnum.arabic);
+      await getIt<AuthBloc>().signOut();
+      settings.add(SettingsThemeChanged(ThemeMode.dark));
+      await settings.stream.first;
+      settings.add(SettingsLanguageChanged(LanguageEnum.arabic));
+      await settings.stream.first;
       await tester.pumpAndSettle();
       await open();
       expect(

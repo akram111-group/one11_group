@@ -1,7 +1,24 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/presentation/routes/navigation_service.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
+import '../../../../core/utils/launcher_utils.dart';
+import '../../../../injection.dart';
+
+Future<void> openAuthPrivacyPolicy(BuildContext context) async {
+  final uri = Uri.https('app.111group.ae', '/privacy-policy');
+  try {
+    if (await getIt<LauncherUtils>().openWebsite(uri)) return;
+  } on Exception {
+    // The device may not have a browser available.
+  }
+  if (context.mounted) {
+    getIt<NavigationService>().showMessage(
+      context.l10n.page_unavailable_message,
+    );
+  }
+}
 
 /// Independent link semantics work both in a footer and beside a checkbox.
 class AuthLegalText extends StatefulWidget {

@@ -1,29 +1,41 @@
 # Guest Home screen
 
-## Current design refinements
+## Current backend integration
 
-The user's subsequent design notes supersede the original frame for navigation,
-hero spacing, shortcut treatment, surfaces and shadows. This version deliberately
-goes beyond a literal Figma reproduction:
+Production uses `GET services?quick_access=1&limit=4` and debounced paginated
+`GET services?search=...&limit=10&page=...`. Guests stay public; unlocked signed-in
+sessions may attach a bearer token for assigned services. The API supplies the
+service list, order, localized names and images. Quick Access and search use
+`mobile_image` first, then `image`. Each illustration fits above the text.
+Missing or failed images use a neutral placeholder.
+The hero retains the original static
+12 programmes, 40+ countries and 15 years of experience pending confirmation.
+Hero Sign in is guest-only. Join/Open community uses authenticated
+membership data and opens the join form or community browser. Calendar/Support
+use the backend's screen-role lists. See [backend_home.md](backend_home.md).
 
-- One integrated bar contains Home, Services, Applications, Appointments and
-  Account. All tabs use 24-unit icons, 11-unit labels and the same icon/label gap.
-  Longer labels receive slightly more width to avoid awkward word breaks; common
-  measured label heights keep the icons aligned at larger text sizes. Selection
-  uses a quiet gold tint and stronger foreground/weight in both themes.
-- The bar uses the same page inset as search/headings/cards, a subtle 5% shadow,
-  and the native bottom inset plus eight units of breathing room. Content padding
-  still follows its actual measured height.
-- Header-to-headline spacing drops from 64 to 24 responsive units; the hero
-  remains content-driven so larger text can grow naturally.
-- Five shortcuts share one neutral 56-unit tile style, 28-unit monochrome icons
-  and eight-unit label spacing. Decorative shapes and alternating gold tiles
-  have been removed.
-- Home-specific semantic colors separate page, card and field surfaces without
-  changing auth colors. Supporting text has stronger contrast; service subtitles
-  are larger. Card shadows are removed, and secondary actions/community surfaces
-  are neutral or softly tinted. Gold primarily emphasizes the main action and
-  selection rather than large competing blocks.
+## Current design
+
+[Home frame 1106:6668](https://www.figma.com/design/20sYF89oxcnwc0W9bFrNEw/?node-id=1106-6668)
+defines the hero, shortcuts and Quick Access cards. The app retains inline
+search, the membership banner below the grid and the existing bottom navigation.
+
+- The floating bar follows Home `46:10215` and Applications `65:28469`.
+  Services stays in the center with its 44-unit gold circle, 32-unit icon and
+  label. The other four tabs use 24-unit icons and 10-unit labels. A press
+  moves the light gray pill around the icon and label together. Canceling
+  restores the selected tab. The dark theme uses its own surface colors.
+- At 393 × 852 the bar is 68 units high, inset 16 units horizontally and
+  at least 28 units from the bottom, respecting the device safe area.
+  A 1-unit translucent border and soft shadow sit over the scrolling page.
+  Text enlargement can increase the measured height across all tabs together.
+- The skyline hero contains the headline and actions, followed by the statistics
+  strip. The notification bell shows a dot only for an actual unread count.
+  The inbox requires a signed-in session and the push integration.
+- Six shortcuts alternate gold and charcoal tiles. The row wraps at small widths
+  and larger text sizes. Chat shows a localized availability notice for now.
+- Each Quick Access card has an inset panel with a gold action button. Cards
+  grow with the text and switch to one column on narrow screens or at large text sizes.
 - A subtle 14% photo parallax, platform-appropriate scroll physics and transient
   scrollbar refine scrolling. Reduced-motion settings keep the photo static and
   use immediate Home reselect scrolling.
@@ -45,7 +57,7 @@ replaced by native system UI.
   contrast towards the primary actions. Existing palette and responsive tokens remain.
 - Header controls and community dismiss now provide at least 48 logical units of
   tap area, including on narrow devices. Larger minimum touch targets are deliberate.
-- Navigation uses “Applications” with space reserved for the bold selected label.
+- The English tab reads “Application” while the screen title stays “Applications”.
 - Search hint says “Search services” because countries are not searchable yet.
 - Refresh preserves loaded content, query and scroll position through a network
   failure; a recoverable error message appears without replacing the page.
@@ -57,12 +69,12 @@ replaced by native system UI.
 ## Structure and data boundary
 
 - `HomeScreen` is the `/home` shell with a persistent `AutoTabsRouter` and shared
-  bottom bar. Its `HomeOverviewScreen` child owns the disposable `HomeCubit`,
+  bottom bar. Its `HomeOverviewScreen` child owns the disposable `HomeBloc`,
   generated search form and community-dismiss state. The shell owns Home's scroll
   controller. Tab changes preserve Home's content, form and scroll position.
 - Services now opens the full catalogue documented in services_screen.md;
   Applications and Appointments remain separate empty route pages.
-  Account now has its requested Figma design and its own repository/cubit; it does
+  Account now has its requested Figma design and its own repository/bloc; it does
   not reuse Home data. See docs/account_screen.md.
 - Separate widgets implement hero/header/statistics, shortcuts, service grid,
   community card and navigation. This follows the reference project's separation
@@ -72,8 +84,8 @@ replaced by native system UI.
   and are not live API results, availability or user-specific information.
   Replace this binding when the real endpoint/DTO contract is supplied. No
   guessed HTTP endpoints, authentication results or permissions are introduced.
-- Shared `RequestBuilder`, error/empty states, buttons, reactive text field,
-  AppSettings and asset wrappers are reused. `BaseSvgIcon` reserves original
+- Feature-specific Bloc states, shared error/empty widgets, buttons, reactive text field,
+  `SettingsBloc` and asset wrappers are reused. `BaseSvgIcon` reserves original
   finite SVG dimensions; existing auth icons now use the same implementation.
   Shared buttons gained an optional trailing icon and responsive icon spacing.
 - Strings are localized in English/Arabic. Colors and typography resolve from
@@ -89,7 +101,7 @@ replaced by native system UI.
   are bounded at 600 logical units on wide screens. Narrow/large-text layouts
   stack service cards; hero actions wrap. Images retain their original crops
   and card assignments. Card ink feedback is painted over the source photo.
-- Header toggles persist theme/language through shared AppSettings. Hero sign-in
+- Header toggles persist theme/language through the shared `SettingsBloc`. Hero sign-in
   opens the existing root sign-in route. Guest Safety box opens the Figma guest
   introduction sheet, then routes its account actions to sign-in/create-account.
   No authenticated session is fabricated. Empty tabs contain no private data.
@@ -111,7 +123,14 @@ replaced by native system UI.
   or server-side dismissal contract is assumed. Pull-to-refresh uses the injected
   repository. Loaded content stays mounted during refresh, including a failed
   refresh; failures show a message while preserving the form and scroll position.
-  Initial loading/error/retry still use the shared full-page states.
+  The hero, search and shortcuts are available during the first request. Quick
+  Access and new searches show a responsive four-card shimmer until results
+  arrive. Failures offer an inline retry. Loading another search page keeps
+  existing cards visible and adds a progress indicator below them.
+- Remote illustrations show a pulse until the first decoded frame. Missing or
+  failed images use the fallback icon. Reduced motion replaces shimmer and
+  pulse animations with static placeholders. Screen readers receive a single
+  localized loading label for the group.
 - Navigation stays fixed while content scrolls and hides for the keyboard.
   Bottom content padding uses the navigation's measured Scaffold inset, so the
   nearby button remains reachable with enlarged navigation text. System-bar
@@ -142,7 +161,7 @@ SVG root dimensions are preserved; `HomeStyles` supplies their intrinsic sizes.
 | community.svg / dismiss.svg | 69:30239 / 69:30251 | 32.14 / 15 |
 | nav_home.svg / nav_applications.svg | 46:10408 / 46:10415 | 24 |
 | nav_appointments.svg / nav_account.svg | 46:10421 / 46:10426 | 24 |
-| nav_services.svg | 46:10431 | 28 |
+| nav_services.svg | 46:10431 | 32 (centered adaptation) |
 
 ## Verification
 

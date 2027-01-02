@@ -19,7 +19,10 @@ selector chevrons while preserving country flags; dark mode uses shared colors.
 
 ## Interaction and API boundary
 
-Figma defaults are UAE passport, no residency permit and Angola destination.
+The app uses the [saved passport](backend_visa_nationality.md) when available.
+Guests and users without a saved nationality start with UAE if the catalogue
+includes AE. The destination and optional permit start empty. Only the design
+preview preselects Angola as the destination.
 All three fields open the shared selector sheet. Residency can be cleared with
 None. Dismissing a sheet retains its current value. Required empty or invalid
 passport/destination selections disable Check. Accessibility exposes one label,
@@ -28,17 +31,12 @@ Selections survive catalogue refreshes while their IDs remain available.
 Loading disables interactions, errors support Retry, and disposed screens ignore
 late responses. Back returns to Home with its previous scroll offset.
 
-VisaRepository.getOptions supplies independent passport, destination and permit
-lists plus default IDs. The design repository contains ten reference countries
-for demonstrating the selectors, not a complete travel or eligibility catalogue.
-Names and country flags come from the data, not hardcoded selection widgets.
-Replace this repository with the supplied catalogue API later. VisaCheckRequest
-carries the exact passport, destination and optional permit to an optional onCheck
-callback. No IATA integration, visa decision, exemption rule, endpoint, date or
-result is invented. The default Check action now opens VisaRequirementsRoute with the selected
-request. See visa_requirements.md for the reference snapshot and API boundary. No personal document is requested
-or persisted. The IATA wording is retained from the design, not evidence of an
-active data connection.
+The regular app loads countries through `GET /api/program-calculator/nationality`.
+Check requirements runs the website's standard Timatic lookup with the
+passport, destination and optional residence. The button shows progress
+while the check runs. A populated report opens the [results screen](visa_requirements.md).
+Unavailable results and failures open a dialog over the form. Dismissing
+the dialog or returning from the report preserves the selections.
 
 ## Original asset mapping
 

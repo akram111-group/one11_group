@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:dartz/dartz.dart' hide State;
 import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/widgets/base_error_widget.dart';
 import 'package:one11_group/features/safety_box/domain/entities/safety_box_pin_status.dart';
 import 'package:one11_group/features/safety_box/domain/repositories/safety_box_repository.dart';
@@ -17,6 +17,7 @@ import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/features/safety_box/presentation/widgets/safety_box_sheet.dart';
 import 'package:one11_group/injection.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../integration_test/fixtures/account_fixture.dart';
 import 'helpers/auth_harness.dart';
 
 class _PinRepository implements SafetyBoxRepository {
@@ -67,7 +68,7 @@ void main() {
           await getIt.unregister<SafetyBoxRepository>();
           getIt.registerSingleton<SafetyBoxRepository>(repository);
         }
-        await getIt<AuthCubit>().signIn(
+        await getIt<AuthBloc>().signIn(
           const SessionTokens(accessToken: 'test-session'),
         );
       },
@@ -75,51 +76,70 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('home-safety-box')));
   }
 
-  testWidgets('signed-in users with no PIN are directed to their Account tab', (
+  testWidgets(
+    'Home opens setup directly, then PIN entry without unlocking files',
+    (tester) async {
+      late AccountDesignFixture account;
+      await pumpAuthApp(
+        tester,
+        route: const HomeRoute(),
+        afterInjection: () async {
+          account = await AccountDesignFixture.install(
+            pinStatus: SafetyBoxPinStatus.notSet,
+          );
+          await getIt<AuthBloc>().signIn(
+            const SessionTokens(accessToken: 'test-session'),
+          );
+        },
+      );
+      await tester.tap(find.byKey(const ValueKey('home-safety-box')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SafetyBoxSheet), findsNothing);
+      expect(getIt<AppRouter>().current.name, SaveBoxRoute.name);
+      expect(find.byKey(const ValueKey('save-box-pin')), findsNothing);
+      for (final key in ['pin-new', 'pin-confirm']) {
+        await tester.enterText(
+          find.descendant(
+            of: find.byKey(ValueKey(key)),
+            matching: find.byType(EditableText),
+          ),
+          '0123',
+        );
+        await tester.pumpAndSettle();
+      }
+      final save = find.byKey(const ValueKey('pin-save'));
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(account.pinSaves, 1);
+      expect(find.byKey(const ValueKey('save-box-pin')), findsOneWidget);
+      expect(find.byKey(const ValueKey('save-box-upload')), findsNothing);
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+        isEmpty,
+      );
+      await tester.tap(find.byKey(const ValueKey('details-back')));
+      await tester.pumpAndSettle();
+      expect(getIt<AppRouter>().current.name, HomeRoute.name);
+    },
+  );
+
+  testWidgets('a configured PIN opens verification directly with no sheet', (
     tester,
   ) async {
     final repository = _PinRepository(
-      () async => const Right(SafetyBoxPinStatus.notSet),
+      () async => const Right(SafetyBoxPinStatus.configured),
     );
     await signedIn(tester, repository: repository);
     await tester.pumpAndSettle();
     expect(repository.requests, 1);
-    expect(
-      find.byKey(const ValueKey('safety-box-pin-required')),
-      findsOneWidget,
-    );
-    expect(find.byKey(const ValueKey('safety-box-sign-in')), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('safety-box-go-to-account')));
-    await tester.pumpAndSettle();
     expect(find.byType(SafetyBoxSheet), findsNothing);
-    expect(find.byKey(const ValueKey('account-screen')), findsOneWidget);
+    expect(find.byKey(const ValueKey('pin-new')), findsNothing);
+    expect(getIt<AppRouter>().current.name, SaveBoxRoute.name);
+    expect(find.byKey(const ValueKey('save-box-pin')), findsOneWidget);
+    expect(find.byKey(const ValueKey('save-box-upload')), findsNothing);
     expect(tester.takeException(), isNull);
   });
-
-  testWidgets(
-    'an existing PIN never opens setup or grants unverified vault access',
-    (tester) async {
-      await signedIn(
-        tester,
-        repository: _PinRepository(
-          () async => const Right(SafetyBoxPinStatus.configured),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('safety-box-pin-required')),
-        findsNothing,
-      );
-      expect(find.byKey(const ValueKey('safety-box-sign-in')), findsNothing);
-      expect(
-        find.byKey(const ValueKey('safety-box-go-to-account')),
-        findsNothing,
-      );
-      expect(find.byKey(const ValueKey('safety-box-close')), findsOneWidget);
-      expect(getIt<AppRouter>().current.name, HomeRoute.name);
-      expect(tester.takeException(), isNull);
-    },
-  );
 
   testWidgets('unknown PIN state remains an error and can be retried', (
     tester,
@@ -130,22 +150,19 @@ void main() {
     await signedIn(tester, repository: repository);
     await tester.pumpAndSettle();
     expect(find.byType(BaseErrorWidget), findsOneWidget);
-    expect(find.byKey(const ValueKey('safety-box-pin-required')), findsNothing);
+    expect(find.byKey(const ValueKey('pin-new')), findsNothing);
     repository.result = () async => const Right(SafetyBoxPinStatus.notSet);
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(repository.requests, 2);
-    expect(
-      find.byKey(const ValueKey('safety-box-pin-required')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const ValueKey('pin-new')), findsOneWidget);
   });
 
   testWidgets('pending API binding never invents PIN status', (tester) async {
     await signedIn(tester);
     await tester.pumpAndSettle();
     expect(find.byType(BaseErrorWidget), findsOneWidget);
-    expect(find.byKey(const ValueKey('safety-box-pin-required')), findsNothing);
+    expect(find.byKey(const ValueKey('pin-new')), findsNothing);
   });
 
   testWidgets('closing a PIN check ignores its late response', (tester) async {
@@ -154,7 +171,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('safety-box-close')));
+    await tester.tap(find.byKey(const ValueKey('details-back')));
     await tester.pumpAndSettle();
     response.complete(const Right(SafetyBoxPinStatus.notSet));
     await tester.pumpAndSettle();
@@ -278,8 +295,11 @@ void main() {
       scroll.position.jumpTo(20);
       await tester.pumpAndSettle();
       final safe = find.byKey(const ValueKey('home-safety-box'));
+      final tapPosition = tester.getCenter(safe);
       await tester.tap(safe);
-      await tester.tap(safe);
+      // The first tap can already have put a modal barrier over the button.
+      // Repeat the physical tap without targeting an obscured widget.
+      await tester.tapAt(tapPosition);
       await tester.pumpAndSettle();
       expect(find.byType(SafetyBoxSheet), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('safety-box-close')));

@@ -1,0 +1,29 @@
+<svg width="160" height="126" viewBox="0 0 160 126" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="back" x1="36" y1="25" x2="118" y2="101" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F7C738"/><stop offset="1" stop-color="#CA8003"/>
+    </linearGradient>
+    <linearGradient id="cover" x1="77" y1="50" x2="85" y2="108" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFE986"/><stop offset="1" stop-color="#F4BF0B"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="81" y1="24" x2="81" y2="72" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF"/><stop offset="1" stop-color="#FFF7D5"/>
+    </linearGradient>
+  </defs>
+  <circle cx="80" cy="60" r="58" fill="#F7C51D" opacity=".11"/>
+  <ellipse cx="82" cy="111" rx="54" ry="4" fill="#CB8B00" opacity=".13"/>
+  <path d="M19 20c0 7-2 9-8 9 6 0 8 2 8 9 0-7 2-9 8-9-6 0-8-2-8-9ZM137 10c0 5-2 7-6 7 4 0 6 2 6 7 0-5 2-7 6-7-4 0-6-2-6-7Z" fill="#F1C118"/>
+  <circle cx="150" cy="60" r="3" fill="#FFE48A"/>
+  <circle cx="12" cy="86" r="2.5" fill="#F3C022"/>
+  <g transform="rotate(-6 78 71)">
+    <path d="M29 40a9 9 0 0 1 9-9h23c7 0 9 10 17 10h41a9 9 0 0 1 9 9v47a10 10 0 0 1-10 10H39a10 10 0 0 1-10-10Z" fill="url(#back)"/>
+    <rect x="41" y="40" width="72" height="61" rx="6" fill="#FFF2BA" transform="rotate(-8 41 40)"/>
+    <g transform="rotate(12 85 53)">
+      <rect x="52" y="21" width="67" height="68" rx="7" fill="url(#paper)" stroke="#F0DFB1"/>
+      <path d="M64 34h20M64 43h42M64 51h30" stroke="#D6D8DD" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <path d="M29 65c0-5 4-8 9-8h47c7 0 11-8 17-8h25c5 0 9 4 8 10l-7 39c-1 6-5 9-11 9H39a10 10 0 0 1-10-10Z" fill="url(#cover)"/>
+    <path d="M30 64c0-4 4-6 8-6h47c7 0 11-8 17-8h25c4 0 7 3 7 7" stroke="#FFF7CB" stroke-width="1.5"/>
+    <path d="M43 93h18" stroke="#FFF5BC" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>

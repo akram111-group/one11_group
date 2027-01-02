@@ -18,12 +18,14 @@ class CommunitySelector extends StatelessWidget {
     required this.choices,
     required this.icon,
     required this.chevron,
+    this.onSelected,
     super.key,
   });
   final FormControl<String> control;
   final String label;
   final List<CommunityChoice> choices;
   final SvgGenImage icon, chevron;
+  final ValueChanged<String>? onSelected;
   Future<void> _choose(BuildContext context) async {
     if (!control.enabled) return;
     final selected = await BaseSheet.show<String>(
@@ -59,6 +61,7 @@ class CommunitySelector extends StatelessWidget {
     );
     if (context.mounted && control.enabled && selected != null) {
       control.updateValue(selected);
+      onSelected?.call(selected);
     }
   }
 
@@ -77,7 +80,9 @@ class CommunitySelector extends StatelessWidget {
           color: context.colors.accountCardSurface,
           borderRadius: BorderRadius.circular(AppRadius.search.r),
           child: InkWell(
-            onTap: control.enabled ? () => _choose(context) : null,
+            onTap: control.enabled && choices.isNotEmpty
+                ? () => _choose(context)
+                : null,
             borderRadius: BorderRadius.circular(AppRadius.search.r),
             child: Container(
               constraints: BoxConstraints(minHeight: 56.0.hMax),
@@ -98,7 +103,7 @@ class CommunitySelector extends StatelessWidget {
                           style: CommunityStyles.text(
                             context,
                             AppTypography.communityChoiceLabel,
-                            color: context.colors.accountSupportingText,
+                            color: CommunityStyles.supportingColor(context),
                           ),
                         ),
                         Text(

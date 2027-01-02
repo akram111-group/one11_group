@@ -20,7 +20,7 @@ native system bars instead. Figma prototype inspection returned no interactions.
   order is retained; translated labels use the active locale.
 - No API calls, artificial loading, invented controls or timed navigation.
   The next-screen/session flow can be connected through the router once provided.
-  This static screen does not require a repository or Cubit. The feature was
+  This static screen does not require a repository or Bloc. The feature was
   created with the existing scaffolder; its data/domain folders are reserved for
   future requirements rather than populated with guessed endpoints.
 - Existing foundation home/settings routes remain available. Foundation tests

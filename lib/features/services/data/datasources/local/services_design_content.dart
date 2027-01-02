@@ -1,9 +1,7 @@
-import 'package:injectable/injectable.dart';
 import '../../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../domain/entities/service_catalogue.dart';
 
 /// Public catalogue copied from Figma, replaceable through ServicesRepository.
-@lazySingleton
 class ServicesDesignContent {
   ServiceCatalogue read() => ServiceCatalogue(
     services: [

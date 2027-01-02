@@ -1,5 +1,4 @@
 import 'package:dartz/dartz.dart';
-import 'package:injectable/injectable.dart';
 import '../../../../core/domain/entities/failures.dart';
 import '../../domain/entities/account_overview.dart';
 import '../../domain/entities/safety_box_pin.dart';
@@ -8,9 +7,8 @@ import '../../domain/entities/personal_details.dart';
 import '../../domain/entities/profile_photo_upload.dart';
 import '../../domain/repositories/account_repository.dart';
 
-/// Replace this binding after the profile/preferences API contract is provided.
+/// Unavailable repository retained for explicit tests/previews; not injected.
 /// Never invent profile details, verification, PIN state or biometric enrollment.
-@LazySingleton(as: AccountRepository)
 class PendingAccountRepository implements AccountRepository {
   @override
   Future<Either<Failure, SafetyBoxPinStatus>> saveSafetyBoxPin(
@@ -30,7 +28,9 @@ class PendingAccountRepository implements AccountRepository {
     ServerFailure(errorCode: ServerErrorCode.serviceUnavailable),
   );
   @override
-  Future<Either<Failure, AccountOverview>> getOverview() async => _unavailable;
+  Future<Either<Failure, AccountOverview>> getOverview({
+    bool reuseRecent = false,
+  }) async => _unavailable;
   @override
   Future<Either<Failure, AccountOverview>> updatePreferences({
     bool? biometricSignIn,

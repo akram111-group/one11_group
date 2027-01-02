@@ -1,3 +1,4 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
@@ -7,6 +8,7 @@ import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../data/services/support_contact_actions.dart';
+import '../blocs/support_contacts/support_contacts_bloc.dart';
 import 'support_styles.dart';
 
 class SupportVisit extends StatelessWidget {
@@ -15,19 +17,6 @@ class SupportVisit extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = Assets.icons.svg.support;
-    final socials = [
-      (SupportContact.facebook, 'Facebook', a.facebook),
-      (SupportContact.instagram, 'Instagram', a.instagram),
-      (SupportContact.tiktok, 'TikTok', a.tiktok),
-      (SupportContact.x, 'X', a.x),
-      (
-        SupportContact.whatsapp,
-        context.l10n.support_whatsapp,
-        a.socialWhatsapp,
-      ),
-      (SupportContact.telegram, 'Telegram', a.telegram),
-      (SupportContact.youtube, 'YouTube', a.youtube),
-    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -83,7 +72,7 @@ class SupportVisit extends StatelessWidget {
                         style: SupportStyles.text(
                           context,
                           AppTypography.supportAddress,
-                          color: context.colors.accountSupportingText,
+                          color: SupportStyles.muted(context),
                         ),
                       ),
                       SizedBox(height: 4.0.hMax),
@@ -93,7 +82,7 @@ class SupportVisit extends StatelessWidget {
                             context,
                             a.clock,
                             size: 14,
-                            color: context.colors.accountSupportingText,
+                            color: SupportStyles.muted(context),
                           ),
                           SizedBox(width: 6.0.wMin),
                           Expanded(
@@ -102,7 +91,7 @@ class SupportVisit extends StatelessWidget {
                               style: SupportStyles.text(
                                 context,
                                 AppTypography.supportAddress,
-                                color: context.colors.accountSupportingText,
+                                color: SupportStyles.muted(context),
                               ),
                             ),
                           ),
@@ -146,38 +135,59 @@ class SupportVisit extends StatelessWidget {
             ),
           ),
         ),
-        SizedBox(height: 20.0.hMax),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4.0.wMin),
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            runSpacing: 8.0.hMax,
-            children: [
-              for (final item in socials)
-                IconButton(
-                  key: ValueKey('support-social-${item.$1.name}'),
-                  tooltip: item.$2,
-                  onPressed: () => onOpen(item.$1),
-                  constraints: const BoxConstraints(
-                    minWidth: 48,
-                    minHeight: 48,
-                  ),
-                  padding: EdgeInsets.all(4.0.wMin),
-                  icon: Container(
-                    width: 40.0.wMin,
-                    height: 40.0.wMin,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: context.colors.accountCardSurface,
-                    ),
-                    child: SupportStyles.icon(context, item.$3, size: 20),
-                  ),
-                ),
-            ],
-          ),
-        ),
       ],
+    );
+  }
+}
+
+class SupportSocialLinks extends StatelessWidget {
+  const SupportSocialLinks({required this.onOpen, super.key});
+  final ValueChanged<SupportContact> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final config = context.watch<SupportContactsBloc>().state.data;
+    final a = Assets.icons.svg.support;
+    final socials = [
+      (SupportContact.facebook, 'Facebook', a.facebook),
+      (SupportContact.instagram, 'Instagram', a.instagram),
+      (SupportContact.tiktok, 'TikTok', a.tiktok),
+      (SupportContact.x, 'X', a.x),
+      (
+        SupportContact.whatsappChannel,
+        context.l10n.support_channel,
+        a.socialWhatsapp,
+      ),
+      (SupportContact.telegram, 'Telegram', a.telegram),
+      (SupportContact.youtube, 'YouTube', a.youtube),
+    ].where((item) => config?.links.containsKey(item.$1) == true).toList();
+    if (socials.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: EdgeInsets.only(top: 20.0.hMax, left: 4.0.wMin, right: 4.0.wMin),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        runSpacing: 8.0.hMax,
+        children: [
+          for (final item in socials)
+            IconButton(
+              key: ValueKey('support-social-${item.$1.name}'),
+              tooltip: item.$2,
+              onPressed: () => onOpen(item.$1),
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              padding: EdgeInsets.all(4.0.wMin),
+              icon: Container(
+                width: 40.0.wMin,
+                height: 40.0.wMin,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: context.colors.accountCardSurface,
+                ),
+                child: SupportStyles.icon(context, item.$3, size: 20),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

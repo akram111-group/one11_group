@@ -11,15 +11,14 @@ import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/data/utils/storage/token_storage.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
-import 'package:one11_group/core/presentation/blocs/request/request_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/features/auth/data/repositories/pending_uae_pass_sign_up_repository.dart';
 import 'package:one11_group/features/auth/domain/entities/registration_result.dart';
 import 'package:one11_group/features/auth/domain/entities/uae_pass_sign_up_details.dart';
 import 'package:one11_group/features/auth/domain/repositories/uae_pass_sign_up_repository.dart';
 import 'package:one11_group/features/auth/presentation/auth_destination.dart';
-import 'package:one11_group/features/auth/presentation/blocs/uae_pass_sign_up_cubit.dart';
+import 'package:one11_group/features/auth/presentation/blocs/uae_pass_sign_up/uae_pass_sign_up_bloc.dart';
 import 'package:one11_group/features/auth/presentation/screens/uae_pass_sign_up_screen.dart';
 import 'package:one11_group/features/auth/presentation/ui-models/uae_pass_sign_up_input.dart';
 import 'package:one11_group/injection.dart';
@@ -320,7 +319,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(challenge!.reference, 'backend-test-reference');
-      expect(getIt<AuthCubit>().state, isNot(AuthStatus.authenticated));
+      expect(getIt<AuthBloc>().state, isNot(AuthStatus.authenticated));
       expect(await getIt<TokenStorage>().read(), isNull);
     },
   );
@@ -443,12 +442,18 @@ void main() {
     'pending integration never produces a verification or session',
     () async {
       final storage = TokenStorage(const FlutterSecureStorage());
-      final auth = AuthCubit(storage);
-      final cubit = UaePassSignUpCubit(PendingUaePassSignUpRepository(), auth);
-      addTearDown(cubit.close);
+      final auth = AuthBloc(storage: storage);
+      final bloc = UaePassSignUpBloc(
+        uaePassSignUpRepository: PendingUaePassSignUpRepository(),
+        session: auth,
+      );
+      addTearDown(bloc.close);
       addTearDown(auth.close);
-      await cubit.register(details());
-      expect(cubit.state.status, RequestStatus.failure);
+      bloc.add(UaePassSignUpRequested(details()));
+      await bloc.stream.firstWhere(
+        (s) => s is UaePassSignUpSuccessful || s is UaePassSignUpFailure,
+      );
+      expect(bloc.state, isA<UaePassSignUpFailure>());
       expect(await storage.read(), isNull);
       expect(auth.state, isNot(AuthStatus.authenticated));
     },
@@ -456,12 +461,15 @@ void main() {
 
   test('leaving signup discards a late authenticated response', () async {
     final storage = TokenStorage(const FlutterSecureStorage());
-    final auth = AuthCubit(storage);
+    final auth = AuthBloc(storage: storage);
     final repository = _Repository();
-    final cubit = UaePassSignUpCubit(repository, auth);
+    final bloc = UaePassSignUpBloc(
+      uaePassSignUpRepository: repository,
+      session: auth,
+    );
     addTearDown(auth.close);
-    final request = cubit.register(details());
-    await cubit.close();
+    bloc.add(UaePassSignUpRequested(details()));
+    await bloc.close();
     repository.response.complete(
       const Right(
         RegistrationAuthenticated(
@@ -469,19 +477,22 @@ void main() {
         ),
       ),
     );
-    await request;
+    await pumpEventQueue();
     expect(await storage.read(), isNull);
     expect(auth.state, isNot(AuthStatus.authenticated));
   });
 
   test('stale signup response cannot replace a newer session', () async {
     final storage = TokenStorage(const FlutterSecureStorage());
-    final auth = AuthCubit(storage);
+    final auth = AuthBloc(storage: storage);
     final repository = _Repository();
-    final cubit = UaePassSignUpCubit(repository, auth);
-    addTearDown(cubit.close);
+    final bloc = UaePassSignUpBloc(
+      uaePassSignUpRepository: repository,
+      session: auth,
+    );
+    addTearDown(bloc.close);
     addTearDown(auth.close);
-    final request = cubit.register(details());
+    bloc.add(UaePassSignUpRequested(details()));
     await auth.signIn(const SessionTokens(accessToken: 'newer-test-session'));
     repository.response.complete(
       const Right(
@@ -490,8 +501,8 @@ void main() {
         ),
       ),
     );
-    await request;
+    await pumpEventQueue();
     expect((await storage.read())!.accessToken, 'newer-test-session');
-    expect(cubit.state.status, RequestStatus.failure);
+    expect(bloc.state, isA<UaePassSignUpFailure>());
   });
 }

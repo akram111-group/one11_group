@@ -1,12 +1,8 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/presentation/widgets/request_builder.dart';
-import '../../../../core/presentation/widgets/base_empty_widget.dart';
-import '../../../../injection.dart';
-import '../../domain/entities/safety_box_pin_status.dart';
-import '../blocs/safety_box_access_cubit.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import '../../../../core/presentation/widgets/base_sheet/base_sheet.dart';
 import '../../../../core/presentation/widgets/base_svg_icon.dart';
 import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
@@ -15,34 +11,25 @@ import '../../../../core/utils/assets_generated/assets.gen.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 
-enum SafetyBoxAction { signIn, createAccount, account }
+enum SafetyBoxAction { signIn, createAccount }
 
-/// Figma guest introduction and the website's authenticated PIN-status gate.
-/// The configured-PIN unlock screen remains a separate future feature.
+/// Guest introduction. Signed-in users open the vault route directly.
 class SafetyBoxSheet extends StatelessWidget {
-  const SafetyBoxSheet({this.authenticated = false, super.key});
-  final bool authenticated;
+  const SafetyBoxSheet({super.key});
 
-  static Future<SafetyBoxAction?> show(
-    BuildContext context, {
-    bool authenticated = false,
-  }) => BaseSheet.show<SafetyBoxAction>(
-    context,
-    useRootNavigator: true,
-    showDragHandle: false,
-    padding: EdgeInsetsDirectional.fromSTEB(
-      20.0.wMin,
-      20.0.hMax,
-      20.0.wMin,
-      math.max(0, 32.0.hMax - MediaQuery.viewPaddingOf(context).bottom),
-    ),
-    builder: (_) => authenticated
-        ? BlocProvider(
-            create: (_) => getIt<SafetyBoxAccessCubit>()..load(),
-            child: const SafetyBoxSheet(authenticated: true),
-          )
-        : const SafetyBoxSheet(),
-  );
+  static Future<SafetyBoxAction?> show(BuildContext context) =>
+      BaseSheet.show<SafetyBoxAction>(
+        context,
+        useRootNavigator: true,
+        showDragHandle: false,
+        padding: EdgeInsetsDirectional.fromSTEB(
+          20.0.wMin,
+          20.0.hMax,
+          20.0.wMin,
+          math.max(0, 32.0.hMax - MediaQuery.viewPaddingOf(context).bottom),
+        ),
+        builder: (_) => const SafetyBoxSheet(),
+      );
 
   TextStyle _text(BuildContext context, TextStyle token, {Color? color}) =>
       context.textStyles
@@ -112,138 +99,84 @@ class SafetyBoxSheet extends StatelessWidget {
             ),
           ],
         ),
-        if (authenticated)
-          RequestBuilder<SafetyBoxPinStatus>(
-            cubit: context.read<SafetyBoxAccessCubit>(),
-            onRetry: context.read<SafetyBoxAccessCubit>().load,
-            builder: (context, status) => status == SafetyBoxPinStatus.notSet
-                ? const _PinSetupRequired()
-                : BaseEmptyWidget(
-                    message: context.l10n.page_unavailable_message,
-                  ),
-          )
-        else ...[
-          Text(
-            context.l10n.safety_box_description,
-            style: _text(
-              context,
-              AppTypography.safetyBoxDescription,
-              color: colors.homeSupportingText,
-            ),
+        Text(
+          context.l10n.safety_box_description,
+          style: _text(
+            context,
+            AppTypography.safetyBoxDescription,
+            color: colors.homeSupportingText,
           ),
-          SizedBox(height: 12.0.hMax),
-          for (var i = 0; i < benefits.length; i++) ...[
-            if (i > 0) SizedBox(height: 6.0.hMax),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: EdgeInsets.only(
-                    top: MediaQuery.textScalerOf(context).scale(6.0.hMax),
-                  ),
-                  child: ExcludeSemantics(
-                    child: Container(
-                      width: 6.0.wMin,
-                      height: 6.0.wMin,
-                      decoration: BoxDecoration(
-                        color: colors.gold500,
-                        shape: BoxShape.circle,
-                      ),
+        ),
+        SizedBox(height: 12.0.hMax),
+        for (var i = 0; i < benefits.length; i++) ...[
+          if (i > 0) SizedBox(height: 6.0.hMax),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: EdgeInsets.only(
+                  top: MediaQuery.textScalerOf(context).scale(6.0.hMax),
+                ),
+                child: ExcludeSemantics(
+                  child: Container(
+                    width: 6.0.wMin,
+                    height: 6.0.wMin,
+                    decoration: BoxDecoration(
+                      color: colors.gold500,
+                      shape: BoxShape.circle,
                     ),
                   ),
                 ),
-                SizedBox(width: 8.0.wMin),
-                Expanded(
-                  child: Text(
-                    benefits[i],
-                    style: _text(
-                      context,
-                      AppTypography.caption,
-                      color: colors.homeSupportingText,
-                    ),
+              ),
+              SizedBox(width: 8.0.wMin),
+              Expanded(
+                child: Text(
+                  benefits[i],
+                  style: _text(
+                    context,
+                    AppTypography.caption,
+                    color: colors.homeSupportingText,
                   ),
                 ),
-              ],
-            ),
-          ],
-          SizedBox(height: 20.0.hMax),
-          BaseElevatedButton.primary(
-            key: const ValueKey('safety-box-sign-in'),
-            label: context.l10n.safety_box_sign_in,
-            onPressed: () => Navigator.of(context).pop(SafetyBoxAction.signIn),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: colors.gold500,
-              foregroundColor: colors.brown950,
-              elevation: 0,
-              minimumSize: Size.fromHeight(48.0.hMax),
-              padding: EdgeInsets.symmetric(
-                horizontal: 16.0.wMin,
-                vertical: 12.0.hMax,
               ),
-              shape: const StadiumBorder(),
-              textStyle: _text(context, AppTypography.safetyBoxPrimaryAction),
-            ),
-          ),
-          SizedBox(height: 8.0.hMax),
-          TextButton(
-            key: const ValueKey('safety-box-create-account'),
-            onPressed: () =>
-                Navigator.of(context).pop(SafetyBoxAction.createAccount),
-            style: TextButton.styleFrom(
-              foregroundColor: colors.homeSupportingText,
-              minimumSize: Size.fromHeight(48.0.hMax),
-              padding: EdgeInsets.symmetric(
-                horizontal: 12.0.wMin,
-                vertical: 10.0.hMax,
-              ),
-              textStyle: _text(context, AppTypography.safetyBoxSecondaryAction),
-            ),
-            child: Text(context.l10n.safety_box_create_account),
+            ],
           ),
         ],
+        SizedBox(height: 20.0.hMax),
+        BaseElevatedButton.primary(
+          key: const ValueKey('safety-box-sign-in'),
+          label: context.l10n.safety_box_sign_in,
+          onPressed: () => Navigator.of(context).pop(SafetyBoxAction.signIn),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: colors.gold500,
+            foregroundColor: colors.brown950,
+            elevation: 0,
+            minimumSize: Size.fromHeight(48.0.hMax),
+            padding: EdgeInsets.symmetric(
+              horizontal: 16.0.wMin,
+              vertical: 12.0.hMax,
+            ),
+            shape: const StadiumBorder(),
+            textStyle: _text(context, AppTypography.safetyBoxPrimaryAction),
+          ),
+        ),
+        SizedBox(height: 8.0.hMax),
+        TextButton(
+          key: const ValueKey('safety-box-create-account'),
+          onPressed: () =>
+              Navigator.of(context).pop(SafetyBoxAction.createAccount),
+          style: TextButton.styleFrom(
+            foregroundColor: colors.homeSupportingText,
+            minimumSize: Size.fromHeight(48.0.hMax),
+            padding: EdgeInsets.symmetric(
+              horizontal: 12.0.wMin,
+              vertical: 10.0.hMax,
+            ),
+            textStyle: _text(context, AppTypography.safetyBoxSecondaryAction),
+          ),
+          child: Text(context.l10n.safety_box_create_account),
+        ),
       ],
     );
   }
-}
-
-class _PinSetupRequired extends StatelessWidget {
-  const _PinSetupRequired();
-
-  @override
-  Widget build(BuildContext context) => Column(
-    key: const ValueKey('safety-box-pin-required'),
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Text(
-        context.l10n.safety_box_pin_required,
-        style: context.textStyles
-            .resolve(
-              AppTypography.safetyBoxDescription,
-              color: context.colors.homeSupportingText,
-            )
-            .copyWith(inherit: true),
-      ),
-      SizedBox(height: 20.0.hMax),
-      BaseElevatedButton.primary(
-        key: const ValueKey('safety-box-go-to-account'),
-        label: context.l10n.safety_box_go_to_account,
-        onPressed: () => Navigator.of(context).pop(SafetyBoxAction.account),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: context.colors.gold500,
-          foregroundColor: context.colors.brown950,
-          elevation: 0,
-          minimumSize: Size.fromHeight(48.0.hMax),
-          padding: EdgeInsets.symmetric(
-            horizontal: 16.0.wMin,
-            vertical: 12.0.hMax,
-          ),
-          shape: const StadiumBorder(),
-          textStyle: context.textStyles.resolve(
-            AppTypography.safetyBoxPrimaryAction,
-          ),
-        ),
-      ),
-    ],
-  );
 }

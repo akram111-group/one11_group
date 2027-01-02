@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
-import 'package:one11_group/core/data/utils/app_settings.dart';
+import 'package:one11_group/features/settings/presentation/blocs/settings/settings_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/features/account/presentation/screens/personal_details_screen.dart';
 import 'package:one11_group/injection.dart';
@@ -19,15 +19,19 @@ void main() {
     final session = await startFixtureApp();
     await session.signIn();
     final fixture = await AccountDesignFixture.install();
-    final settings = getIt<AppSettings>();
+    final settings = getIt<SettingsBloc>();
     final language = settings.language;
     final theme = settings.themeMode;
     addTearDown(() async {
-      await settings.setLanguage(language);
-      await settings.setThemeMode(theme);
+      settings.add(SettingsLanguageChanged(language));
+      await settings.stream.first;
+      settings.add(SettingsThemeChanged(theme));
+      await settings.stream.first;
     });
-    await settings.setLanguage(LanguageEnum.english);
-    await settings.setThemeMode(ThemeMode.light);
+    settings.add(SettingsLanguageChanged(LanguageEnum.english));
+    await settings.stream.first;
+    settings.add(SettingsThemeChanged(ThemeMode.light));
+    await settings.stream.first;
     unawaited(
       getIt<AppRouter>().push(const HomeRoute(children: [AccountRoute()])),
     );
@@ -68,8 +72,10 @@ void main() {
     expect(find.text('Updated Test'), findsOneWidget);
     unawaited(getIt<AppRouter>().push(const PersonalDetailsRoute()));
     await tester.pumpAndSettle();
-    await settings.setLanguage(LanguageEnum.arabic);
-    await settings.setThemeMode(ThemeMode.dark);
+    settings.add(SettingsLanguageChanged(LanguageEnum.arabic));
+    await settings.stream.first;
+    settings.add(SettingsThemeChanged(ThemeMode.dark));
+    await settings.stream.first;
     await tester.pumpAndSettle();
     await binding.takeScreenshot(
       'personal-details-${Platform.isIOS ? 'ios' : 'android'}-ar-dark',

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:reactive_forms/reactive_forms.dart';
 
 import '../../../../core/presentation/widgets/buttons/base_elevated_button.dart';
 import '../../../../core/presentation/widgets/fields/password_field.dart';
@@ -21,6 +22,9 @@ class SignInForm extends StatelessWidget {
     required this.onForgotPassword,
     required this.onUaePass,
     required this.onToggleMode,
+    this.biometricLabel,
+    this.onBiometric,
+    this.biometricIcon = Icons.fingerprint,
     super.key,
   });
 
@@ -32,6 +36,9 @@ class SignInForm extends StatelessWidget {
   final VoidCallback onForgotPassword;
   final VoidCallback onUaePass;
   final VoidCallback onToggleMode;
+  final String? biometricLabel;
+  final VoidCallback? onBiometric;
+  final IconData biometricIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -128,21 +135,33 @@ class SignInForm extends StatelessWidget {
               ),
             ),
             SizedBox(height: 32.0.hMax),
-            BaseElevatedButton.primary(
-              key: const ValueKey('sign-in-submit'),
-              label: context.l10n.sign_in_title,
-              onPressed: onSubmit,
-              loading: loading,
-              style: ElevatedButton.styleFrom(
-                minimumSize: Size.fromHeight(56.0.hMax),
-                padding: EdgeInsets.symmetric(
-                  horizontal: 24.0.w,
-                  vertical: 15.0.hMax,
+            ReactiveFormConsumer(
+              builder: (context, group, child) => BaseElevatedButton.primary(
+                key: const ValueKey('sign-in-submit'),
+                label: context.l10n.sign_in_title,
+                onPressed: !loading && group.valid ? onSubmit : null,
+                loading: loading,
+                style: ElevatedButton.styleFrom(
+                  minimumSize: Size.fromHeight(56.0.hMax),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 24.0.w,
+                    vertical: 15.0.hMax,
+                  ),
+                  textStyle: AuthStyles.text(context, AppTypography.button),
                 ),
-                textStyle: AuthStyles.text(context, AppTypography.button),
               ),
             ),
             SizedBox(height: 28.0.hMax),
+            if (biometricLabel != null && onBiometric != null) ...[
+              BaseElevatedButton.outline(
+                key: const ValueKey('sign-in-biometric'),
+                label: biometricLabel!,
+                leading: Icon(biometricIcon, size: 24),
+                onPressed: loading ? null : onBiometric,
+                style: outlineStyle,
+              ),
+              SizedBox(height: 16.0.hMax),
+            ],
             Row(
               children: [
                 Expanded(

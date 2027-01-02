@@ -20,7 +20,10 @@ class CalculatorFamilyCounter extends StatelessWidget {
   final int count, maximum;
   final ValueChanged<int> onChanged;
   final bool enabled;
-  String label(BuildContext context) => switch (member) {
+  static String memberLabel(
+    BuildContext context,
+    CalculatorFamilyMember member,
+  ) => switch (member) {
     CalculatorFamilyMember.spouse => context.l10n.calculator_spouse,
     CalculatorFamilyMember.childUnder18 =>
       context.l10n.calculator_children_under18,
@@ -47,7 +50,7 @@ class CalculatorFamilyCounter extends StatelessWidget {
   };
   @override
   Widget build(BuildContext context) {
-    final title = label(context);
+    final title = memberLabel(context, member);
     Widget button(bool plus) {
       final active = enabled && (plus ? count < maximum : count > 0);
       final action = active ? () => onChanged(plus ? 1 : -1) : null;

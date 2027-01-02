@@ -1,11 +1,9 @@
 import 'package:dartz/dartz.dart';
-import 'package:injectable/injectable.dart';
 import '../../../../core/domain/entities/failures.dart';
 import '../../domain/entities/property.dart';
 import '../../domain/repositories/real_estate_repository.dart';
 import '../datasources/local/real_estate_design_content.dart';
 
-@LazySingleton(as: RealEstateRepository)
 class DesignRealEstateRepository implements RealEstateRepository {
   DesignRealEstateRepository(this._content);
   final RealEstateDesignContent _content;

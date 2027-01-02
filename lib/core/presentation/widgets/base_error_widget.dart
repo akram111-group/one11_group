@@ -35,3 +35,28 @@ class BaseErrorWidget extends StatelessWidget {
     ),
   );
 }
+
+/// Use in place of a page's normal scroll view when the initial load fails.
+/// Keeps navigation available and allows the retry action to scroll on short screens.
+class ErrorScrollView extends StatelessWidget {
+  const ErrorScrollView({
+    super.key,
+    required this.error,
+    this.header,
+    this.controller,
+  });
+
+  final BaseErrorWidget error;
+  final Widget? header;
+  final ScrollController? controller;
+
+  @override
+  Widget build(BuildContext context) => CustomScrollView(
+    controller: controller,
+    physics: const AlwaysScrollableScrollPhysics(),
+    slivers: [
+      if (header != null) SliverToBoxAdapter(child: header),
+      SliverFillRemaining(hasScrollBody: false, child: error),
+    ],
+  );
+}

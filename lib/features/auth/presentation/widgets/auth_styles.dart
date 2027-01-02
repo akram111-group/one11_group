@@ -21,6 +21,7 @@ abstract final class AuthStyles {
   static InputDecoration field(
     BuildContext context, {
     String? hint,
+    Color? hintColor,
     SvgGenImage? icon,
   }) {
     final border = OutlineInputBorder(
@@ -32,7 +33,7 @@ abstract final class AuthStyles {
       hintStyle: text(
         context,
         AppTypography.input,
-        color: context.colors.muted,
+        color: hintColor ?? context.colors.muted,
       ),
       errorStyle: text(
         context,
@@ -96,6 +97,7 @@ class AuthAssetIcon extends StatelessWidget {
     Assets.icons.svg.auth.lock.path: 18.6697,
     Assets.icons.svg.auth.eye.path: 19.6032,
     Assets.icons.svg.auth.uaePass.path: 22.4037,
+    Assets.icons.svg.auth.recoveryEmail.path: 18.6697,
     Assets.icons.svg.auth.email.path: 20.5367,
     Assets.icons.svg.auth.registrationName.path: 18.6697,
     Assets.icons.svg.auth.registrationChevron.path: 13.0688,

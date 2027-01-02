@@ -1,21 +1,21 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/presentation/blocs/request/request_cubit.dart';
+
 import '../../../../core/presentation/routes/app_router.dart';
 import '../../../../core/presentation/routes/navigation_service.dart';
-import '../../../../core/presentation/widgets/base_empty_widget.dart';
-import '../../../../core/presentation/widgets/base_error_widget.dart';
+import '../../../../core/presentation/widgets/image_feed.dart';
 import '../../../../core/theme/typography_tokens.dart';
 import '../../../../core/utils/ext/build_context_ext.dart';
 import '../../../../core/utils/ext/failure_ext.dart';
 import '../../../../core/utils/ext/screen_utils_ext.dart';
 import '../../../../injection.dart';
 import '../../domain/entities/property.dart';
-import '../../domain/repositories/real_estate_repository.dart';
-import '../blocs/property_bookmarks_cubit.dart';
+import '../blocs/property_listing/property_listing_bloc.dart';
 import '../widgets/property_card.dart';
 import '../widgets/property_filters.dart';
+import '../widgets/property_empty_state.dart';
 import '../widgets/property_shared.dart';
 import '../widgets/property_styles.dart';
 
@@ -27,15 +27,11 @@ class PropertyListingScreen extends StatelessWidget {
   });
   final String countryId;
   @override
-  Widget build(BuildContext context) => MultiBlocProvider(
+  Widget build(BuildContext context) => BlocProvider(
     key: ValueKey(countryId),
-    providers: [
-      BlocProvider(
-        create: (_) => RequestCubit<PropertyCatalogue>()
-          ..run(() => getIt<RealEstateRepository>().getProperties(countryId)),
-      ),
-      BlocProvider(create: (_) => getIt<PropertyBookmarksCubit>()..load()),
-    ],
+    create: (_) =>
+        getIt<PropertyListingBloc>()
+          ..add(PropertyListingFetchRequested(countryId: countryId)),
     child: _ListingView(countryId: countryId),
   );
 }
@@ -57,9 +53,20 @@ class _ListingViewState extends State<_ListingView> {
     super.dispose();
   }
 
-  Future<void> _load() => context.read<RequestCubit<PropertyCatalogue>>().run(
-    () => getIt<RealEstateRepository>().getProperties(widget.countryId),
-  );
+  Future<void> _load() async {
+    final bloc = context.read<PropertyListingBloc>();
+    final completed = bloc.stream
+        .where(
+          (state) =>
+              state is PropertyListingSuccessful ||
+              state is PropertyListingFailure,
+        )
+        .take(1)
+        .drain<void>();
+    bloc.add(PropertyListingFetchRequested(countryId: widget.countryId));
+    await completed;
+  }
+
   void _select(PropertyFilter value) {
     setState(() => _filter = value);
     if (_scroll.hasClients) _scroll.jumpTo(0);
@@ -76,12 +83,20 @@ class _ListingViewState extends State<_ListingView> {
     }
   }
 
+  Future<void> _chooseCountry() async {
+    final router = context.router.root;
+    if (router.canPop()) {
+      await router.maybePop(true);
+    } else {
+      await router.replace(const RealEstateRoute());
+    }
+  }
+
   Future<void> _open(Property p) async {
     if (_opening) return;
     _opening = true;
     try {
       await context.router.root.push(PropertyDetailRoute(propertyId: p.id));
-      if (mounted) await context.read<PropertyBookmarksCubit>().load();
     } finally {
       _opening = false;
     }
@@ -90,209 +105,178 @@ class _ListingViewState extends State<_ListingView> {
   @override
   Widget build(
     BuildContext context,
-  ) => BlocListener<PropertyBookmarksCubit, RequestState<Set<String>>>(
-    listenWhen: (_, s) => s.status == RequestStatus.failure,
+  ) => BlocConsumer<PropertyListingBloc, PropertyListingState>(
+    listenWhen: (_, s) => s is PropertyListingFailure && s.data != null,
     listener: (context, s) => getIt<NavigationService>().showMessage(
       s.failure!.localizedMessage(context),
     ),
-    child:
-        BlocConsumer<
-          RequestCubit<PropertyCatalogue>,
-          RequestState<PropertyCatalogue>
-        >(
-          listenWhen: (_, s) =>
-              s.status == RequestStatus.failure && s.data != null,
-          listener: (context, s) => getIt<NavigationService>().showMessage(
-            s.failure!.localizedMessage(context),
+    builder: (context, state) {
+      final data = state.data;
+      final all = data?.properties ?? const <Property>[];
+      final properties = _filter == PropertyFilter.all
+          ? all
+          : all.where((p) => p.matches(_filter)).toList(growable: false);
+      final count = context.l10n.property_count(properties.length);
+      if (data == null && state is PropertyListingFailure) {
+        return PropertyScaffold(
+          key: const ValueKey('property-listing-screen'),
+          child: PropertyLoadError(
+            key: const ValueKey('property-listing-scroll'),
+            controller: _scroll,
+            error: state.failure,
+            onRetry: _load,
           ),
-          builder: (context, state) {
-            final data = state.data,
-                properties = data?.properties
-                    .where((p) => p.matches(_filter))
-                    .toList();
-            return PropertyScaffold(
-              key: const ValueKey('property-listing-screen'),
-              child: RefreshIndicator(
-                onRefresh: _load,
-                child: SingleChildScrollView(
-                  key: const ValueKey('property-listing-scroll'),
-                  controller: _scroll,
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      PropertyHeader(
-                        onBack: () => PropertyNavigation.back(context),
-                        trailing: TextButton(
-                          key: const ValueKey('property-filters-button'),
-                          onPressed: _filters,
-                          style: TextButton.styleFrom(
-                            backgroundColor: context.colors.accountCardSurface,
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 14.0.wMin,
-                              vertical: 8.0.hMax,
+        );
+      }
+      return PropertyScaffold(
+        key: const ValueKey('property-listing-screen'),
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: CustomScrollView(
+            scrollCacheExtent: const ScrollCacheExtent.pixels(0),
+            key: const ValueKey('property-listing-scroll'),
+            controller: _scroll,
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    PropertyHeader(
+                      onBack: () => PropertyNavigation.back(context),
+                      trailing: data == null || all.isEmpty
+                          ? null
+                          : TextButton(
+                              key: const ValueKey('property-filters-button'),
+                              onPressed: _filters,
+                              style: TextButton.styleFrom(
+                                backgroundColor:
+                                    context.colors.accountCardSurface,
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 14.0.wMin,
+                                  vertical: 8.0.hMax,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  PropertyStyles.icon(
+                                    context,
+                                    'filters',
+                                    size: 15,
+                                    color: context.colors.onSurface,
+                                  ),
+                                  SizedBox(width: 6.0.wMin),
+                                  Text(
+                                    context.l10n.property_filters,
+                                    style: PropertyStyles.text(
+                                      context,
+                                      AppTypography.propertyFilter,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              PropertyStyles.icon(
-                                context,
-                                'filters',
-                                size: 15,
-                                color: context.colors.onSurface,
-                              ),
-                              SizedBox(width: 6.0.wMin),
-                              Text(
-                                context.l10n.property_filters,
-                                style: PropertyStyles.text(
-                                  context,
-                                  AppTypography.propertyFilter,
-                                ),
-                              ),
-                            ],
-                          ),
+                    ),
+                    if (data == null)
+                      Padding(
+                        padding: EdgeInsets.all(24.0.wMin),
+                        child: const Center(
+                          child: CircularProgressIndicator.adaptive(),
                         ),
-                      ),
-                      if (data == null)
-                        Padding(
-                          padding: EdgeInsets.all(24.0.wMin),
-                          child: state.status == RequestStatus.failure
-                              ? BaseErrorWidget(
-                                  failure: state.failure,
-                                  onRetry: _load,
-                                )
-                              : const Center(
-                                  child: CircularProgressIndicator.adaptive(),
-                                ),
-                        )
-                      else ...[
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            24.0.wMin,
-                            16.0.hMax,
-                            24.0.wMin,
-                            10.0.hMax,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text(
-                                '${data.country.flag} ${PropertyStyles.label(context, data.country.name)}',
-                                style: PropertyStyles.text(
-                                  context,
-                                  AppTypography.propertyTitle,
-                                ),
+                      )
+                    else ...[
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          24.0.wMin,
+                          16.0.hMax,
+                          24.0.wMin,
+                          10.0.hMax,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              '${data.country.flag} ${PropertyStyles.label(context, data.country.name)}',
+                              style: PropertyStyles.text(
+                                context,
+                                AppTypography.propertyTitle,
                               ),
+                            ),
+                            if (all.isNotEmpty) ...[
                               SizedBox(height: 4.0.hMax),
                               Text(
-                                context.l10n.property_listing_summary(
-                                  PropertyStyles.number(
-                                    context,
-                                    properties!.length,
-                                  ),
-                                  PropertyStyles.label(
-                                    context,
-                                    data.country.programme,
-                                  ),
-                                ),
+                                data.country.programme.english.isEmpty
+                                    ? count
+                                    : context.l10n.property_listing_summary(
+                                        count,
+                                        PropertyStyles.label(
+                                          context,
+                                          data.country.programme,
+                                        ),
+                                      ),
                                 style: PropertyStyles.text(
                                   context,
                                   AppTypography.propertySupporting.copyWith(
                                     fontSize:
                                         AppTypography.propertyFilter.fontSize,
                                   ),
-                                  color: context.colors.accountSupportingText,
+                                  color: PropertyStyles.muted(context),
                                 ),
                               ),
                             ],
-                          ),
+                          ],
                         ),
+                      ),
+                      if (all.isNotEmpty)
                         PropertyFilters(selected: _filter, onChanged: _select),
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            24.0.wMin,
-                            10.0.hMax,
-                            24.0.wMin,
-                            40.0.hMax,
-                          ),
-                          child:
-                              BlocBuilder<
-                                PropertyBookmarksCubit,
-                                RequestState<Set<String>>
-                              >(
-                                builder: (context, saved) => Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    if (properties.isEmpty)
-                                      BaseEmptyWidget(
-                                        message:
-                                            context.l10n.property_no_properties,
-                                        action: _filter == PropertyFilter.all
-                                            ? TextButton(
-                                                onPressed: () =>
-                                                    PropertyNavigation.adviser(
-                                                      context,
-                                                    ),
-                                                child: Text(
-                                                  context.l10n.property_contact,
-                                                ),
-                                              )
-                                            : TextButton(
-                                                onPressed: () =>
-                                                    _select(PropertyFilter.all),
-                                                child: Text(
-                                                  context.l10n.property_all,
-                                                ),
-                                              ),
-                                      )
-                                    else
-                                      for (
-                                        var i = 0;
-                                        i < properties.length;
-                                        i++
-                                      )
-                                        Padding(
-                                          padding: EdgeInsets.only(
-                                            top: i == 0 ? 0 : 12.0.hMax,
-                                          ),
-                                          child: PropertyCard(
-                                            property: properties[i],
-                                            onOpen: () => _open(properties[i]),
-                                            saved:
-                                                saved.data?.contains(
-                                                  properties[i].id,
-                                                ) ??
-                                                false,
-                                            onSave:
-                                                saved.status ==
-                                                    RequestStatus.loading
-                                                ? null
-                                                : saved.data == null
-                                                ? () => context
-                                                      .read<
-                                                        PropertyBookmarksCubit
-                                                      >()
-                                                      .load()
-                                                : () => context
-                                                      .read<
-                                                        PropertyBookmarksCubit
-                                                      >()
-                                                      .toggle(properties[i].id),
-                                          ),
-                                        ),
-                                  ],
-                                ),
-                              ),
-                        ),
-                      ],
                     ],
-                  ),
+                  ],
                 ),
               ),
-            );
-          },
+              if (data != null && all.isEmpty)
+                PropertyEmptyState(
+                  title: context.l10n.property_empty_title,
+                  description: context.l10n.property_empty_country,
+                  actionLabel: context.l10n.property_change_country,
+                  onAction: _chooseCountry,
+                  onAdvisor: () => PropertyNavigation.adviser(context),
+                )
+              else if (data != null && properties.isEmpty)
+                PropertyEmptyState(
+                  title: context.l10n.property_empty_filter_title,
+                  description: context.l10n.property_empty_filter,
+                  actionLabel: context.l10n.property_show_all,
+                  onAction: () => _select(PropertyFilter.all),
+                )
+              else if (data != null)
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    24.0.wMin,
+                    10.0.hMax,
+                    24.0.wMin,
+                    40.0.hMax,
+                  ),
+                  sliver: ImageFeed(
+                    imagesForRow: (i) => properties[i].images.take(1),
+                    itemCount: properties.length,
+                    itemBuilder: (context, i) {
+                      final property = properties[i];
+                      return Padding(
+                        padding: EdgeInsets.only(top: i == 0 ? 0 : 12.0.hMax),
+                        child: PropertyCard(
+                          key: ValueKey(property.id),
+                          property: property,
+                          onOpen: () => _open(property),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
         ),
+      );
+    },
   );
 }

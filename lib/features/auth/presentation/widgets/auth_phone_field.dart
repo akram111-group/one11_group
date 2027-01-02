@@ -18,14 +18,18 @@ class AuthPhoneField extends StatelessWidget {
     required this.phoneControl,
     required this.phoneFieldKey,
     this.phoneIcon,
+    this.hintColor,
     this.chevronIcon,
+    this.maxLength = 15,
     super.key,
   });
   final FormControl<DialingCountry> countryControl;
   final FormControl<String> phoneControl;
   final Key phoneFieldKey;
   final SvgGenImage? phoneIcon;
+  final Color? hintColor;
   final SvgGenImage? chevronIcon;
+  final int? maxLength;
 
   @override
   Widget build(BuildContext context) {
@@ -70,6 +74,7 @@ class AuthPhoneField extends StatelessWidget {
       decoration: AuthStyles.field(
         context,
         hint: context.l10n.mobile_number,
+        hintColor: hintColor,
         icon: phoneIcon ?? assets.phone,
       ),
       keyboardType: TextInputType.phone,
@@ -78,7 +83,7 @@ class AuthPhoneField extends StatelessWidget {
       inputFormatters: [
         const LatinDigitsInputFormatter(),
         FilteringTextInputFormatter.digitsOnly,
-        LengthLimitingTextInputFormatter(15),
+        if (maxLength != null) LengthLimitingTextInputFormatter(maxLength),
       ],
       autocorrect: false,
       enableSuggestions: false,
@@ -127,7 +132,9 @@ class _CountryValue extends StatelessWidget {
       children: [
         Text(
           country.flag,
-          style: AuthStyles.text(context, AppTypography.countryFlag),
+          style: AuthStyles.text(context, AppTypography.countryFlag).copyWith(
+            fontFamilyFallback: const ['Apple Color Emoji', 'Noto Color Emoji'],
+          ),
         ),
         SizedBox(width: 12.0.wMin),
         Flexible(

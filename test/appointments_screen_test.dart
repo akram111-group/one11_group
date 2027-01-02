@@ -6,12 +6,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:one11_group/core/data/models/enum/languages_enum.dart';
 import 'package:one11_group/core/data/models/session_tokens.dart';
 import 'package:one11_group/core/domain/entities/failures.dart';
-import 'package:one11_group/core/presentation/blocs/auth/auth_cubit.dart';
+import 'package:one11_group/core/presentation/blocs/auth/auth_bloc.dart';
 import 'package:one11_group/core/presentation/routes/app_router.dart';
 import 'package:one11_group/core/presentation/widgets/base_error_widget.dart';
 import 'package:one11_group/features/appointments/data/services/appointments_clock.dart';
 import 'package:one11_group/features/appointments/domain/repositories/appointments_repository.dart';
-import 'package:one11_group/features/appointments/presentation/blocs/appointments_cubit.dart';
+import 'package:one11_group/features/appointments/presentation/blocs/appointments/appointments_bloc.dart';
 import 'package:one11_group/features/appointments/presentation/widgets/appointment_item.dart';
 import 'package:one11_group/features/appointments/presentation/widgets/appointments_view_tabs.dart';
 import 'package:one11_group/features/home/presentation/widgets/home_bottom_navigation.dart';
@@ -39,7 +39,7 @@ void main() {
     final repo = fixture ?? AppointmentsFixture();
     await pumpAuthApp(
       tester,
-      route: const HomeRoute(children: [AppointmentsRoute()]),
+      route: HomeRoute(children: [AppointmentsRoute()]),
       language: language,
       theme: theme,
       afterInjection: () async {
@@ -50,7 +50,7 @@ void main() {
           clock ?? AppointmentsFixtureClock(),
         );
         if (!guest) {
-          await getIt<AuthCubit>().signIn(
+          await getIt<AuthBloc>().signIn(
             const SessionTokens(accessToken: 'appointments-test-only'),
           );
         }
@@ -107,9 +107,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  AppointmentsCubit cubit(WidgetTester tester) => tester
+  AppointmentsBloc bloc(WidgetTester tester) => tester
       .element(find.byType(AppointmentsViewTabs))
-      .read<AppointmentsCubit>();
+      .read<AppointmentsBloc>();
   for (final size in [
     const Size(280, 653),
     const Size(320, 568),
@@ -207,13 +207,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(day);
     await tester.pumpAndSettle();
-    expect(cubit(tester).state.selectedDay.day, 12);
+    expect(bloc(tester).state.selectedDay.day, 12);
     expect(find.text('CBI consultation'), findsOneWidget);
     await top(tester);
     await tester.tap(find.byKey(const ValueKey('appointments-next-month')));
     await tester.pumpAndSettle();
     expect(find.text('November 2026'), findsOneWidget);
-    expect(cubit(tester).state.selectedDay.day, 12);
+    expect(bloc(tester).state.selectedDay.day, 12);
     expect(find.text('Biometrics appointment'), findsOneWidget);
   });
   testWidgets('Calendar handles four and six week months and leap February', (
@@ -225,7 +225,7 @@ void main() {
     );
     expect(find.byKey(const ValueKey('appointments-day-29')), findsOneWidget);
     expect(find.byKey(const ValueKey('appointments-day-30')), findsNothing);
-    await cubit(tester).moveMonth(-23);
+    bloc(tester).add(AppointmentsMonthChanged(-23));
     await tester.pumpAndSettle();
     expect(find.text('March 2026'), findsOneWidget);
     expect(find.byKey(const ValueKey('appointments-day-31')), findsOneWidget);
@@ -236,12 +236,47 @@ void main() {
           find.byKey(const ValueKey('appointments-day-31')),
         );
     expect(last.top - one.top, greaterThan(240));
-    await cubit(tester).moveMonth(-61);
+    bloc(tester).add(AppointmentsMonthChanged(-61));
     await tester.pumpAndSettle();
     expect(find.text('February 2021'), findsOneWidget);
     expect(find.byKey(const ValueKey('appointments-day-28')), findsOneWidget);
     expect(find.byKey(const ValueKey('appointments-day-29')), findsNothing);
   });
+  testWidgets(
+    'List hides empty groups as appointments move into the past and clear',
+    (tester) async {
+      final clock = AppointmentsFixtureClock();
+      final repo = AppointmentsFixture();
+      repo.listItems = [repo.content.wealthReview];
+      await open(tester, fixture: repo, clock: clock);
+      await mode(tester, true);
+      final upcoming = find.byKey(
+        const ValueKey('appointments-upcoming-group'),
+      );
+      final past = find.byKey(const ValueKey('appointments-past-group'));
+      expect(upcoming, findsOneWidget);
+      expect(find.text('Past'), findsNothing);
+      expect(past, findsNothing);
+      final firstTop = tester.getTopLeft(upcoming).dy;
+
+      clock.date = DateTime.utc(2026, 11, 1);
+      bloc(tester).add(AppointmentsTodayUpdated());
+      await tester.pumpAndSettle();
+      expect(find.text('Upcoming'), findsNothing);
+      expect(upcoming, findsNothing);
+      expect(past, findsOneWidget);
+      expect(tester.getTopLeft(past).dy, firstTop);
+
+      repo.listItems = [];
+      bloc(tester).add(AppointmentsListRequested(refresh: true));
+      await tester.pumpAndSettle();
+      expect(upcoming, findsNothing);
+      expect(past, findsNothing);
+      expect(find.text('No appointments yet.'), findsOneWidget);
+      expect(find.byKey(const ValueKey('appointments-book')), findsOneWidget);
+    },
+  );
+
   testWidgets(
     'List groups and dates match the source and selection survives view switches',
     (tester) async {
@@ -263,12 +298,12 @@ void main() {
       );
       expect(find.text('SEPT'), findsOneWidget);
       await mode(tester, false);
-      expect(cubit(tester).state.selectedDay.day, 30);
-      await cubit(tester).selectDay(DateTime.utc(2026, 10, 12));
+      expect(bloc(tester).state.selectedDay.day, 30);
+      bloc(tester).add(AppointmentsDaySelected(DateTime.utc(2026, 10, 12)));
       await tester.pumpAndSettle();
       await mode(tester, true);
       await mode(tester, false);
-      expect(cubit(tester).state.selectedDay.day, 12);
+      expect(bloc(tester).state.selectedDay.day, 12);
       expect(repo.listCalls, 1);
     },
   );
@@ -281,7 +316,7 @@ void main() {
     expect(repo.dayCalls, 0);
     expect(repo.listCalls, 0);
     expect(find.byKey(const ValueKey('appointments-sign-in')), findsOneWidget);
-    await getIt<AuthCubit>().signIn(
+    await getIt<AuthBloc>().signIn(
       const SessionTokens(accessToken: 'appointments-test-only'),
     );
     await tester.pumpAndSettle();
@@ -292,7 +327,7 @@ void main() {
           .listView,
       isTrue,
     );
-    await getIt<AuthCubit>().signOut();
+    await getIt<AuthBloc>().signOut();
     await tester.pumpAndSettle();
     expect(find.byType(AppointmentItem), findsNothing);
     expect(find.byKey(const ValueKey('appointments-sign-in')), findsOneWidget);
@@ -306,10 +341,31 @@ void main() {
         );
       await open(tester, fixture: repo);
       expect(find.byType(BaseErrorWidget), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('appointments-selected-date')),
+        findsNothing,
+      );
+      void expectCenteredError(bool list) {
+        final viewport = tester.getRect(vertical(list));
+        final tabs = tester.getRect(
+          find.byKey(const ValueKey('appointments-calendar-tab')),
+        );
+        final content = find
+            .descendant(
+              of: find.byType(BaseErrorWidget),
+              matching: find.byType(Column),
+            )
+            .first;
+        final center = tester.getCenter(content);
+        expect(center.dx, closeTo(viewport.center.dx, 1));
+        expect(center.dy, closeTo((tabs.bottom + viewport.bottom) / 2, 5));
+      }
+
+      expectCenteredError(false);
       repo.monthFailure = null;
-      await cubit(tester).refresh();
+      await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
-      await cubit(tester).selectDay(DateTime.utc(2026, 10, 30));
+      bloc(tester).add(AppointmentsDaySelected(DateTime.utc(2026, 10, 30)));
       await tester.pumpAndSettle();
       expect(find.text('Private wealth review'), findsOneWidget);
       repo.listFailure = const ServerFailure(
@@ -317,18 +373,41 @@ void main() {
       );
       await mode(tester, true);
       expect(find.byType(BaseErrorWidget), findsOneWidget);
+      expectCenteredError(true);
       repo.listFailure = null;
-      tester.widget<BaseErrorWidget>(find.byType(BaseErrorWidget)).onRetry!();
+      await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       repo.listFailure = const ServerFailure(
         errorCode: ServerErrorCode.timeout,
       );
-      await cubit(tester).loadList(refresh: true);
+      bloc(tester).add(AppointmentsListRequested(refresh: true));
       await tester.pumpAndSettle();
       expect(find.text('Private wealth review'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets('Calendar retry stays reachable on a short Arabic screen', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(568, 320);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final repo = AppointmentsFixture()
+      ..monthFailure = const ServerFailure(errorCode: ServerErrorCode.timeout);
+    await open(tester, language: LanguageEnum.arabic, fixture: repo);
+    await end(tester);
+    final retry = find.descendant(
+      of: find.byType(BaseErrorWidget),
+      matching: find.byType(ElevatedButton),
+    );
+    expect(retry.hitTestable(), findsOneWidget);
+    repo.monthFailure = null;
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(find.byType(BaseErrorWidget), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('Selected day, List mode and scroll survive Home tab changes', (
     tester,
   ) async {

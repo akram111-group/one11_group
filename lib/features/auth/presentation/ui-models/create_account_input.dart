@@ -3,22 +3,42 @@ import 'package:reactive_forms_annotations/reactive_forms_annotations.dart';
 
 import '../../domain/entities/dialing_country.dart';
 import 'auth_phone_validator.dart';
+import '../../../../core/utils/forms/validators/custom_must_match_validator.dart';
+import 'birth_date_validator.dart';
+import 'registration_password_validator.dart';
 
 part 'create_account_input.freezed.dart';
 part 'create_account_input.gform.dart';
 
 @Freezed(toStringOverride: false)
 @ReactiveFormAnnotation()
+@FormGroupAnnotation(
+  validators: [CustomMustMatchValidator('password', 'confirmPassword')],
+)
 abstract class CreateAccountInput with _$CreateAccountInput {
   const factory CreateAccountInput({
-    @FormControlAnnotation(validators: [RequiredValidator()])
+    @FormControlAnnotation(
+      validators: [RequiredValidator(), MaxLengthValidator(150)],
+    )
     @Default('')
-    String fullName,
+    String firstName,
+    @FormControlAnnotation(
+      validators: [RequiredValidator(), MaxLengthValidator(150)],
+    )
+    @Default('')
+    String lastName,
+    @FormControlAnnotation(
+      validators: [RequiredValidator(), BirthDateValidator()],
+    )
+    DateTime? dateOfBirth,
     @FormControlAnnotation(validators: [RequiredValidator()])
     @Default(DialingCountry.uae)
     DialingCountry country,
     @FormControlAnnotation(
-      validators: [RequiredValidator(), AuthPhoneValidator()],
+      validators: [
+        RequiredValidator(),
+        AuthPhoneValidator(minLength: 1, maxLength: null),
+      ],
     )
     @Default('')
     String phone,
@@ -26,10 +46,13 @@ abstract class CreateAccountInput with _$CreateAccountInput {
     @Default('')
     String email,
     @FormControlAnnotation(
-      validators: [RequiredValidator(), MinLengthValidator(8)],
+      validators: [RequiredValidator(), RegistrationPasswordValidator()],
     )
     @Default('')
     String password,
+    @FormControlAnnotation(validators: [RequiredValidator()])
+    @Default('')
+    String confirmPassword,
     @FormControlAnnotation(
       validators: [
         EqualsValidator<bool>(
